@@ -10,6 +10,9 @@ import WaveformBar from "./WaveformBar";
 import { apiFetch } from "../services/apiFetch";
 import { patchTrackMeta } from "../services/trackMeta";
 import { BEATPORT_UMBRELLAS } from "../lib/genreUtils";
+import { buildAiGenreMessages, chunkTracks, mergeAiGenres, parseAiGenreReply, type AiGenreMode } from "../lib/aiGenres";
+import { chatComplete } from "../services/openAiApi";
+import { getAccessToken } from "../services/openAiAuth";
 
 // BPM ranges by genre category — used as re-analyze hints
 const GENRE_BPM_PRESETS: Record<string, { min: number; max: number }> = {
@@ -262,6 +265,8 @@ export default function LibraryTab({
   const [dropIndex, setDropIndex] = useState<number | null>(null);   // row the dragged tracks will land before
   const draggingRef = useRef(false);                                  // drag started in this table
 
+  // AI genres: suggestions by file, shown for review before anything is written
+  const [aiGenres, setAiGenres]         = useState<Map<string, string[]> | null>(null);
   // New view → reset sort and selection (adjusting state during render, per React docs)
   const [prevViewKey, setPrevViewKey] = useState(viewKey);
   if (viewKey !== prevViewKey) {
@@ -270,6 +275,7 @@ export default function LibraryTab({
     setSortAsc(true);
     setSelected(new Set());
     setDropIndex(null);
+    setAiGenres(null);
   }
   const [search, setSearch]     = useState("");
   const [visibleCols, setVisibleCols] = useState<Set<OptionalCol>>(() => {
@@ -296,6 +302,10 @@ export default function LibraryTab({
   const [bulkBpmMin, setBulkBpmMin]     = useState('');
   const [bulkBpmMax, setBulkBpmMax]     = useState('');
   const [bulkProgress, setBulkProgress] = useState<{ done: number; total: number } | null>(null);
+  const [aiGenreMode, setAiGenreMode]   = useState<AiGenreMode>("add");
+  const [aiGenreProgress, setAiGenreProgress] = useState<{ done: number; total: number } | null>(null);
+  const [aiGenreError, setAiGenreError] = useState("");
+  const [aiGenreApplying, setAiGenreApplying] = useState(false);
   const [infoSong, setInfoSong]         = useState<Song | null>(null);
   const [contextMenu, setContextMenu]   = useState<TrackMenuState | null>(null);
   const lastClickedIdx = useRef<number>(-1);
@@ -479,6 +489,43 @@ export default function LibraryTab({
     onUpdateTrack(file, patch);
   }, [onUpdateTrack]);
 
+  const runAiGenres = useCallback(async (files: string[]) => {
+    const songs = files.map(f => songsByFile.get(f)).filter((s): s is Song => s != null);
+    if (!songs.length) return;
+    setAiGenreError("");
+    setAiGenres(null);
+    setAiGenreProgress({ done: 0, total: songs.length });
+    const found = new Map<string, string[]>();
+    let done = 0, failed = 0;
+    for (const batch of chunkTracks(songs)) {
+      try {
+        const raw = await chatComplete(buildAiGenreMessages(batch), { maxTokens: 60 + batch.length * 30 });
+        for (const [i, genres] of parseAiGenreReply(raw, batch.length)) found.set(batch[i].file, genres);
+      } catch (err) {
+        failed += batch.length;
+        setAiGenreError(err instanceof Error ? err.message : String(err));
+      }
+      done += batch.length;
+      setAiGenreProgress({ done, total: songs.length });
+    }
+    setAiGenreProgress(null);
+    if (!found.size && !failed) setAiGenreError("The AI didn't recognise any of these tracks.");
+    setAiGenres(found);
+  }, [songsByFile]);
+
+  const applyAiGenres = useCallback(async () => {
+    if (!aiGenres) return;
+    setAiGenreApplying(true);
+    for (const [file, suggested] of aiGenres) {
+      const song = songsByFile.get(file);
+      const next = song ? mergeAiGenres(song.genres, suggested, aiGenreMode) : null;
+      if (!next) continue;
+      try { await handleSave(file, { genres: next }); } catch { /* keep going */ }
+    }
+    setAiGenreApplying(false);
+    setAiGenres(null);
+  }, [aiGenres, aiGenreMode, songsByFile, handleSave]);
+
   const handleReanalyze = useCallback(async (song: Song) => {
     setReanalyzing(prev => new Set(prev).add(song.file));
     const data = await reanalyzeTrack(song);
@@ -657,6 +704,14 @@ export default function LibraryTab({
             >
               Re-analyze BPM range…
             </button>
+            {getAccessToken() && (
+              <button type="button" disabled={!!aiGenreProgress || aiGenreApplying}
+                onClick={() => { void runAiGenres([...selected]); }}
+                title="Suggest genres for the selected tracks with AI (your OpenAI key). You review before anything is saved."
+                className="text-xs px-2.5 py-1 rounded-md border border-[#2c2c42] text-[#b6c2d0] hover:text-[#a78bfa] hover:border-[#7c3aed]/40 transition-colors cursor-pointer disabled:opacity-50">
+                {aiGenreProgress ? `✦ Genres ${aiGenreProgress.done}/${aiGenreProgress.total}…` : '✦ AI genres'}
+              </button>
+            )}
             {([2, 0.5] as const).map(mult => (
               <button key={mult} type="button" disabled={!!bulkProgress}
                 onClick={async () => {
@@ -675,7 +730,7 @@ export default function LibraryTab({
                 {mult === 2 ? '×2 BPM' : '÷2 BPM'}
               </button>
             ))}
-            <button type="button" onClick={() => { setSelected(new Set()); setBulkBpmOpen(false); }} className="ml-auto text-[10px] text-[#b6c2d0] hover:text-[#ccd6e2] transition-colors cursor-pointer">Clear</button>
+            <button type="button" onClick={() => { setSelected(new Set()); setBulkBpmOpen(false); setAiGenres(null); setAiGenreError(""); }} className="ml-auto text-[10px] text-[#b6c2d0] hover:text-[#ccd6e2] transition-colors cursor-pointer">Clear</button>
           </div>
           {bulkBpmOpen && (
             <div className="flex flex-col gap-2 pt-2 border-t border-[#7c3aed]/20">
@@ -735,6 +790,54 @@ export default function LibraryTab({
               </div>
             </div>
           )}
+          {aiGenreError && !aiGenreProgress && (
+            <p className="text-[10px] text-[#f59e0b] pt-1">✦ {aiGenreError}</p>
+          )}
+          {aiGenres && aiGenres.size > 0 && (() => {
+            const changes = [...aiGenres].flatMap(([file, suggested]) => {
+              const song = songsByFile.get(file);
+              const next = song ? mergeAiGenres(song.genres, suggested, aiGenreMode) : null;
+              return song && next ? [{ song, next }] : [];
+            });
+            return (
+              <div className="flex flex-col gap-2 pt-2 border-t border-[#7c3aed]/20">
+                <div className="flex items-center gap-2 flex-wrap">
+                  <span className="text-[10px] font-semibold uppercase tracking-wider text-[#a78bfa]">✦ AI genres</span>
+                  <span className="text-[10px] text-[#9aa8ba]">{aiGenres.size} of {selected.size} recognised · AI guesses — check before saving</span>
+                  <div className="ml-auto flex rounded-md border border-[#363650] overflow-hidden" role="group" aria-label="How to apply AI genres">
+                    {(["add", "replace"] as const).map(m => (
+                      <button key={m} type="button" onClick={() => setAiGenreMode(m)} aria-pressed={aiGenreMode === m}
+                        className={`text-[10px] px-2 py-0.5 cursor-pointer ${aiGenreMode === m ? 'bg-[#7c3aed]/25 text-[#e2e8f0]' : 'text-[#9aa8ba] hover:text-[#ccd6e2]'}`}>
+                        {m === "add" ? "Add to existing" : "Replace"}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+                <div className="max-h-40 overflow-y-auto flex flex-col gap-0.5">
+                  {changes.length === 0 && <span className="text-[10px] text-[#9aa8ba]">No changes — the tracks already have these genres.</span>}
+                  {changes.map(({ song, next }) => (
+                    <div key={song.file} className="flex items-baseline gap-2 text-[11px] min-w-0">
+                      <span className="text-[#ccd6e2] truncate max-w-[45%]">{song.artist} — {song.title}</span>
+                      <span className="text-[#9aa8ba] truncate">{song.genres.join(", ") || "—"}</span>
+                      <span className="text-[#9aa8ba]">→</span>
+                      <span className="text-[#a78bfa] truncate">{next.join(", ")}</span>
+                    </div>
+                  ))}
+                </div>
+                <div className="flex items-center gap-2">
+                  <button type="button" disabled={aiGenreApplying || changes.length === 0} onClick={() => { void applyAiGenres(); }}
+                    className="px-2.5 py-1 text-[10px] rounded border border-[#7c3aed] text-[#a78bfa] hover:bg-[#7c3aed]/10 transition-colors cursor-pointer disabled:opacity-50">
+                    {aiGenreApplying ? "Saving…" : `Apply to ${changes.length} track${changes.length === 1 ? "" : "s"}`}
+                  </button>
+                  <button type="button" disabled={aiGenreApplying} onClick={() => setAiGenres(null)}
+                    className="px-2.5 py-1 text-[10px] rounded border border-[#2c2c42] text-[#b6c2d0] hover:text-[#ccd6e2] cursor-pointer">
+                    Discard
+                  </button>
+                  <span className="text-[10px] text-[#8d9aab]">MP3 genre tags are updated too.</span>
+                </div>
+              </div>
+            );
+          })()}
         </div>
       )}
 

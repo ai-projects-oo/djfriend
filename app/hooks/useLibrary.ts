@@ -465,8 +465,10 @@ export function useLibrary({ onNewAnalysis }: UseLibraryOptions = {}) {
     }
   }, []);
 
-  const runPathListAnalysis = useCallback(async (paths: string[], label: string) => {
-    if (paths.length === 0) return;
+  /** Resolves to the analysed songs (whole library) on success, null on failure. */
+  const runPathListAnalysis = useCallback(async (paths: string[], label: string): Promise<Song[] | null> => {
+    if (paths.length === 0) return null;
+    let result: Song[] | null = null;
     setIsAnalyzing(true);
     setAnalysisProgress({ completed: 0, total: 0 });
     setError(null);
@@ -493,16 +495,18 @@ export function useLibrary({ onNewAnalysis }: UseLibraryOptions = {}) {
           setLibrary(songs);
           setLibraryName(`${event.libraryName} (analyzed)`);
           setError(null);
+          result = songs;
         }
       }, controller.signal);
     } catch (err) {
-      if (err instanceof Error && err.name === 'AbortError') return;
+      if (err instanceof Error && err.name === 'AbortError') return null;
       setError(err instanceof Error ? err.message : 'Analysis failed.');
     } finally {
       setEnrichmentStatus(null);
       abortControllerRef.current = null;
       setIsAnalyzing(false);
     }
+    return result;
   }, []);
 
   const runFolderAnalysis = useCallback(async (path: string) => {
@@ -650,6 +654,7 @@ export function useLibrary({ onNewAnalysis }: UseLibraryOptions = {}) {
     applePlaylistFolders,
     setApplePlaylistFiles,
     error,
+    setError,
     openPlaylistPicker,
     cancelAnalysis,
     cancelQueueItem,

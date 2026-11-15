@@ -10,6 +10,7 @@ import LibraryTab from "./components/LibraryTab";
 import { genreMatchesUmbrella, matchesGenrePrefs, TAG_GROUPS, DEFAULT_PREFS } from "./lib/genreUtils";
 import GenrePicker from "./components/GenrePicker";
 import { parseRekordboxXml } from "./lib/rekordboxImport";
+import { parsePlaylistText } from "./lib/m3uImport";
 import { GENRE_BPM_RANGES } from "./lib/bpmRanges";
 import {
   exchangeCodeForToken,
@@ -367,6 +368,7 @@ function AppInner() {
     applePlaylistFolders,
     setApplePlaylistFiles,
     error,
+    setError,
     openPlaylistPicker,
     runAppleMusicAnalysis,
     runPathListAnalysis,
@@ -1599,76 +1601,20 @@ function AppInner() {
                 if (!file) return;
                 const text = await file.text();
                 const label = file.name.replace(/\.[^.]+$/, "");
-                if (navigator.userAgent.toLowerCase().includes("electron")) {
-                  const lines = text
-                    .split(/\r?\n/)
-                    .map((l) => l.trim())
-                    .filter((l) => l.length > 0 && !l.startsWith("#"));
-                  void runPathListAnalysis(lines, label);
-                } else {
-                  // Web: parse playlist file and enrich via Spotify
-                  const rawLines = text.split(/\r\n|\r|\n/);
-                  const tracks: Array<{ artist: string; title: string }> = [];
-
-                  // 1. Apple Music TSV export (first line has tab-separated headers starting with "Name")
-                  const firstLine = rawLines[0] ?? "";
-                  if (
-                    firstLine.includes("\t") &&
-                    firstLine.split("\t")[0].trim() === "Name"
-                  ) {
-                    const headers = firstLine.split("\t").map((h) => h.trim());
-                    const nameIdx = headers.indexOf("Name");
-                    const artistIdx = headers.indexOf("Artist");
-                    for (let i = 1; i < rawLines.length; i++) {
-                      const cols = rawLines[i].split("\t");
-                      const name = cols[nameIdx]?.trim() ?? "";
-                      const artist =
-                        artistIdx >= 0 ? (cols[artistIdx]?.trim() ?? "") : "";
-                      if (name) tracks.push({ artist, title: name });
-                    }
-                  }
-                  // 2. M3U/M3U8 with #EXTINF metadata
-                  else if (
-                    rawLines.some((l) => l.trim().startsWith("#EXTINF:"))
-                  ) {
-                    for (const line of rawLines) {
-                      if (!line.trim().startsWith("#EXTINF:")) continue;
-                      const meta = line
-                        .trim()
-                        .replace(/^#EXTINF:[^,]*,/, "")
-                        .trim();
-                      const dashIdx = meta.indexOf(" - ");
-                      if (dashIdx !== -1) {
-                        tracks.push({
-                          artist: meta.slice(0, dashIdx).trim(),
-                          title: meta.slice(dashIdx + 3).trim(),
-                        });
-                      } else {
-                        tracks.push({ artist: "", title: meta });
-                      }
-                    }
-                  }
-                  // 3. Plain text / file path list
-                  else {
-                    for (const l of rawLines) {
-                      const line = l.trim();
-                      if (!line || line.startsWith("#")) continue;
-                      const basename =
-                        line.replace(/\\/g, "/").split("/").pop() ?? line;
-                      const name = basename.replace(/\.[^.]+$/, "").trim();
-                      const dashIdx = name.indexOf(" - ");
-                      if (dashIdx !== -1) {
-                        tracks.push({
-                          artist: name.slice(0, dashIdx).trim(),
-                          title: name.slice(dashIdx + 3).trim(),
-                        });
-                      } else {
-                        tracks.push({ artist: "", title: name });
-                      }
-                    }
-                  }
-
+                const playlistPath = window.electronAPI?.getPathForFile?.(file);
+                const { paths, tracks } = parsePlaylistText(text, playlistPath);
+                if (navigator.userAgent.toLowerCase().includes("electron") && paths.length > 0) {
+                  const songs = await runPathListAnalysis(paths, label);
+                  if (!songs) return;
+                  // Keep the playlist: its tracks, in file order, as a DJFriend playlist
+                  const byPath = new Map(songs.filter(s => s.filePath).map(s => [s.filePath as string, s.file]));
+                  const files = paths.map(p => byPath.get(p)).filter((f): f is string => !!f);
+                  if (files.length > 0) newPlaylistFrom(label, [...new Set(files)]);
+                } else if (tracks.length > 0) {
+                  // No local paths (TXT / Apple Music text / web build): match by artist + title via Spotify
                   void runM3uWebImport(tracks, label);
+                } else {
+                  setError("No tracks found in that file.");
                 }
               }}
             />

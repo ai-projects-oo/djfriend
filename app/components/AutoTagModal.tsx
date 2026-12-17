@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
-import type { AutoTagSuggestion, Song } from "../types";
-import { AUTO_TAG_FIELD_LABELS, autoTagPatch, buildAutoTagSuggestions } from "../lib/autoTag";
+import type { AutoTagField, AutoTagSuggestion, Song } from "../types";
+import { AUTO_TAG_FIELDS, AUTO_TAG_FIELD_LABELS, autoTagPatch, buildAutoTagSuggestions, filterAutoTagSuggestions, type AutoTagScope } from "../lib/autoTag";
+import { loadAutoTagScope, saveAutoTagScope } from "../services/autoTagScope";
 import { lookupAutoTags, patchTrackMeta, type TrackMetaPatch } from "../services/trackMeta";
 
 interface Props {
@@ -33,6 +34,11 @@ export default function AutoTagModal({ songs, onClose, onSaved }: Props) {
   const [sourceErrors, setSourceErrors] = useState<string[]>([]);
   const [applying, setApplying] = useState(false);
   const [result, setResult] = useState<{ files: number; libraryOnly: number; failed: number } | null>(null);
+  const [scope, setScopeState] = useState<AutoTagScope>(loadAutoTagScope);
+  const setScope = (next: AutoTagScope) => { setScopeState(next); saveAutoTagScope(next); };
+  const toggleField = (f: AutoTagField) =>
+    setScope({ ...scope, fields: scope.fields.includes(f) ? scope.fields.filter(x => x !== f) : AUTO_TAG_FIELDS.filter(x => x === f || scope.fields.includes(x)) });
+  const visible = (r: Row) => filterAutoTagSuggestions(r.suggestions, scope);
   const overlayRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -61,20 +67,24 @@ export default function AutoTagModal({ songs, onClose, onSaved }: Props) {
     return () => document.removeEventListener("keydown", k);
   }, [onClose, applying]);
 
-  const toggle = (ri: number, si: number) =>
-    setRows(r => r.map((x, j) => (j !== ri ? x : { ...x, suggestions: x.suggestions.map((s, k) => (k === si ? { ...s, selected: !s.selected } : s)) })));
+  const toggle = (ri: number, field: AutoTagField) =>
+    setRows(r => r.map((x, j) => (j !== ri ? x : { ...x, suggestions: x.suggestions.map(s => (s.field === field ? { ...s, selected: !s.selected } : s)) })));
+  // Only the suggestions on screen (allowed by the field choice) are ticked/unticked
   const setAll = (selected: boolean) =>
-    setRows(r => r.map(x => ({ ...x, suggestions: x.suggestions.map(s => ({ ...s, selected })) })));
+    setRows(r => r.map(x => {
+      const shown = new Set(visible(x).map(s => s.field));
+      return { ...x, suggestions: x.suggestions.map(s => (shown.has(s.field) ? { ...s, selected } : s)) };
+    }));
 
   const done = rows.filter(r => r.status === "done" || r.status === "error").length;
   const looking = done < rows.length;
-  const selectedCount = rows.reduce((n, r) => n + r.suggestions.filter(s => s.selected).length, 0);
+  const selectedCount = rows.reduce((n, r) => n + visible(r).filter(s => s.selected).length, 0);
 
   const apply = async () => {
     setApplying(true);
     let files = 0, libraryOnly = 0, failed = 0;
     for (const r of rows) {
-      const patch = autoTagPatch(r.suggestions);
+      const patch = autoTagPatch(visible(r));
       if (Object.keys(patch).length === 0) continue;
       try {
         const res = await patchTrackMeta(r.song.file, patch);
@@ -107,6 +117,26 @@ export default function AutoTagModal({ songs, onClose, onSaved }: Props) {
           )}
         </div>
 
+        {!result && (
+          <div className="px-6 py-2.5 border-b border-[#2c2c42] flex flex-wrap items-center gap-x-3 gap-y-1.5">
+            <span className="text-[10px] uppercase tracking-widest font-semibold text-[#8d9aab]">Update</span>
+            {AUTO_TAG_FIELDS.map(f => {
+              const on = scope.fields.includes(f);
+              return (
+                <button key={f} type="button" onClick={() => toggleField(f)} aria-pressed={on} aria-label={`Auto-tag ${AUTO_TAG_FIELD_LABELS[f]}`}
+                  className={`text-[11px] px-2 py-0.5 rounded-md border transition-colors cursor-pointer ${on ? "border-[#7c3aed]/60 text-[#c4b5fd] bg-[#7c3aed]/15" : "border-[#2c2c42] text-[#7d8ba0] hover:text-[#b6c2d0]"}`}>
+                  {AUTO_TAG_FIELD_LABELS[f]}
+                </button>
+              );
+            })}
+            <label className="ml-auto flex items-center gap-1.5 text-[11px] text-[#b6c2d0] cursor-pointer">
+              <input type="checkbox" checked={!scope.overwrite} onChange={() => setScope({ ...scope, overwrite: !scope.overwrite })}
+                className="accent-[#7c3aed] cursor-pointer" aria-label="Only fill empty fields" />
+              Only fill empty fields
+            </label>
+          </div>
+        )}
+
         {sourceErrors.length > 0 && (
           <div className="px-6 py-2 text-[11px] text-[#eab308] bg-[#eab308]/5 border-b border-[#2c2c42]">
             {sourceErrors.join(" · ")}
@@ -123,15 +153,16 @@ export default function AutoTagModal({ songs, onClose, onSaved }: Props) {
                   {r.status === "looking" && "looking up…"}
                   {r.status === "error" && <span className="text-[#ef4444]">{r.error}</span>}
                   {r.status === "done" && r.suggestions.length === 0 && "tags look right — no changes"}
+                  {r.status === "done" && r.suggestions.length > 0 && visible(r).length === 0 && "no changes for the chosen fields"}
                 </div>
               </div>
-              {r.suggestions.length > 0 && (
+              {visible(r).length > 0 && (
                 <table className="w-full mt-1.5 text-xs">
                   <tbody>
-                    {r.suggestions.map((s, si) => (
+                    {visible(r).map(s => (
                       <tr key={s.field} className="align-top">
                         <td className="w-6 py-0.5">
-                          <input type="checkbox" checked={s.selected} disabled={!!result} onChange={() => toggle(ri, si)}
+                          <input type="checkbox" checked={s.selected} disabled={!!result} onChange={() => toggle(ri, s.field)}
                             aria-label={`Use suggested ${AUTO_TAG_FIELD_LABELS[s.field]} for ${r.song.title}`} className="accent-[#7c3aed] cursor-pointer" />
                         </td>
                         <td className="w-20 py-0.5 text-[#9aa8ba]">{AUTO_TAG_FIELD_LABELS[s.field]}</td>

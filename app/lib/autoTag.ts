@@ -207,3 +207,25 @@ export function autoTagPatch(suggestions: AutoTagSuggestion[]): AutoTagValues {
   }
   return patch;
 }
+
+/** Which fields Auto-tag may change, and whether it may replace values that are already set. */
+export interface AutoTagScope {
+  fields: AutoTagField[];
+  overwrite: boolean;   // false = only fill empty fields
+}
+
+export const DEFAULT_AUTO_TAG_SCOPE: AutoTagScope = { fields: [...AUTO_TAG_FIELDS], overwrite: true };
+
+/** Suggestions allowed by the scope: chosen fields only, and only empty ones unless overwriting. */
+export function filterAutoTagSuggestions(suggestions: AutoTagSuggestion[], scope: AutoTagScope): AutoTagSuggestion[] {
+  const allowed = new Set(scope.fields);
+  return suggestions.filter(s => allowed.has(s.field) && (scope.overwrite || s.current.trim() === ''));
+}
+
+/** Parses a stored scope, dropping unknown fields; falls back to the default. */
+export function parseAutoTagScope(raw: unknown): AutoTagScope {
+  if (!raw || typeof raw !== 'object') return DEFAULT_AUTO_TAG_SCOPE;
+  const r = raw as { fields?: unknown; overwrite?: unknown };
+  const fields = Array.isArray(r.fields) ? AUTO_TAG_FIELDS.filter(f => (r.fields as unknown[]).includes(f)) : DEFAULT_AUTO_TAG_SCOPE.fields;
+  return { fields, overwrite: typeof r.overwrite === 'boolean' ? r.overwrite : true };
+}

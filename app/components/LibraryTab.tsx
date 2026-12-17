@@ -6,10 +6,11 @@ import { exportTrackM3U, reanalyzeTrack, removeTracksFromLibrary } from "../serv
 import LibraryStatsBar from "./LibraryStatsBar";
 import TrackInfoModal from "./TrackInfoModal";
 import AudioQualityModal from "./AudioQualityModal";
+import AutoTagModal from "./AutoTagModal";
 import { camelotColor } from "../lib/camelotColors";
 import WaveformBar from "./WaveformBar";
 import { apiFetch } from "../services/apiFetch";
-import { patchTrackMeta } from "../services/trackMeta";
+import { patchTrackMeta, type TrackMetaPatch } from "../services/trackMeta";
 import { BEATPORT_UMBRELLAS } from "../lib/genreUtils";
 import { buildAiGenreMessages, chunkTracks, mergeAiGenres, parseAiGenreReply, type AiGenreMode } from "../lib/aiGenres";
 import { chatComplete } from "../services/openAiApi";
@@ -107,7 +108,7 @@ function loadFilters(): ColFilters {
 interface Props {
   library: Song[];
   isInitializing?: boolean;
-  onUpdateTrack: (file: string, patch: { artist?: string; title?: string; genres?: string[]; year?: number; comment?: string }) => void;
+  onUpdateTrack: (file: string, patch: TrackMetaPatch) => void;
   onReanalyzed?: (file: string, update: { bpm: number; key: string; camelot: string; energy: number }) => void;
   onRemoveTracks?: (files: string[]) => void;
   onSendToGenerator?: (files: string[]) => void;
@@ -309,6 +310,7 @@ export default function LibraryTab({
   const [aiGenreApplying, setAiGenreApplying] = useState(false);
   const [infoSong, setInfoSong]         = useState<Song | null>(null);
   const [qualitySong, setQualitySong]   = useState<Song | null>(null);
+  const [autoTagSongs, setAutoTagSongs] = useState<Song[] | null>(null);
   const [contextMenu, setContextMenu]   = useState<TrackMenuState | null>(null);
   const lastClickedIdx = useRef<number>(-1);
 
@@ -486,7 +488,7 @@ export default function LibraryTab({
     tableScrollRef.current?.scrollTo({ top: Math.max(0, idx * ROW_H - tableViewH / 2), behavior: "smooth" });
   }, [reveal, rows, tableViewH]);
 
-  const handleSave = useCallback(async (file: string, patch: { artist?: string; title?: string; genres?: string[]; year?: number; comment?: string }) => {
+  const handleSave = useCallback(async (file: string, patch: TrackMetaPatch) => {
     await patchTrackMeta(file, patch);
     onUpdateTrack(file, patch);
   }, [onUpdateTrack]);
@@ -527,6 +529,11 @@ export default function LibraryTab({
     setAiGenreApplying(false);
     setAiGenres(null);
   }, [aiGenres, aiGenreMode, songsByFile, handleSave]);
+
+  const startAutoTag = useCallback((files: string[]) => {
+    const songs = files.map(f => songsByFile.get(f)).filter((s): s is Song => s != null);
+    if (songs.length) setAutoTagSongs(songs);
+  }, [songsByFile]);
 
   const handleReanalyze = useCallback(async (song: Song) => {
     setReanalyzing(prev => new Set(prev).add(song.file));
@@ -705,6 +712,11 @@ export default function LibraryTab({
               className={`text-xs px-2.5 py-1 rounded-md border transition-colors cursor-pointer ${bulkBpmOpen ? 'border-[#7c3aed]/60 text-[#a78bfa] bg-[#7c3aed]/10' : 'border-[#2c2c42] text-[#b6c2d0] hover:text-[#ccd6e2] hover:border-[#424f63]'}`}
             >
               Re-analyze BPM range…
+            </button>
+            <button type="button" onClick={() => startAutoTag([...selected])}
+              title="Look up artist, title, album, label, catalog #, year, genre and ISRC online (MusicBrainz, Discogs) and from the files. You review before anything is saved."
+              className="text-xs px-2.5 py-1 rounded-md border border-[#2c2c42] text-[#b6c2d0] hover:text-[#a78bfa] hover:border-[#7c3aed]/40 transition-colors cursor-pointer">
+              Auto-tag
             </button>
             {getAccessToken() && (
               <button type="button" disabled={!!aiGenreProgress || aiGenreApplying}
@@ -1150,6 +1162,7 @@ export default function LibraryTab({
         <TrackInfoModal key={infoSong.file} song={infoSong} library={library} onClose={() => setInfoSong(null)} onSave={handleSave} onNavigate={setInfoSong} />
       )}
 
+      {autoTagSongs && <AutoTagModal songs={autoTagSongs} onClose={() => setAutoTagSongs(null)} onSaved={onUpdateTrack} />}
       {qualitySong && <AudioQualityModal key={qualitySong.file} song={qualitySong} onClose={() => setQualitySong(null)} />}
 
       {/* Context menu */}
@@ -1163,6 +1176,7 @@ export default function LibraryTab({
           onPlayLater={onPlayLater}
           onReanalyze={handleReanalyze}
           onCheckQuality={setQualitySong}
+          onAutoTag={startAutoTag}
           onSendToGenerator={onSendToGenerator}
           onDelete={handleDeleteSingle}
           onExportM3U={exportTrackM3U}

@@ -67,6 +67,7 @@ import { applyPlaylistRecords, applySetRecords, applyVinylRecords } from "./lib/
 import TrackContextMenu, { type TrackMenuState } from "./components/TrackContextMenu";
 import TrackInfoModal from "./components/TrackInfoModal";
 import AudioQualityModal from "./components/AudioQualityModal";
+import AutoTagModal from "./components/AutoTagModal";
 import { exportTrackM3U, reanalyzeTrack, removeTracksFromLibrary } from "./services/trackActions";
 import { patchTrackMeta } from "./services/trackMeta";
 import { usePlayer } from "./hooks/usePlayer";
@@ -742,6 +743,7 @@ function AppInner() {
   const [playerMenu, setPlayerMenu] = useState<TrackMenuState | null>(null);
   const [playerInfoSong, setPlayerInfoSong] = useState<Song | null>(null);
   const [playerQualitySong, setPlayerQualitySong] = useState<Song | null>(null);
+  const [playerAutoTagSongs, setPlayerAutoTagSongs] = useState<Song[] | null>(null);
 
   const prepareMusicExport = useCallback(
     (opts: AppleMusicExportOptions) => buildAppleMusicJob(playlistLib, musicExport?.ids ?? [], songsByFile, opts),
@@ -4659,6 +4661,7 @@ function AppInner() {
           onGetInfo={setPlayerInfoSong}
           onReanalyze={s => { void reanalyzeTrack(s).then(d => { if (d) updateTrack(s.file, d); }); }}
           onCheckQuality={setPlayerQualitySong}
+          onAutoTag={files => { const s = files.map(f => songsByFile.get(f)).filter((x): x is Song => x != null); if (s.length) setPlayerAutoTagSongs(s); }}
           onExportM3U={exportTrackM3U}
           onSendToGenerator={sendToGenerator}
           onDelete={s => { void removeTracksFromLibrary([s.file], songsByFile).then(ok => { if (ok) removeTracks([s.file]); }); }}
@@ -4670,6 +4673,7 @@ function AppInner() {
           onShowIn={showIn}
         />
       )}
+      {playerAutoTagSongs && <AutoTagModal songs={playerAutoTagSongs} onClose={() => setPlayerAutoTagSongs(null)} onSaved={updateTrack} />}
       {playerQualitySong && <AudioQualityModal key={playerQualitySong.file} song={playerQualitySong} onClose={() => setPlayerQualitySong(null)} />}
       {playerInfoSong && (
         <TrackInfoModal key={playerInfoSong.file} song={playerInfoSong} library={library}

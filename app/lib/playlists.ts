@@ -134,6 +134,29 @@ export function removeTracks(lib: PlaylistLibrary, id: string, files: string[], 
  * Moves `files` (keeping their relative order) so they sit before the track currently at
  * `toIndex` in the playlist; `toIndex === tracks.length` moves them to the end.
  */
+/**
+ * Points playlist entries at other files: each `from` file becomes its `to` file (e.g. a deleted
+ * duplicate → the copy that's kept). If a playlist already has the `to` file, the old entry is
+ * dropped instead of adding it twice. Smart playlists are rule-based and left alone.
+ */
+export function replaceTracks(lib: PlaylistLibrary, replacements: Record<string, string>, now: number): PlaylistLibrary {
+  let changed = false;
+  const playlists = lib.playlists.map(p => {
+    if (p.smart || !p.tracks.some(f => f in replacements)) return p;
+    const seen = new Set<string>();
+    const tracks: string[] = [];
+    for (const f of p.tracks) {
+      const to = replacements[f] ?? f;
+      if (seen.has(to)) continue;
+      seen.add(to);
+      tracks.push(to);
+    }
+    changed = true;
+    return { ...p, tracks, updatedAt: now };
+  });
+  return changed ? { ...lib, playlists } : lib;
+}
+
 export function moveTracks(lib: PlaylistLibrary, id: string, files: string[], toIndex: number, now: number): PlaylistLibrary {
   return updatePlaylist(lib, id, now, p => {
     if (p.smart) return p;

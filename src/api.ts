@@ -2036,6 +2036,32 @@ export function setupMiddlewares(middlewares: MiddlewareApp, songsFolder?: strin
     } catch (err) { res.statusCode = 500; res.end(JSON.stringify({ error: err instanceof Error ? err.message : 'Reanalysis failed' })) }
   })
 
+  // File details for library tracks (duplicates finder): size, dates, format, bitrate. Read-only.
+  // Body: { paths: string[] } — library file keys or absolute paths (max 200).
+  middlewares.use('/api/file-info', async (req, res, next) => {
+    if (req.method !== 'POST') { next(); return }
+    res.setHeader('Content-Type', 'application/json')
+    try {
+      const body = await readJsonBody(req) as { paths?: unknown }
+      const paths = Array.isArray(body.paths) ? body.paths.filter((p): p is string => typeof p === 'string').slice(0, 200) : []
+      const out = []
+      for (const p of paths) {
+        const abs = !path.isAbsolute(p) && songsFolder ? path.join(songsFolder, p) : p
+        if (!path.isAbsolute(abs) || !isPathAllowed(abs, songsFolder, path.dirname(APPLE_RESULTS_PATH)) || !fs.existsSync(abs)) { out.push({ path: p, exists: false }); continue }
+        const st = fs.statSync(abs)
+        let f: mm.IFormat | undefined
+        try { f = (await mm.parseFile(abs, { skipCovers: true, duration: false })).format } catch { /* unreadable tags — size/date still useful */ }
+        out.push({
+          path: p, exists: true, sizeBytes: st.size, modifiedMs: Math.round(st.mtimeMs),
+          codec: f?.codec, container: f?.container, lossless: f?.lossless,
+          bitrateKbps: f?.bitrate ? Math.round(f.bitrate / 1000) : undefined,
+          sampleRate: f?.sampleRate, bitsPerSample: f?.bitsPerSample, channels: f?.numberOfChannels, durationSec: f?.duration,
+        })
+      }
+      res.end(JSON.stringify({ ok: true, files: out }))
+    } catch (err) { res.statusCode = 500; res.end(JSON.stringify({ error: err instanceof Error ? err.message : 'File info failed' })) }
+  })
+
   // Audio quality checker: measures one library file (frequency range, bitrate, clipping, stereo, damage).
   // Read-only — nothing is written to results.json. Scoring happens in app/lib/audioQuality.ts.
   middlewares.use('/api/audio-quality', async (req, res, next) => {

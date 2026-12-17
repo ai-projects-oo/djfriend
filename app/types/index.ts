@@ -573,3 +573,21 @@ export interface AutoTagSuggestion {
   confidence: number;        // 0–1
   selected: boolean;         // pre-ticked in the review table
 }
+
+// ── Duplicates finder ─────────────────────────────────────────────────────────
+
+/** Facts about one audio file on disk, for choosing which duplicate to keep. */
+export interface AudioFileInfo {
+  path: string;            // as requested (library file key or absolute path)
+  exists: boolean;
+  sizeBytes?: number;
+  modifiedMs?: number;     // file modification time
+  codec?: string;          // e.g. "MPEG 1 Layer 3", "FLAC", "AAC"
+  container?: string;      // e.g. "MPEG", "FLAC", "M4A/mp42"
+  lossless?: boolean;
+  bitrateKbps?: number;
+  sampleRate?: number;
+  bitsPerSample?: number;
+  channels?: number;
+  durationSec?: number;
+}

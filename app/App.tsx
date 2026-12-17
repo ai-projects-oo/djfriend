@@ -3911,6 +3911,7 @@ function AppInner() {
               onUpdateTrack={updateTrack}
               onReanalyzed={updateTrack}
               onRemoveTracks={removeTracks}
+              onReplaceInPlaylists={playlistsApi.replaceTracks}
               onSendToGenerator={sendToGenerator}
             />
           )}

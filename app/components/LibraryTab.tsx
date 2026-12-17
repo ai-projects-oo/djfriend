@@ -7,6 +7,8 @@ import LibraryStatsBar from "./LibraryStatsBar";
 import TrackInfoModal from "./TrackInfoModal";
 import AudioQualityModal from "./AudioQualityModal";
 import AutoTagModal from "./AutoTagModal";
+import DuplicatesPanel from "./DuplicatesPanel";
+import { findDuplicateGroups } from "../lib/duplicates";
 import { camelotColor } from "../lib/camelotColors";
 import WaveformBar from "./WaveformBar";
 import { apiFetch } from "../services/apiFetch";
@@ -111,6 +113,8 @@ interface Props {
   onUpdateTrack: (file: string, patch: TrackMetaPatch) => void;
   onReanalyzed?: (file: string, update: { bpm: number; key: string; camelot: string; energy: number }) => void;
   onRemoveTracks?: (files: string[]) => void;
+  /** Moves playlist entries from deleted duplicates to the copy that's kept. */
+  onReplaceInPlaylists?: (replacements: Record<string, string>) => void;
   onSendToGenerator?: (files: string[]) => void;
   /** The view picked in the sidebar. Changing it resets sort and selection. */
   viewKey?: string;
@@ -174,10 +178,6 @@ function energyColor(e: number): string {
   return "#8394a8";
 }
 
-function dupKey(s: Song): string {
-  return `${s.artist.trim().toLowerCase()}|${s.title.trim().toLowerCase()}`;
-}
-
 function hasActiveFilters(f: ColFilters): boolean {
   return f.bpmMin !== "" || f.bpmMax !== "" || f.key !== "" || f.energyMin !== 0 || f.energyMax !== 100 || f.genre !== "" || f.missingOnly;
 }
@@ -214,47 +214,11 @@ function SortHeader({ col, label, sortKey, sortAsc, onSort }: { col: SortKey; la
   );
 }
 
-// ─── Duplicates: where a file is used ────────────────────────────────────────
-
-/** "In N playlists" badge; hover (or focus) lists every playlist, Apple Music playlist and set containing the file. */
-function DupPlaylists({ sources }: { sources: { group: string; label: string }[] }) {
-  const groups = [...new Set(sources.map(s => s.group))];
-  const n = sources.length;
-  // Fixed-position popover: the duplicates panel scrolls, which would clip an absolutely positioned one
-  const [pos, setPos] = useState<{ top: number; right: number; below: boolean } | null>(null);
-  const show = (e: React.SyntheticEvent<HTMLElement>) => {
-    if (!n) return;
-    const r = e.currentTarget.getBoundingClientRect();
-    const below = r.top < 280;
-    setPos({ top: below ? r.bottom + 4 : r.top - 4, right: window.innerWidth - r.right, below });
-  };
-  return (
-    <span className="flex-shrink-0" tabIndex={0} onMouseEnter={show} onMouseLeave={() => setPos(null)} onFocus={show} onBlur={() => setPos(null)}
-      aria-label={n ? `In ${n} playlist${n === 1 ? "" : "s"}: ${sources.map(s => s.label).join(", ")}` : "Not in any playlist"}>
-      <span className={`text-[10px] px-1.5 py-0.5 rounded border whitespace-nowrap ${n ? "border-[#7c3aed]/40 text-[#c4b5fd] bg-[#7c3aed]/10 cursor-help" : "border-[#2c2c42] text-[#7d8ba0]"}`}>
-        {n ? `in ${n} playlist${n === 1 ? "" : "s"}` : "no playlists"}
-      </span>
-      {pos && (
-        <span role="tooltip" style={{ top: pos.top, right: pos.right, transform: pos.below ? undefined : "translateY(-100%)" }}
-          className="fixed z-[120] w-64 max-h-64 overflow-y-auto rounded-lg border border-[#363650] bg-[#20202e] shadow-2xl p-2 text-left">
-          {groups.map(g => (
-            <span key={g} className="block mb-1 last:mb-0">
-              <span className="block text-[9px] uppercase tracking-widest font-semibold text-[#8d9aab] mb-0.5">{g}</span>
-              {sources.filter(s => s.group === g).map(s => (
-                <span key={`${g}-${s.label}`} className="block text-[11px] text-[#e2e8f0] truncate">{s.label}</span>
-              ))}
-            </span>
-          ))}
-        </span>
-      )}
-    </span>
-  );
-}
 
 // ─── Main component ───────────────────────────────────────────────────────────
 
 export default function LibraryTab({
-  library, isInitializing, onUpdateTrack, onReanalyzed, onRemoveTracks, onSendToGenerator,
+  library, isInitializing, onUpdateTrack, onReanalyzed, onRemoveTracks, onReplaceInPlaylists, onSendToGenerator,
   viewKey = "all", viewTitle, viewSongs, ordered = false, missingCount = 0,
   onReorder, onRemoveFromView, playlistLibrary, lastPlaylist, onAddToPlaylist, onNewPlaylistFromSelection,
   containingSources, onShowIn, reveal, playlistNamesFor, onSelectionChange, onGenerateSet, onEditRules, onSaveOrder,
@@ -294,10 +258,7 @@ export default function LibraryTab({
     setSearch("");
     setFilters(DEFAULT_FILTERS);
   }
-  const [dupsOpen, setDupsOpen]         = useState(false);
   const [reanalyzing, setReanalyzing]   = useState<Set<string>>(new Set());
-  const [deleting, setDeleting]         = useState(false);
-  const [dupSelections, setDupSelections] = useState<Record<string, Set<string>>>({});
   const [editMode, setEditMode]         = useState(false);
   const [inlineEdit, setInlineEdit]     = useState<{ file: string; field: 'title' | 'artist' | 'year' | 'comment' } | null>(null);
   const [bulkBpmOpen, setBulkBpmOpen]   = useState(false);
@@ -354,11 +315,7 @@ export default function LibraryTab({
     ...(playlistNamesFor?.(song.file) ?? []).map(label => ({ group: "Playlists", label })),
     ...(containingSources?.(song) ?? []).map(({ group, label }) => ({ group, label })),
   ], [playlistNamesFor, containingSources]);
-  const dupGroups = useMemo(() => {
-    const groups: Record<string, Song[]> = {};
-    for (const s of library) { const k = dupKey(s); (groups[k] ??= []).push(s); }
-    return Object.values(groups).filter(g => g.length > 1);
-  }, [library]);
+  const dupGroups = useMemo(() => findDuplicateGroups(library), [library]);
 
   const orderIndex = useMemo(() => new Map(songs.map((s, i) => [s.file, i])), [songs]);
 
@@ -548,20 +505,13 @@ export default function LibraryTab({
 
 
 
-  const toggleDupSelection = (gk: string, file: string) => {
-    setDupSelections(prev => { const s = new Set(prev[gk] ?? []); if (s.has(file)) { s.delete(file); } else { s.add(file); } return { ...prev, [gk]: s }; });
-  };
-
-  const handleDeleteDups = useCallback(async (gk: string) => {
-    const files = [...(dupSelections[gk] ?? [])];
+  const handleDeleteDups = useCallback(async (files: string[], replacements: Record<string, string>) => {
     if (!files.length) return;
-    setDeleting(true);
     if (await removeTracksFromLibrary(files, songsByFile)) {
+      if (Object.keys(replacements).length) onReplaceInPlaylists?.(replacements);
       onRemoveTracks?.(files);
-      setDupSelections(prev => { const n = { ...prev }; delete n[gk]; return n; });
     }
-    setDeleting(false);
-  }, [dupSelections, onRemoveTracks, songsByFile]);
+  }, [onRemoveTracks, onReplaceInPlaylists, songsByFile]);
 
   const handleRowContextMenu = (e: React.MouseEvent, song: Song) => {
     e.preventDefault();
@@ -609,44 +559,8 @@ export default function LibraryTab({
       </div>
 
 
-      {/* Duplicates banner */}
-      {dupGroups.length > 0 && (
-        <div className="flex-shrink-0 mx-4 mt-2 rounded-xl border border-[#ef4444]/30 bg-[#ef4444]/5 overflow-hidden">
-          <button type="button" className="w-full flex items-center gap-2 px-4 py-2 cursor-pointer hover:bg-[#ef4444]/5 transition-colors" onClick={() => setDupsOpen(o => !o)}>
-            <span className="text-[#ef4444]/80 text-xs">⚠</span>
-            <span className="text-xs font-semibold text-[#ef4444]/80">{dupGroups.length} duplicate group{dupGroups.length > 1 ? "s" : ""} found</span>
-            <span className="ml-auto text-[10px] text-[#ef4444]/50">{dupsOpen ? "▲" : "▼"}</span>
-          </button>
-          {dupsOpen && (
-            <div className="border-t border-[#ef4444]/20 divide-y divide-[#2c2c42] max-h-48 overflow-y-auto">
-              {dupGroups.map(group => {
-                const gk = dupKey(group[0]);
-                const sel = dupSelections[gk] ?? new Set<string>();
-                return (
-                  <div key={gk} className="px-4 py-3">
-                    <p className="text-xs font-semibold text-[#e2e8f0] mb-2">{group[0].artist} — {group[0].title}</p>
-                    <div className="flex flex-col gap-1.5 mb-2.5">
-                      {group.map(s => (
-                        <label key={s.file} className="flex items-center gap-3 cursor-pointer group/dup">
-                          <input type="checkbox" checked={sel.has(s.file)} onChange={() => toggleDupSelection(gk, s.file)} className="w-3.5 h-3.5 accent-[#ef4444] cursor-pointer flex-shrink-0" />
-                          <span className={`text-[10px] font-mono truncate flex-1 transition-colors ${sel.has(s.file) ? "text-[#ef4444]/70 line-through" : "text-[#9aa8ba] group-hover/dup:text-[#ccd6e2]"}`} title={s.filePath ?? s.file}>{s.filePath ?? s.file}</span>
-                          <DupPlaylists sources={whereIs(s)} />
-                          <span className="text-[10px] text-[#7d8ba0] whitespace-nowrap">{s.bpm} BPM · {s.duration != null ? fmt(s.duration) : "—"}</span>
-                        </label>
-                      ))}
-                    </div>
-                    {sel.size > 0 && (
-                      <button type="button" disabled={deleting} onClick={() => handleDeleteDups(gk)} className="text-[10px] px-2.5 py-1 rounded-md border border-[#ef4444]/40 text-[#ef4444]/80 hover:bg-[#ef4444]/10 transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed">
-                        {deleting ? "Deleting…" : `Delete ${sel.size} selected`}
-                      </button>
-                    )}
-                  </div>
-                );
-              })}
-            </div>
-          )}
-        </div>
-      )}
+      {/* Duplicates */}
+      <DuplicatesPanel groups={dupGroups} whereIs={whereIs} onDelete={handleDeleteDups} />
 
       {/* Selection toolbar */}
       {selected.size > 0 && (editMode || selected.size > 1) && (

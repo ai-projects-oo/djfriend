@@ -6,6 +6,7 @@ import { promisify } from 'util'
 import { execFile } from 'child_process'
 import Busboy from 'busboy'
 import * as mm from 'music-metadata'
+import { checkAudioQuality } from './audioQuality.js'
 import NodeID3 from 'node-id3'
 import { scanFolder } from './scanner.js'
 import { analyzeAudio, analyzePcm } from './analyzer.js'
@@ -2027,6 +2028,25 @@ export function setupMiddlewares(middlewares: MiddlewareApp, songsFolder?: strin
 
       res.end(JSON.stringify({ ok: true, bpm, key: keyInfo.keyName, camelot: keyInfo.camelot, ...keyMeta(features), energy: features.energy, waveform: features.waveform, frequencyWaveform: features.frequencyWaveform, vocalTimeline: features.vocalTimeline }))
     } catch (err) { res.statusCode = 500; res.end(JSON.stringify({ error: err instanceof Error ? err.message : 'Reanalysis failed' })) }
+  })
+
+  // Audio quality checker: measures one library file (frequency range, bitrate, clipping, stereo, damage).
+  // Read-only — nothing is written to results.json. Scoring happens in app/lib/audioQuality.ts.
+  middlewares.use('/api/audio-quality', async (req, res, next) => {
+    if (req.method !== 'POST') { next(); return }
+    res.setHeader('Content-Type', 'application/json')
+    try {
+      const body = await readJsonBody(req) as Record<string, unknown>
+      const filePath = typeof body.filePath === 'string' ? body.filePath.trim() : null
+      if (!filePath) { res.statusCode = 400; res.end(JSON.stringify({ error: 'Missing filePath' })); return }
+      let absolutePath = filePath
+      if (!path.isAbsolute(filePath) && songsFolder) absolutePath = path.join(songsFolder, filePath)
+      if (!isPathAllowed(absolutePath, songsFolder, path.dirname(APPLE_RESULTS_PATH))) { res.statusCode = 403; res.end(JSON.stringify({ error: 'Path not allowed' })); return }
+      if (!fs.existsSync(absolutePath)) { res.statusCode = 404; res.end(JSON.stringify({ error: 'File not found' })); return }
+      if (!AUDIO_EXTENSIONS.has(path.extname(absolutePath).toLowerCase())) { res.statusCode = 400; res.end(JSON.stringify({ error: 'Not an audio file' })); return }
+      const metrics = await checkAudioQuality(absolutePath)
+      res.end(JSON.stringify({ ok: true, metrics }))
+    } catch (err) { res.statusCode = 422; res.end(JSON.stringify({ error: err instanceof Error ? err.message : 'Could not read the audio' })) }
   })
 
   // Re-analyze entire library: re-runs audio analysis on all tracks, updates energy/bpm/key

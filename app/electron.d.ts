@@ -2,5 +2,6 @@
 interface Window {
   electronAPI?: {
     selectFolder: () => Promise<string | null>
+    getPathForFile?: (file: File) => string
   }
 }

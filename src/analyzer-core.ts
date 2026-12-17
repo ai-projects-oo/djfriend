@@ -12,7 +12,7 @@ const execFile = promisify(execFileCb);
 const require = createRequire(import.meta.url);
 
 // Minimal AudioBuffer interface (matches Web Audio API, returned by audio-decode)
-interface AudioBuffer {
+export interface AudioBuffer {
   sampleRate: number;
   numberOfChannels: number;
   length: number;
@@ -400,18 +400,45 @@ async function decodeQuietly(decode: (buf: Buffer) => Promise<AudioBuffer>, buf:
 // Fallback decoder for formats not supported by audio-decode (e.g. M4A/AAC).
 // Uses macOS's built-in afconvert to transcode to 16-bit mono 44100 Hz WAV,
 // then feeds the WAV through the normal audio-decode pipeline.
+// `exact` keeps the original channels in 32-bit float, so nothing is clamped (used by the quality checker).
 async function afconvertDecode(
   filePath: string,
   decodeAudio: (buf: Buffer) => Promise<AudioBuffer>,
+  exact = false,
 ): Promise<AudioBuffer> {
   const tmp = path.join(os.tmpdir(), `djfriend-${Date.now()}-${Math.random().toString(36).slice(2)}.wav`);
   try {
-    await execFile('afconvert', ['-f', 'WAVE', '-d', 'LEI16@44100', '-c', '1', filePath, tmp]);
+    await execFile('afconvert', exact
+      ? ['-f', 'WAVE', '-d', 'LEF32@44100', filePath, tmp]
+      : ['-f', 'WAVE', '-d', 'LEI16@44100', '-c', '1', filePath, tmp]);
     const wavBuf = fs.readFileSync(tmp);
     return await decodeAudio(wavBuf);
   } finally {
     try { fs.unlinkSync(tmp); } catch { /* cleanup failure is non-fatal */ }
   }
+}
+
+/**
+ * Decodes an audio file once (audio-decode; afconvert fallback on macOS for M4A/AAC).
+ * Also reports how many damaged MP3 frames the decoder skipped.
+ * `exact`: the afconvert fallback keeps all channels as float instead of 16-bit mono.
+ */
+export async function decodeAudioFile(filePath: string, opts: { exact?: boolean } = {}): Promise<{ audioBuffer: AudioBuffer; damagedFrames: number }> {
+  const decodeAudio = (require('audio-decode') as { default: (buf: Buffer) => Promise<AudioBuffer> }).default;
+  const fileBuffer = fs.readFileSync(filePath);
+  const before = skippedMp3Frames;
+  let audioBuffer: AudioBuffer;
+  try {
+    audioBuffer = await decodeQuietly(decodeAudio, fileBuffer, path.basename(filePath));
+  } catch (decodeErr) {
+    const msg = decodeErr instanceof Error ? decodeErr.message : String(decodeErr);
+    if ((msg.includes('Missing decoder for') || msg.includes('Cannot detect audio format')) && process.platform === 'darwin') {
+      audioBuffer = await afconvertDecode(filePath, decodeAudio, opts.exact);
+    } else {
+      throw decodeErr;
+    }
+  }
+  return { audioBuffer, damagedFrames: skippedMp3Frames - before };
 }
 
 export function computeWaveform(channelData: Float32Array, points = 2000): number[] {
@@ -487,7 +514,6 @@ export function computeFrequencyWaveform(channelData: Float32Array, sampleRate: 
 
 export async function analyzeAudio(filePath: string, bpmHint?: { min: number; max: number }): Promise<LocalAudioFeatures | null> {
   try {
-    const decodeAudio = (require('audio-decode') as { default: (buf: Buffer) => Promise<AudioBuffer> }).default;
     // Read BPM tag before audio analysis — used to disambiguate ×2/÷2 detection errors
     let tagBpm: number | null = null;
     let tagYear: number | undefined;
@@ -505,18 +531,7 @@ export async function analyzeAudio(filePath: string, bpmHint?: { min: number; ma
       }
     } catch { /* tag read failure is non-fatal */ }
 
-    const fileBuffer = fs.readFileSync(filePath);
-    let audioBuffer: AudioBuffer;
-    try {
-      audioBuffer = await decodeQuietly(decodeAudio, fileBuffer, path.basename(filePath));
-    } catch (decodeErr) {
-      const msg = decodeErr instanceof Error ? decodeErr.message : String(decodeErr);
-      if ((msg.includes('Missing decoder for') || msg.includes('Cannot detect audio format')) && process.platform === 'darwin') {
-        audioBuffer = await afconvertDecode(filePath, decodeAudio);
-      } else {
-        throw decodeErr;
-      }
-    }
+    const { audioBuffer } = await decodeAudioFile(filePath);
 
     // Analysis expects mono 44100 Hz PCM
     let channelData = audioBuffer.getChannelData(0);

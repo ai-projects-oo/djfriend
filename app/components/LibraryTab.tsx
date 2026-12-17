@@ -5,6 +5,7 @@ import TrackContextMenu, { type TrackMenuState } from "./TrackContextMenu";
 import { exportTrackM3U, reanalyzeTrack, removeTracksFromLibrary } from "../services/trackActions";
 import LibraryStatsBar from "./LibraryStatsBar";
 import TrackInfoModal from "./TrackInfoModal";
+import AudioQualityModal from "./AudioQualityModal";
 import { camelotColor } from "../lib/camelotColors";
 import WaveformBar from "./WaveformBar";
 import { apiFetch } from "../services/apiFetch";
@@ -307,6 +308,7 @@ export default function LibraryTab({
   const [aiGenreError, setAiGenreError] = useState("");
   const [aiGenreApplying, setAiGenreApplying] = useState(false);
   const [infoSong, setInfoSong]         = useState<Song | null>(null);
+  const [qualitySong, setQualitySong]   = useState<Song | null>(null);
   const [contextMenu, setContextMenu]   = useState<TrackMenuState | null>(null);
   const lastClickedIdx = useRef<number>(-1);
 
@@ -1148,6 +1150,8 @@ export default function LibraryTab({
         <TrackInfoModal key={infoSong.file} song={infoSong} library={library} onClose={() => setInfoSong(null)} onSave={handleSave} onNavigate={setInfoSong} />
       )}
 
+      {qualitySong && <AudioQualityModal key={qualitySong.file} song={qualitySong} onClose={() => setQualitySong(null)} />}
+
       {/* Context menu */}
       {contextMenu && (
         <TrackContextMenu
@@ -1158,6 +1162,7 @@ export default function LibraryTab({
           onPlayNext={onPlayNext}
           onPlayLater={onPlayLater}
           onReanalyze={handleReanalyze}
+          onCheckQuality={setQualitySong}
           onSendToGenerator={onSendToGenerator}
           onDelete={handleDeleteSingle}
           onExportM3U={exportTrackM3U}

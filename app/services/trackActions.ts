@@ -1,4 +1,5 @@
-import type { SetTrack, Song } from '../types';
+import type { AudioQualityMetrics, AudioQualityReport, SetTrack, Song } from '../types';
+import { scoreAudioQuality } from '../lib/audioQuality';
 import { apiFetch } from './apiFetch';
 import { downloadM3U } from './downloads';
 
@@ -11,6 +12,14 @@ export async function reanalyzeTrack(song: Song): Promise<ReanalyzeResult | null
     const data = await res.json() as { ok: boolean } & ReanalyzeResult;
     return data.ok ? data : null;
   } catch { return null; }
+}
+
+/** Measures one track's audio and scores it 1–5 for DJ use. Throws with a readable message on failure. */
+export async function checkTrackQuality(song: Song): Promise<AudioQualityReport> {
+  const res = await apiFetch('/api/audio-quality', { method: 'POST', body: JSON.stringify({ filePath: song.filePath ?? song.file }) });
+  const data = await res.json().catch(() => ({})) as { ok?: boolean; error?: string; metrics?: AudioQualityMetrics };
+  if (!res.ok || !data.ok || !data.metrics) throw new Error(data.error ?? 'Could not check this file');
+  return scoreAudioQuality(data.metrics);
 }
 
 /**

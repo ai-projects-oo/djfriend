@@ -66,6 +66,7 @@ import { useDeviceSync } from "./hooks/useDeviceSync";
 import { applyPlaylistRecords, applySetRecords, applyVinylRecords } from "./lib/sync/records";
 import TrackContextMenu, { type TrackMenuState } from "./components/TrackContextMenu";
 import TrackInfoModal from "./components/TrackInfoModal";
+import AudioQualityModal from "./components/AudioQualityModal";
 import { exportTrackM3U, reanalyzeTrack, removeTracksFromLibrary } from "./services/trackActions";
 import { patchTrackMeta } from "./services/trackMeta";
 import { usePlayer } from "./hooks/usePlayer";
@@ -740,6 +741,7 @@ function AppInner() {
   }, [newPlaylistFrom]);
   const [playerMenu, setPlayerMenu] = useState<TrackMenuState | null>(null);
   const [playerInfoSong, setPlayerInfoSong] = useState<Song | null>(null);
+  const [playerQualitySong, setPlayerQualitySong] = useState<Song | null>(null);
 
   const prepareMusicExport = useCallback(
     (opts: AppleMusicExportOptions) => buildAppleMusicJob(playlistLib, musicExport?.ids ?? [], songsByFile, opts),
@@ -4656,6 +4658,7 @@ function AppInner() {
           onPlayLater={player.playLater}
           onGetInfo={setPlayerInfoSong}
           onReanalyze={s => { void reanalyzeTrack(s).then(d => { if (d) updateTrack(s.file, d); }); }}
+          onCheckQuality={setPlayerQualitySong}
           onExportM3U={exportTrackM3U}
           onSendToGenerator={sendToGenerator}
           onDelete={s => { void removeTracksFromLibrary([s.file], songsByFile).then(ok => { if (ok) removeTracks([s.file]); }); }}
@@ -4667,6 +4670,7 @@ function AppInner() {
           onShowIn={showIn}
         />
       )}
+      {playerQualitySong && <AudioQualityModal key={playerQualitySong.file} song={playerQualitySong} onClose={() => setPlayerQualitySong(null)} />}
       {playerInfoSong && (
         <TrackInfoModal key={playerInfoSong.file} song={playerInfoSong} library={library}
           onClose={() => setPlayerInfoSong(null)}

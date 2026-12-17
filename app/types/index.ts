@@ -491,3 +491,40 @@ export interface SyncRecord {
 
 /** What the relay stores: opaque ciphertext plus the nonce. */
 export interface SyncEnvelope { n: string; c: string }
+
+// ── Audio quality checker ─────────────────────────────────────────────────────
+
+/** Measurements of one audio file, taken by the local quality checker (src/audioQuality.ts). */
+export interface AudioQualityMetrics {
+  codec?: string;              // e.g. "MPEG 1 Layer 3", "FLAC"
+  lossless: boolean;
+  bitrateKbps?: number;        // declared (average) bitrate
+  sampleRate: number;          // Hz, as stored in the file
+  bitsPerSample?: number;
+  channels: number;
+  durationSec: number;
+  cutoffHz: number | null;     // highest frequency with real content; null = could not measure
+  cutoffSharp: boolean;        // true = a brick-wall edge (encoder low-pass), false = natural roll-off
+  peakDb: number;              // sample peak, dBFS
+  loudDb: number;              // RMS of the louder half of the track, dBFS
+  crestDb: number;             // peakDb − loudDb
+  clippedRatio: number;        // fraction of samples inside flat-topped runs at full scale
+  stereoCorrelation: number | null; // −1…1; null for mono audio
+  dcOffset: number;            // mean sample value (absolute)
+  dropouts: number;            // sudden gaps of digital silence inside the track
+  damagedFrames: number;       // MP3 frames the decoder had to skip
+}
+
+export type AudioQualityScore = 1 | 2 | 3 | 4 | 5;
+
+export interface AudioQualityIssue {
+  severity: 'critical' | 'major' | 'minor' | 'info';
+  text: string;
+}
+
+export interface AudioQualityReport {
+  score: AudioQualityScore;    // 1 = don't play it … 5 = great for DJ use
+  verdict: string;
+  issues: AudioQualityIssue[];
+  metrics: AudioQualityMetrics;
+}

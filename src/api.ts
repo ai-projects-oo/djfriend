@@ -7,6 +7,8 @@ import { execFile } from 'child_process'
 import Busboy from 'busboy'
 import * as mm from 'music-metadata'
 import { checkAudioQuality } from './audioQuality.js'
+import { autoTagLookup } from './autoTag.js'
+import { writeFlacTags } from './flacTags.js'
 import NodeID3 from 'node-id3'
 import { scanFolder } from './scanner.js'
 import { analyzeAudio, analyzePcm } from './analyzer.js'
@@ -185,6 +187,10 @@ export interface AppSong {
   genresFromSpotify?: boolean
   year?: number
   comment?: string
+  album?: string
+  label?: string
+  catalogNumber?: string
+  isrc?: string
   semanticTags?: SemanticTags
   waveform?: number[]
   frequencyWaveform?: { bass: number[]; mid: number[]; high: number[] }
@@ -2175,7 +2181,7 @@ export function setupMiddlewares(middlewares: MiddlewareApp, songsFolder?: strin
     try { body = JSON.parse(await new Promise<string>((resolve, reject) => { let d = ''; req.on('data', c => { d += c }); req.on('end', () => resolve(d)); req.on('error', reject) })) } catch { res.statusCode = 400; res.end(JSON.stringify({ error: 'Invalid JSON' })); return }
     const { file, patch } = body
     if (!file || !patch) { res.statusCode = 400; res.end(JSON.stringify({ error: 'Missing file or patch' })); return }
-    const allowed: (keyof AppSong)[] = ['artist', 'title', 'genres', 'year', 'comment', 'bpm']
+    const allowed: (keyof AppSong)[] = ['artist', 'title', 'genres', 'year', 'comment', 'bpm', 'album', 'label', 'catalogNumber', 'isrc']
     const safePatch: Partial<AppSong> = {}
     for (const k of allowed) { if (k in patch) (safePatch as Record<string, unknown>)[k] = patch[k] }
     if (Object.keys(safePatch).length === 0) { res.statusCode = 400; res.end(JSON.stringify({ error: 'No patchable fields' })); return }
@@ -2195,9 +2201,32 @@ export function setupMiddlewares(middlewares: MiddlewareApp, songsFolder?: strin
       } catch { /* ignore */ }
       return null
     })()
-    if (resolvedPath && path.extname(resolvedPath).toLowerCase() === '.mp3' && isPathAllowed(resolvedPath, songsFolder, path.dirname(APPLE_RESULTS_PATH))) {
+    // Write tags into the file itself (MP3: ID3, FLAC: Vorbis comments). Other formats: library only.
+    let fileWritten = false
+    const ext = resolvedPath ? path.extname(resolvedPath).toLowerCase() : ''
+    if (resolvedPath && ext === '.flac' && isPathAllowed(resolvedPath, songsFolder, path.dirname(APPLE_RESULTS_PATH))) {
+      try {
+        const v: Record<string, string | string[]> = {}
+        if (typeof safePatch.title === 'string') v.TITLE = safePatch.title
+        if (typeof safePatch.artist === 'string') v.ARTIST = safePatch.artist
+        if (Array.isArray(safePatch.genres)) v.GENRE = safePatch.genres
+        if (typeof safePatch.year === 'number' && safePatch.year > 0) v.DATE = String(safePatch.year)
+        if (typeof safePatch.comment === 'string') v.COMMENT = safePatch.comment
+        if (typeof safePatch.bpm === 'number') v.BPM = String(Math.round(safePatch.bpm))
+        if (typeof safePatch.album === 'string') v.ALBUM = safePatch.album
+        if (typeof safePatch.label === 'string') v.LABEL = safePatch.label
+        if (typeof safePatch.catalogNumber === 'string') v.CATALOGNUMBER = safePatch.catalogNumber
+        if (typeof safePatch.isrc === 'string') v.ISRC = safePatch.isrc
+        if (Object.keys(v).length > 0) { writeFlacTags(resolvedPath, v); fileWritten = true }
+      } catch (err) { console.warn('[track-meta] FLAC tag write failed:', err instanceof Error ? err.message : err) }
+    }
+    if (resolvedPath && ext === '.mp3' && isPathAllowed(resolvedPath, songsFolder, path.dirname(APPLE_RESULTS_PATH))) {
       try {
         const id3Tags: NodeID3.Tags = {}
+        if (typeof safePatch.album === 'string') id3Tags.album = safePatch.album
+        if (typeof safePatch.label === 'string') id3Tags.publisher = safePatch.label
+        if (typeof safePatch.isrc === 'string') id3Tags.ISRC = safePatch.isrc
+        if (typeof safePatch.catalogNumber === 'string') id3Tags.userDefinedText = [{ description: 'CATALOGNUMBER', value: safePatch.catalogNumber }]
         if (typeof safePatch.title === 'string') id3Tags.title = safePatch.title
         if (typeof safePatch.artist === 'string') id3Tags.artist = safePatch.artist
         if (Array.isArray(safePatch.genres)) id3Tags.genre = safePatch.genres.join(', ')
@@ -2212,6 +2241,7 @@ export function setupMiddlewares(middlewares: MiddlewareApp, songsFolder?: strin
             delete merged.raw; delete merged.uniqueFileIdentifier; delete merged.generalObject; delete merged.privateFrames
             NodeID3.write(merged as NodeID3.Tags, resolvedPath)
           }
+          fileWritten = true
         }
       } catch { /* non-fatal — results.json still gets patched */ }
     }
@@ -2228,7 +2258,32 @@ export function setupMiddlewares(middlewares: MiddlewareApp, songsFolder?: strin
     }
     if (songsFolder) patchFile(path.join(songsFolder, 'results.json'), file)
     patchFile(APPLE_RESULTS_PATH, file)
-    res.end(JSON.stringify({ ok: true }))
+    res.end(JSON.stringify({ ok: true, fileWritten }))
+  })
+
+  // Auto-tagger: file tags + MusicBrainz + Discogs (user's login) candidates for one track.
+  // Read-only. Body: { file, filePath?, artist, title }. Matching/choosing happens in app/lib/autoTag.ts.
+  middlewares.use('/api/auto-tag/lookup', async (req, res, next) => {
+    if (req.method !== 'POST') { next(); return }
+    res.setHeader('Content-Type', 'application/json')
+    try {
+      const body = await readJsonBody(req) as Record<string, unknown>
+      const str = (k: string) => (typeof body[k] === 'string' ? (body[k] as string).trim() : '')
+      const rel = str('filePath') || str('file')
+      let absolutePath: string | null = rel
+      if (rel && !path.isAbsolute(rel) && songsFolder) absolutePath = path.join(songsFolder, rel)
+      if (!absolutePath || !isPathAllowed(absolutePath, songsFolder, path.dirname(APPLE_RESULTS_PATH)) || !fs.existsSync(absolutePath)) absolutePath = null
+      const s = readSettings()
+      const discogsAuth = s.discogsConsumerKey && s.discogsConsumerSecret && s.discogsAccessToken && s.discogsAccessTokenSecret
+        ? (url: string) => discogsAuthHeader({
+          method: 'GET', url,
+          consumerKey: s.discogsConsumerKey!, consumerSecret: s.discogsConsumerSecret!,
+          token: s.discogsAccessToken, tokenSecret: s.discogsAccessTokenSecret,
+        })
+        : null
+      const result = await autoTagLookup(absolutePath, { artist: str('artist'), title: str('title') }, discogsAuth)
+      res.end(JSON.stringify({ ok: true, ...result }))
+    } catch (err) { res.statusCode = 500; res.end(JSON.stringify({ error: err instanceof Error ? err.message : 'Lookup failed' })) }
   })
 
   // Remove tracks from results.json by file key

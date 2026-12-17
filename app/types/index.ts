@@ -53,6 +53,10 @@ export interface Song {
   genresFromSpotify?: boolean; // true = genres from Spotify API (not final), absent/false = from ID3 tags
   year?: number;               // ID3 year tag
   comment?: string;            // ID3 comment tag (first COMM frame)
+  album?: string;              // release / album title (tag or Auto-tag)
+  label?: string;              // record label (tag or Auto-tag)
+  catalogNumber?: string;      // label catalogue number, e.g. "DRUMCODE123"
+  isrc?: string;               // International Standard Recording Code
   semanticTags?: SemanticTags;
   energyProfile?: EnergyProfile;
   waveform?: number[];
@@ -527,4 +531,45 @@ export interface AudioQualityReport {
   verdict: string;
   issues: AudioQualityIssue[];
   metrics: AudioQualityMetrics;
+}
+
+// ── Auto-tagger ───────────────────────────────────────────────────────────────
+
+/** Tag fields the Auto-tagger can fill in. */
+export type AutoTagField = 'artist' | 'title' | 'album' | 'label' | 'catalogNumber' | 'year' | 'genres' | 'isrc';
+
+/** Tag values for one track, as found in one place. */
+export interface AutoTagValues {
+  artist?: string;
+  title?: string;
+  album?: string;
+  label?: string;
+  catalogNumber?: string;
+  year?: number;
+  genres?: string[];
+  isrc?: string;
+}
+
+/** One match from an online database (or the file itself). */
+export interface AutoTagCandidate extends AutoTagValues {
+  source: 'file' | 'filename' | 'musicbrainz' | 'discogs';
+  url?: string;              // link to the matching database entry
+  sourceScore?: number;      // the database's own relevance score, 0–100, if it gives one
+}
+
+/** What the server found for one track. */
+export interface AutoTagLookup {
+  candidates: AutoTagCandidate[];
+  errors: string[];          // per-source failures (e.g. "Discogs: not connected")
+}
+
+/** A proposed change to one field of one track. */
+export interface AutoTagSuggestion {
+  field: AutoTagField;
+  current: string;           // display value
+  suggested: string;         // display value
+  value: string | number | string[];
+  source: AutoTagCandidate['source'];
+  confidence: number;        // 0–1
+  selected: boolean;         // pre-ticked in the review table
 }

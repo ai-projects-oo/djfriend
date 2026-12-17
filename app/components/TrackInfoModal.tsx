@@ -1,12 +1,13 @@
 import { useState, useEffect, useCallback, useRef } from "react";
 import type { Song } from "../types";
+import type { TrackMetaPatch } from "../services/trackMeta";
 import { camelotColor } from "../lib/camelotColors";
 
 interface Props {
   song: Song;
   library: Song[];
   onClose: () => void;
-  onSave: (file: string, patch: { artist?: string; title?: string; genres?: string[]; year?: number; comment?: string }) => Promise<void>;
+  onSave: (file: string, patch: TrackMetaPatch) => Promise<void>;
   onNavigate: (song: Song) => void;
 }
 
@@ -54,19 +55,23 @@ export default function TrackInfoModal({ song, library, onClose, onSave, onNavig
   const [genres, setGenres]   = useState(song.genres.join(", "));
   const [year, setYear]       = useState(song.year != null ? String(song.year) : "");
   const [comment, setComment] = useState(song.comment ?? "");
+  const [album, setAlbum]     = useState(song.album ?? "");
+  const [label, setLabel]     = useState(song.label ?? "");
+  const [catNo, setCatNo]     = useState(song.catalogNumber ?? "");
   const [saving, setSaving]   = useState(false);
   const overlayRef = useRef<HTMLDivElement>(null);
 
 
   const isDirty = title !== song.title || artist !== song.artist || genres !== song.genres.join(", ")
-    || year !== (song.year != null ? String(song.year) : "") || comment !== (song.comment ?? "");
+    || year !== (song.year != null ? String(song.year) : "") || comment !== (song.comment ?? "")
+    || album !== (song.album ?? "") || label !== (song.label ?? "") || catNo !== (song.catalogNumber ?? "");
 
   const currentIdx = library.findIndex(s => s.file === song.file);
 
   const handleSave = useCallback(async () => {
     if (!isDirty) { onClose(); return; }
     setSaving(true);
-    const patch: { artist?: string; title?: string; genres?: string[]; year?: number; comment?: string } = {};
+    const patch: TrackMetaPatch = {};
     if (title !== song.title)   patch.title  = title;
     if (artist !== song.artist) patch.artist = artist;
     if (genres !== song.genres.join(", ")) patch.genres = genres.split(",").map(g => g.trim()).filter(Boolean);
@@ -75,10 +80,13 @@ export default function TrackInfoModal({ song, library, onClose, onSave, onNavig
       if (!isNaN(y)) patch.year = y;
     }
     if (comment !== (song.comment ?? "")) patch.comment = comment;
+    if (album !== (song.album ?? "")) patch.album = album;
+    if (label !== (song.label ?? "")) patch.label = label;
+    if (catNo !== (song.catalogNumber ?? "")) patch.catalogNumber = catNo;
     await onSave(song.file, patch);
     setSaving(false);
     onClose();
-  }, [isDirty, title, artist, genres, year, comment, song, onSave, onClose]);
+  }, [isDirty, title, artist, genres, year, comment, album, label, catNo, song, onSave, onClose]);
 
   const handleKeyDown = useCallback((e: KeyboardEvent) => {
     if (e.key === "Escape") onClose();
@@ -137,6 +145,15 @@ export default function TrackInfoModal({ song, library, onClose, onSave, onNavig
 
           <label className={labelCls}>genre</label>
           <input className={inputCls} value={genres} onChange={e => setGenres(e.target.value)} placeholder="e.g. Techno, Tech House" />
+
+          <label className={labelCls}>album</label>
+          <input className={inputCls} value={album} onChange={e => setAlbum(e.target.value)} />
+
+          <label className={labelCls}>label</label>
+          <div className="flex gap-2">
+            <input className={inputCls} value={label} onChange={e => setLabel(e.target.value)} placeholder="e.g. Drumcode" />
+            <input className={`${inputCls} max-w-[130px]`} value={catNo} onChange={e => setCatNo(e.target.value)} placeholder="Catalog #" aria-label="Catalog number" />
+          </div>
 
           <label className={labelCls}>year</label>
           <input className={inputCls} value={year} onChange={e => setYear(e.target.value)} placeholder="e.g. 2024" type="number" />

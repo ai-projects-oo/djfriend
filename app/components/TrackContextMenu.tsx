@@ -91,6 +91,7 @@ export interface TrackContextMenuProps {
   onGetInfo: (s: Song) => void;
   onReanalyze: (s: Song) => void;
   onCheckQuality?: (s: Song) => void;
+  onAutoTag?: (files: string[]) => void;
   onExportM3U: (s: Song) => void;
   onSendToGenerator?: (files: string[]) => void;
   onDelete: (s: Song) => void;
@@ -105,7 +106,7 @@ export interface TrackContextMenuProps {
 
 /** Right-click menu for a track — shared by the library table and the player. */
 export default function TrackContextMenu({
-  menu, selection, onClose, onPlay, onPlayNext, onPlayLater, onGetInfo, onReanalyze, onCheckQuality, onExportM3U, onSendToGenerator, onDelete,
+  menu, selection, onClose, onPlay, onPlayNext, onPlayLater, onGetInfo, onReanalyze, onCheckQuality, onAutoTag, onExportM3U, onSendToGenerator, onDelete,
   playlistLibrary, lastPlaylist, onAddToPlaylist, onNewPlaylist, onRemoveFromView, containingSources, onShowIn,
 }: TrackContextMenuProps) {
   const sel = selection ?? new Set<string>();
@@ -184,6 +185,7 @@ export default function TrackContextMenu({
       {sep()}
       {item("Re-analyze Audio", () => onReanalyze(menu.song))}
       {onCheckQuality && item("Check Audio Quality", () => onCheckQuality(menu.song))}
+      {onAutoTag && item(`Auto-tag${n}…`, () => onAutoTag(targets))}
       {item("Export as M3U", () => onExportM3U(menu.song))}
       {onSendToGenerator && (sel.has(menu.song.file) && sel.size > 1
         ? item(`Send ${sel.size} selected to Set Generator`, () => onSendToGenerator([...sel]))

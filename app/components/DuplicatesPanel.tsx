@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import type { AudioFileInfo, Song } from "../types";
-import { bestCopy, duplicateReplacements, formatAudioFormat, formatBytes } from "../lib/duplicates";
+import { autoSelectDuplicates, bestCopy, duplicateReplacements, formatAudioFormat, formatBytes } from "../lib/duplicates";
 import { fetchFileInfo } from "../services/fileInfo";
 
 export interface DupSource { group: string; label: string }
@@ -90,6 +90,23 @@ export default function DuplicatesPanel({ groups, whereIs, onDelete }: Props) {
 
   if (groups.length === 0) return null;
 
+  const playlistCount = (s: Song) => whereIs(s).length;
+  // Every group with a selection, as one delete: files + where their playlist entries move
+  const bulk = groups.reduce((acc, g) => {
+    const sel = selections[g[0].file];
+    if (!sel?.size || sel.size === g.length) return acc;
+    acc.files.push(...sel);
+    Object.assign(acc.replacements, duplicateReplacements(g, sel, bestCopy(g, infos, playlistCount)));
+    return acc;
+  }, { files: [] as string[], replacements: {} as Record<string, string> });
+
+  const deleteAllSelected = async () => {
+    if (!window.confirm(`Remove ${bulk.files.length} duplicate cop${bulk.files.length === 1 ? "y" : "ies"} from the library? Their DJFriend playlist entries move to the kept copy. Files stay on disk.`)) return;
+    setBusy("*");
+    try { await onDelete(bulk.files, bulk.replacements); setSelections({}); }
+    finally { setBusy(null); }
+  };
+
   const toggle = (gk: string, file: string) =>
     setSelections(prev => { const s = new Set(prev[gk] ?? []); if (s.has(file)) s.delete(file); else s.add(file); return { ...prev, [gk]: s }; });
 
@@ -103,6 +120,24 @@ export default function DuplicatesPanel({ groups, whereIs, onDelete }: Props) {
       </button>
       {open && (
         <div className="border-t border-[#ef4444]/20 divide-y divide-[#2c2c42] max-h-[55vh] overflow-y-auto">
+          <div className="px-4 py-2 flex items-center gap-3 flex-wrap">
+            <button type="button" disabled={busy != null} aria-label="Auto-select duplicates"
+              onClick={() => setSelections(autoSelectDuplicates(groups, infos, playlistCount))}
+              className="text-[10px] px-2.5 py-1 rounded-md border border-[#2c2c42] text-[#e2e8f0] hover:bg-white/5 transition-colors cursor-pointer disabled:opacity-50">
+              Auto-select duplicates
+            </button>
+            {bulk.files.length > 0 && (
+              <>
+                <button type="button" disabled={busy != null} onClick={() => void deleteAllSelected()}
+                  className="text-[10px] px-2.5 py-1 rounded-md border border-[#ef4444]/40 text-[#ef4444]/80 hover:bg-[#ef4444]/10 transition-colors cursor-pointer disabled:opacity-50">
+                  {busy === "*" ? "Deleting…" : `Delete all ${bulk.files.length} selected`}
+                </button>
+                <button type="button" disabled={busy != null} onClick={() => setSelections({})}
+                  className="text-[10px] text-[#9aa8ba] hover:text-[#e2e8f0] cursor-pointer">Clear</button>
+              </>
+            )}
+            <span className="text-[10px] text-[#9aa8ba]">Keeps the copy in the most playlists, then the best-tagged, then the best quality.</span>
+          </div>
           {groups.map(group => {
             const gk = group[0].file;
             const sel = selections[gk] ?? new Set<string>();

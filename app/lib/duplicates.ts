@@ -60,6 +60,40 @@ export function bestCopy(group: Song[], infoByFile: Map<string, AudioFileInfo>, 
   return best && bestKey[0] >= 0 ? best.file : null;
 }
 
+/** How many tag fields a copy has filled in (artist, title, album, label, catalog #, year, genre, ISRC, comment, BPM, key). */
+export function tagCompleteness(s: Song): number {
+  const filled = (v: string | undefined) => !!v && !isJunkTag(v);
+  return [s.artist, s.title, s.album, s.label, s.catalogNumber, s.isrc, s.comment].filter(filled).length
+    + (s.year ? 1 : 0) + (s.genres?.length ? 1 : 0) + (s.bpm > 0 ? 1 : 0) + (s.camelot ? 1 : 0);
+}
+
+/**
+ * The copy Auto-select keeps: in the most playlists, then the most tags filled in, then the best
+ * audio quality. Missing files never win while another copy exists.
+ */
+export function autoKeepCopy(group: Song[], infoByFile: Map<string, AudioFileInfo>, playlistCount: (s: Song) => number): string | null {
+  let best: Song | null = null;
+  let bestKey: number[] = [];
+  for (const s of group) {
+    const info = infoByFile.get(s.file);
+    const key = [info && !info.exists ? 0 : 1, playlistCount(s), tagCompleteness(s), qualityRank(info)];
+    const i = key.findIndex((v, j) => v !== bestKey[j]);
+    if (!best || (i >= 0 && key[i] > bestKey[i])) { best = s; bestKey = key; }
+  }
+  return best?.file ?? null;
+}
+
+/** Auto-select: for every group, every copy except the one autoKeepCopy keeps. Keyed by the group's first file. */
+export function autoSelectDuplicates(groups: Song[][], infoByFile: Map<string, AudioFileInfo>, playlistCount: (s: Song) => number): Record<string, Set<string>> {
+  const out: Record<string, Set<string>> = {};
+  for (const g of groups) {
+    const keep = autoKeepCopy(g, infoByFile, playlistCount);
+    if (keep == null) continue;
+    out[g[0].file] = new Set(g.filter(s => s.file !== keep).map(s => s.file));
+  }
+  return out;
+}
+
 /**
  * Where playlist entries of deleted copies should move: each deleted file → the copy that's kept
  * (the recommended one if it is kept, else the first kept copy). Empty if every copy is deleted.

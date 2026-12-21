@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import {
-  bestCopy, duplicateKey, duplicateReplacements, findDuplicateGroups, formatAudioFormat, formatBytes, qualityRank,
+  autoKeepCopy, autoSelectDuplicates, bestCopy, duplicateKey, tagCompleteness, duplicateReplacements, findDuplicateGroups, formatAudioFormat, formatBytes, qualityRank,
 } from '../app/lib/duplicates'
 import { replaceTracks } from '../app/lib/playlists'
 import type { AudioFileInfo, PlaylistLibrary, Song } from '../app/types'
@@ -103,5 +103,36 @@ describe('replaceTracks (playlists)', () => {
 
   it('returns the same library when nothing matches', () => {
     expect(replaceTracks(lib, { nope: 'keep' }, 5)).toBe(lib)
+  })
+})
+
+describe('auto-select duplicates', () => {
+  const info = (exists: boolean, kbps = 320): AudioFileInfo => ({ exists, bitrateKbps: kbps, lossless: false } as AudioFileInfo)
+  const tagged = { ...s('b', 'A', 'X'), album: 'Al', label: 'L', year: 2020, genres: ['House'] }
+
+  it('counts filled tags, ignoring junk values', () => {
+    expect(tagCompleteness(s('a', 'A', 'X'))).toBe(4)               // artist, title, bpm, key
+    expect(tagCompleteness(tagged)).toBe(8)
+    expect(tagCompleteness({ ...s('a', 'Unknown Artist', 'X'), bpm: 0, camelot: '' })).toBe(1)
+  })
+  it('keeps the copy in the most playlists first', () => {
+    const counts: Record<string, number> = { a: 2, b: 0 }
+    expect(autoKeepCopy([s('a', 'A', 'X'), tagged], new Map(), x => counts[x.file])).toBe('a')
+  })
+  it('then the better-tagged copy, then quality', () => {
+    expect(autoKeepCopy([s('a', 'A', 'X'), tagged], new Map(), () => 1)).toBe('b')
+    const m = new Map([['a', info(true, 128)], ['c', info(true, 320)]])
+    expect(autoKeepCopy([s('a', 'A', 'X'), s('c', 'A', 'X')], m, () => 0)).toBe('c')
+  })
+  it('never keeps a missing file over one that exists', () => {
+    const m = new Map([['b', info(false)], ['a', info(true)]])
+    expect(autoKeepCopy([s('a', 'A', 'X'), tagged], m, x => (x.file === 'b' ? 5 : 0))).toBe('a')
+  })
+  it('selects every copy but the kept one, per group', () => {
+    const g1 = [s('a', 'A', 'X'), tagged, s('c', 'A', 'X')]
+    const g2 = [s('d', 'B', 'Y'), s('e', 'B', 'Y')]
+    const sel = autoSelectDuplicates([g1, g2], new Map(), () => 0)
+    expect([...sel.a].sort()).toEqual(['a', 'c'])
+    expect(sel.d.size).toBe(1)
   })
 })

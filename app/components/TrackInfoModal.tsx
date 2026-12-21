@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback, useRef } from "react";
+import { energyColor } from "../lib/theme";
 import type { Song } from "../types";
 import type { TrackMetaPatch } from "../services/trackMeta";
 import { camelotColor } from "../lib/camelotColors";
@@ -37,13 +38,6 @@ function AlbumArtLarge({ filePath }: { filePath?: string }) {
     );
   }
   return <img src={src} alt="" className="w-20 h-20 rounded-lg object-cover flex-shrink-0 shadow-lg" />;
-}
-
-function energyColor(e: number): string {
-  if (e >= 0.75) return "var(--color-signal-soft)";
-  if (e >= 0.5)  return "var(--color-info)";
-  if (e >= 0.25) return "var(--color-good)";
-  return "var(--color-ink-5)";
 }
 
 const inputCls = "w-full bg-raised border border-line-2 rounded-lg px-3 py-2 text-sm text-ink focus:outline-none focus:border-signal transition-colors";
@@ -137,28 +131,28 @@ export default function TrackInfoModal({ song, library, onClose, onSave, onNavig
 
         {/* Editable fields */}
         <div className="px-6 py-5 grid grid-cols-[80px_1fr] gap-x-4 gap-y-3">
-          <label className={labelCls}>title</label>
+          <label className={labelCls}>Title</label>
           <input className={inputCls} value={title} onChange={e => setTitle(e.target.value)} autoFocus />
 
-          <label className={labelCls}>artist</label>
+          <label className={labelCls}>Artist</label>
           <input className={inputCls} value={artist} onChange={e => setArtist(e.target.value)} />
 
-          <label className={labelCls}>genre</label>
+          <label className={labelCls}>Genre</label>
           <input className={inputCls} value={genres} onChange={e => setGenres(e.target.value)} placeholder="e.g. Techno, Tech House" />
 
-          <label className={labelCls}>album</label>
+          <label className={labelCls}>Album</label>
           <input className={inputCls} value={album} onChange={e => setAlbum(e.target.value)} />
 
-          <label className={labelCls}>label</label>
+          <label className={labelCls}>Label</label>
           <div className="flex gap-2">
             <input className={inputCls} value={label} onChange={e => setLabel(e.target.value)} placeholder="e.g. Drumcode" />
             <input className={`${inputCls} max-w-[130px]`} value={catNo} onChange={e => setCatNo(e.target.value)} placeholder="Catalog #" aria-label="Catalog number" />
           </div>
 
-          <label className={labelCls}>year</label>
+          <label className={labelCls}>Year</label>
           <input className={inputCls} value={year} onChange={e => setYear(e.target.value)} placeholder="e.g. 2024" type="number" />
 
-          <label className={labelCls}>comments</label>
+          <label className={labelCls}>Comments</label>
           <textarea className={`${inputCls} resize-none`} value={comment} onChange={e => setComment(e.target.value)} rows={2} />
         </div>
 
@@ -193,7 +187,7 @@ export default function TrackInfoModal({ song, library, onClose, onSave, onNavig
               onClick={handleSave}
               className="px-4 py-1.5 text-xs rounded-lg bg-signal text-on-signal hover:bg-signal-strong disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer font-medium"
             >
-              {saving ? "Saving…" : "OK"}
+              {saving ? "Saving…" : "Save"}
             </button>
           </div>
         </div>

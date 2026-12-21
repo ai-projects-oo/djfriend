@@ -171,3 +171,17 @@ body {
   src: local("Helvetica Neue"), local("HelveticaNeue"), local("Segoe UI"), local("Arial");
   unicode-range: U+0026;
 }
+
+/* Disabled primary buttons read as "off", not as a faded amber */
+.bg-signal:disabled {
+  background-color: var(--color-raised-2);
+  color: var(--color-ink-5);
+  opacity: 1;
+  box-shadow: none;
+}
+
+/* Text fields already light their border on focus — keep the ring tight to it */
+input:focus-visible, textarea:focus-visible, select:focus-visible {
+  outline-width: 1px;
+  outline-offset: -1px;
+}

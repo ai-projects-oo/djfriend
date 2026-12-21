@@ -5,8 +5,8 @@ import { buildPlaylistTree, filterPlaylistTree, type PlaylistTree } from "../lib
 
 export interface TrackMenuState { x: number; y: number; song: Song }
 
-const menuItemClass = "w-full text-left px-3 py-1.5 text-xs transition-colors cursor-pointer rounded text-ink-2 hover:bg-line hover:text-ink";
-const panelClass = "fixed z-[101] bg-raised border border-line-2 rounded-xl shadow-2xl py-1 min-w-[220px] max-w-[320px] max-h-[60vh] overflow-y-auto";
+const menuItemClass = "w-full text-left px-3 py-1.5 text-xs transition-colors cursor-pointer rounded text-ink-2 hover:bg-raised-2 hover:text-ink";
+const panelClass = "fixed z-[101] bg-raised border border-line-2 rounded-lg shadow-[0_12px_32px_rgba(0,0,0,0.5)] py-1 min-w-[220px] max-w-[320px] max-h-[60vh] overflow-y-auto";
 const MARGIN = 8;
 
 /** Keeps a fixed-position panel inside the window: flips to the other side, then shifts up/left. */
@@ -143,7 +143,7 @@ export default function TrackContextMenu({
 
   return (
     <div ref={ref} role="menu" aria-label={`${menu.song.title} actions`}
-      className="fixed z-[100] bg-raised border border-line-2 rounded-xl shadow-2xl py-1 min-w-[200px]"
+      className="fixed z-[100] bg-raised border border-line-2 rounded-lg shadow-[0_12px_32px_rgba(0,0,0,0.5)] py-1 w-60"
       style={pos ? { top: pos.top, left: pos.left } : { top: menu.y, left: menu.x, visibility: "hidden" }}>
       {onAddToPlaylist && lastPlaylist && item(`Add${n} to Last Playlist, ${lastPlaylist.name}`, () => onAddToPlaylist(lastPlaylist.id, targets))}
       {(onAddToPlaylist || onNewPlaylist) && (

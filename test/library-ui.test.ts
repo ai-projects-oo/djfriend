@@ -417,7 +417,7 @@ describe('LibraryTab playlist view', () => {
     renderTable({ onNewPlaylistFromSelection: onNew })
     click(rowFor('Alpha'))
     click(rowFor('Bravo'), { shiftKey: true })
-    const btn = [...container.querySelectorAll('button')].find(b => b.textContent === 'New Playlist' && !b.disabled)!
+    const btn = [...container.querySelectorAll('button')].find(b => b.textContent === 'New playlist' && !b.disabled)!
     click(btn)
     expect(onNew).toHaveBeenCalledWith(['a.mp3', 'b.mp3'])
   })
@@ -433,7 +433,7 @@ describe('LibraryTab playlist view', () => {
   it('view header offers Generate Set and Edit Rules when provided', () => {
     const onGen = vi.fn(), onRules = vi.fn()
     renderTable({ viewKey: 'pl:p1', viewTitle: 'Warmup', viewSongs: songs, ordered: true, onGenerateSet: onGen, onEditRules: onRules })
-    click([...container.querySelectorAll('button')].find(b => b.textContent === 'Generate Set')!)
+    click([...container.querySelectorAll('button')].find(b => b.textContent === 'Generate set')!)
     click([...container.querySelectorAll('button')].find(b => b.textContent === '⚙ Edit Rules')!)
     expect(onGen).toHaveBeenCalledOnce()
     expect(onRules).toHaveBeenCalledOnce()

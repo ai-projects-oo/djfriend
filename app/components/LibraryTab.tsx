@@ -87,10 +87,10 @@ const OPTIONAL_COLS: { key: OptionalCol; label: string; ai?: boolean }[] = [
   { key: "duration",  label: "Duration" },
   { key: "year",      label: "Year" },
   { key: "comment",   label: "Comment" },
-  { key: "dateAdded", label: "Date Added" },
-  { key: "vibeTags",  label: "Vibe Tags",  ai: true },
-  { key: "moodTags",  label: "Mood Tags",  ai: true },
-  { key: "vocalType", label: "Vocal Type", ai: true },
+  { key: "dateAdded", label: "Date added" },
+  { key: "vibeTags",  label: "Vibe",  ai: true },
+  { key: "moodTags",  label: "Mood",  ai: true },
+  { key: "vocalType", label: "Vocals", ai: true },
   { key: "playlists", label: "Playlists" },
 ];
 
@@ -203,7 +203,7 @@ function AlbumArt({ filePath }: { filePath?: string }) {
 
 function SortHeader({ col, label, sortKey, sortAsc, onSort }: { col: SortKey; label: string; sortKey: SortKey; sortAsc: boolean; onSort: (k: SortKey) => void }) {
   return (
-    <th className="px-3 py-2 text-left text-[10px] uppercase tracking-widest font-semibold text-ink-4 cursor-pointer hover:text-ink-2 select-none transition-colors whitespace-nowrap" onClick={() => onSort(col)}>
+    <th className="px-3 py-2 text-left text-[11px] font-semibold text-ink-4 cursor-pointer hover:text-ink-2 select-none transition-colors whitespace-nowrap" onClick={() => onSort(col)}>
       {label}{sortKey === col ? (sortAsc ? " ↑" : " ↓") : ""}
     </th>
   );
@@ -570,13 +570,13 @@ export default function LibraryTab({
             {onNewPlaylistFromSelection && (
               <button type="button" onClick={() => { onNewPlaylistFromSelection(rows.filter(r => selected.has(r.file)).map(r => r.file)); setSelected(new Set()); }}
                 className="text-xs px-2.5 py-1 rounded-md border border-signal/50 text-signal-soft hover:bg-signal/10 transition-colors cursor-pointer">
-                New Playlist
+                New playlist
               </button>
             )}
             {onRemoveFromView && (
               <button type="button" onClick={() => { onRemoveFromView([...selected]); setSelected(new Set()); }}
                 className="text-xs px-2.5 py-1 rounded-md border border-line text-ink-3 hover:text-bad hover:border-bad/40 transition-colors cursor-pointer">
-                Remove from Playlist
+                Remove from playlist
               </button>
             )}
             <button
@@ -725,7 +725,7 @@ export default function LibraryTab({
             return (
               <div className="flex flex-col gap-2 pt-2 border-t border-signal/20">
                 <div className="flex items-center gap-2 flex-wrap">
-                  <span className="text-[10px] font-semibold uppercase tracking-wider text-signal-soft">✦ AI genres</span>
+                  <span className="text-[11px] font-semibold text-signal-soft">✦ AI genres</span>
                   <span className="text-[10px] text-ink-4">{aiGenres.size} of {selected.size} recognised · AI guesses — check before saving</span>
                   <div className="ml-auto flex rounded-md border border-line-2 overflow-hidden" role="group" aria-label="How to apply AI genres">
                     {(["add", "replace"] as const).map(m => (
@@ -807,7 +807,7 @@ export default function LibraryTab({
             {onGenerateSet && songs.length > 0 && (
               <button type="button" onClick={onGenerateSet}
                 className="px-2.5 py-1 text-xs rounded-md bg-signal text-on-signal hover:bg-signal-strong cursor-pointer">
-                Generate Set
+                Generate set
               </button>
             )}
           </span>
@@ -832,7 +832,7 @@ export default function LibraryTab({
             onClick={() => { onNewPlaylistFromSelection(rows.filter(r => selected.has(r.file)).map(r => r.file)); setSelected(new Set()); }}
             title={selected.size === 0 ? "Select tracks first (click, ⌘-click or ⇧-click rows)" : `New playlist from ${selected.size} selected`}
             className="px-3 py-1.5 text-xs border border-line rounded-lg text-ink-3 hover:text-ink-2 transition-colors cursor-pointer flex-shrink-0 disabled:opacity-40 disabled:cursor-not-allowed">
-            New Playlist
+            New playlist
           </button>
         )}
         <div className="relative flex-shrink-0" ref={colMenuRef}>
@@ -854,7 +854,7 @@ export default function LibraryTab({
       {filtersOpen && (
         <div className="flex-shrink-0 mx-4 rounded-xl border border-line bg-raised px-4 py-3 flex flex-wrap gap-4">
           <div className="flex flex-col gap-1">
-            <span className="text-[10px] uppercase tracking-widest font-semibold text-ink-4">BPM</span>
+            <span className="text-[11px] font-semibold text-ink-4">BPM</span>
             <div className="flex items-center gap-1">
               <input type="number" placeholder="Min" value={filters.bpmMin} onChange={e => setFilters(f => ({ ...f, bpmMin: e.target.value }))} className="w-16 bg-raised border border-line rounded px-2 py-1 text-xs text-ink focus:outline-none focus:border-signal" />
               <span className="text-[10px] text-ink-5">–</span>
@@ -862,25 +862,25 @@ export default function LibraryTab({
             </div>
           </div>
           <div className="flex flex-col gap-1">
-            <span className="text-[10px] uppercase tracking-widest font-semibold text-ink-4">Key</span>
+            <span className="text-[11px] font-semibold text-ink-4">Key</span>
             <select value={filters.key} onChange={e => setFilters(f => ({ ...f, key: e.target.value }))} className="bg-raised border border-line rounded px-2 py-1 text-xs text-ink focus:outline-none focus:border-signal cursor-pointer">
               <option value="">Any</option>
               {uniqueKeys.map(k => <option key={k} value={k}>{k}</option>)}
             </select>
           </div>
           <div className="flex flex-col gap-1">
-            <span className="text-[10px] uppercase tracking-widest font-semibold text-ink-4">Energy {filters.energyMin}–{filters.energyMax}</span>
+            <span className="text-[11px] font-semibold text-ink-4">Energy {filters.energyMin}–{filters.energyMax}</span>
             <div className="flex items-center gap-2">
               <input type="range" min={0} max={100} value={filters.energyMin} onChange={e => setFilters(f => ({ ...f, energyMin: Math.min(Number(e.target.value), f.energyMax) }))} className="w-20 accent-signal cursor-pointer" />
               <input type="range" min={0} max={100} value={filters.energyMax} onChange={e => setFilters(f => ({ ...f, energyMax: Math.max(Number(e.target.value), f.energyMin) }))} className="w-20 accent-signal cursor-pointer" />
             </div>
           </div>
           <div className="flex flex-col gap-1">
-            <span className="text-[10px] uppercase tracking-widest font-semibold text-ink-4">Genre</span>
+            <span className="text-[11px] font-semibold text-ink-4">Genre</span>
             <input type="text" placeholder="contains…" value={filters.genre} onChange={e => setFilters(f => ({ ...f, genre: e.target.value }))} className="w-28 bg-raised border border-line rounded px-2 py-1 text-xs text-ink focus:outline-none focus:border-signal" />
           </div>
           <div className="flex flex-col gap-1">
-            <span className="text-[10px] uppercase tracking-widest font-semibold text-ink-4">Show</span>
+            <span className="text-[11px] font-semibold text-ink-4">Show</span>
             <label className="flex items-center gap-2 cursor-pointer">
               <input type="checkbox" checked={filters.missingOnly} onChange={e => setFilters(f => ({ ...f, missingOnly: e.target.checked }))} className="w-3.5 h-3.5 accent-signal cursor-pointer" />
               <span className="text-xs text-ink-2">Missing data only</span>
@@ -913,10 +913,10 @@ export default function LibraryTab({
               {visibleCols.has("year")      && <SortHeader col="year"      label="Year"       {...sh} />}
               {visibleCols.has("comment")   && <SortHeader col="comment"   label="Comment"    {...sh} />}
               {visibleCols.has("dateAdded") && <SortHeader col="dateAdded" label="Date Added" {...sh} />}
-              {visibleCols.has("vibeTags")  && <th className="px-3 py-2 text-left text-[10px] uppercase tracking-widest font-semibold text-ink-4"><span className="flex items-center gap-1">Vibe <AiBadge /></span></th>}
-              {visibleCols.has("moodTags")  && <th className="px-3 py-2 text-left text-[10px] uppercase tracking-widest font-semibold text-ink-4"><span className="flex items-center gap-1">Mood <AiBadge /></span></th>}
-              {visibleCols.has("vocalType") && <th className="px-3 py-2 text-left text-[10px] uppercase tracking-widest font-semibold text-ink-4"><span className="flex items-center gap-1">Vocal <AiBadge /></span></th>}
-              {visibleCols.has("playlists") && <th className="px-3 py-2 text-left text-[10px] uppercase tracking-widest font-semibold text-ink-4">Playlists</th>}
+              {visibleCols.has("vibeTags")  && <th className="px-3 py-2 text-left text-[11px] font-semibold text-ink-4"><span className="flex items-center gap-1">Vibe <AiBadge /></span></th>}
+              {visibleCols.has("moodTags")  && <th className="px-3 py-2 text-left text-[11px] font-semibold text-ink-4"><span className="flex items-center gap-1">Mood <AiBadge /></span></th>}
+              {visibleCols.has("vocalType") && <th className="px-3 py-2 text-left text-[11px] font-semibold text-ink-4"><span className="flex items-center gap-1">Vocal <AiBadge /></span></th>}
+              {visibleCols.has("playlists") && <th className="px-3 py-2 text-left text-[11px] font-semibold text-ink-4">Playlists</th>}
               <th className="px-3 py-2 w-8" />
             </tr>
           </thead>

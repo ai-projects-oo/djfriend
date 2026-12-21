@@ -1508,7 +1508,7 @@ function AppInner() {
                           className="flex items-center gap-1 flex-shrink-0"
                           title={`AI ${enrichmentStatus!.completed}/${enrichmentStatus!.total}`}
                         >
-                          <span className="text-[9px] uppercase tracking-wider text-good font-semibold">
+                          <span className="text-[10px] text-good font-semibold">
                             AI
                           </span>
                           <div className="w-10 h-1 rounded-full bg-raised-2 overflow-hidden">
@@ -1767,15 +1767,15 @@ function AppInner() {
       )}
 
       {activeTab === "Set Generator" && (
-        <main className="px-2 flex-1 min-h-0 overflow-hidden">
-          <div className="flex flex-col lg:flex-row lg:items-stretch gap-4 h-full py-6">
+        <main className="flex-1 min-h-0 overflow-hidden">
+          <div className="flex flex-col lg:flex-row lg:items-stretch h-full">
             {/* ── LEFT SIDEBAR ── */}
-            <div className="lg:w-96 xl:w-[26rem] flex-shrink-0 flex flex-col gap-4 lg:overflow-y-auto">
+            <div className="lg:w-96 xl:w-[26rem] flex-shrink-0 flex flex-col lg:overflow-y-auto bg-panel lg:border-r border-line">
 
               {/* Card 1: Source — visible when playlists exist (Apple Music or Spotify) */}
               {Object.keys(applePlaylistFiles).length === 0 && importHistory.length === 0 && playlistLib.playlists.length === 0 ? (
-                <div className="bg-raised border border-line rounded-xl p-4 flex flex-col gap-2.5">
-                  <span className="text-[10px] uppercase tracking-widest font-semibold text-ink-3">Source</span>
+                <div className="border-b border-line px-5 py-4 flex flex-col gap-2.5">
+                  <span className="text-[11px] font-semibold text-ink-3">Source</span>
                   <div className="flex flex-col gap-1.5 py-1">
                     <p className="text-xs text-ink-3">No playlists imported yet.</p>
                     <p className="text-[11px] text-ink-3">
@@ -1793,9 +1793,9 @@ function AppInner() {
                   </div>
                 </div>
               ) : (
-                <div className="bg-raised border border-line rounded-xl p-4 flex flex-col gap-3">
+                <div className="border-b border-line px-5 py-4 flex flex-col gap-3">
                   <div className="flex items-center gap-2 flex-wrap">
-                    <span className="text-[10px] uppercase tracking-widest font-semibold text-ink-3 whitespace-nowrap">
+                    <span className="text-[11px] font-semibold text-ink-3 whitespace-nowrap">
                       Source
                     </span>
                     <InfoMark text="Choose which tracks to generate from — your full library or a specific imported playlist. The generator only considers tracks in the selected source." />
@@ -1806,23 +1806,23 @@ function AppInner() {
                           setPlaylistFilterIds([]);
                           setSourceDropdownOpen(false);
                         }}
-                        className="px-2.5 py-1 rounded-full text-xs font-medium transition-all cursor-pointer border"
+                        className="h-7 px-2.5 rounded-md text-xs font-medium transition-colors cursor-pointer border"
                         style={{
                           backgroundColor: playlistFilterIds.length === 0 ? "var(--color-signal)" : "transparent",
-                          color: playlistFilterIds.length === 0 ? "var(--color-on-signal)" : "var(--color-ink-5)",
+                          color: playlistFilterIds.length === 0 ? "var(--color-on-signal)" : "var(--color-ink-3)",
                           borderColor: playlistFilterIds.length === 0 ? "var(--color-signal)" : "var(--color-line-2)",
                         }}
                       >
-                        Full Library
+                        Full library
                       </button>
                       <div className="relative" ref={sourceDropdownRef}>
                         <button
                           type="button"
                           onClick={() => setSourceDropdownOpen((v) => !v)}
-                          className="px-2.5 py-1 rounded-full text-xs font-medium transition-all cursor-pointer border truncate max-w-[200px] flex items-center gap-1"
+                          className="h-7 px-2.5 rounded-md text-xs font-medium transition-colors cursor-pointer border truncate max-w-[200px] flex items-center gap-1"
                           style={{
                             backgroundColor: playlistFilterIds.length > 0 ? "var(--color-signal)" : "transparent",
-                            color: playlistFilterIds.length > 0 ? "var(--color-on-signal)" : "var(--color-ink-5)",
+                            color: playlistFilterIds.length > 0 ? "var(--color-on-signal)" : "var(--color-ink-3)",
                             borderColor: playlistFilterIds.length > 0 ? "var(--color-signal)" : "var(--color-line-2)",
                           }}
                         >
@@ -1919,7 +1919,7 @@ function AppInner() {
                   {discogsCollection && (
                     <div className="flex flex-col gap-2 pt-1 border-t border-line">
                       <div className="flex items-center gap-2 flex-wrap">
-                        <span className="text-[10px] uppercase tracking-widest font-semibold text-ink-3 whitespace-nowrap">Media</span>
+                        <span className="text-[11px] font-semibold text-ink-3 whitespace-nowrap">Media</span>
                         <div className="flex gap-1.5">
                           {(['library', 'crates-first', 'crates'] as DiscogsMode[]).map(mode => {
                             const labels: Record<DiscogsMode, string> = { library: 'Digital', 'crates-first': 'Mixed', crates: 'Vinyl' };
@@ -1930,10 +1930,10 @@ function AppInner() {
                                 type="button"
                                 onClick={() => setDiscogsMode(mode)}
                                 title={{ library: 'Digital library only', 'crates-first': 'Vinyl + digital — vinyl scores higher', crates: 'Vinyl only' }[mode]}
-                                className="px-2.5 py-1 rounded-full text-xs font-medium transition-all cursor-pointer border"
+                                className="h-7 px-2.5 rounded-md text-xs font-medium transition-colors cursor-pointer border"
                                 style={{
                                   backgroundColor: active ? 'var(--color-signal)' : 'transparent',
-                                  color: active ? 'var(--color-on-signal)' : 'var(--color-ink-5)',
+                                  color: active ? 'var(--color-on-signal)' : 'var(--color-ink-3)',
                                   borderColor: active ? 'var(--color-signal)' : 'var(--color-line-2)',
                                 }}
                               >
@@ -1945,7 +1945,7 @@ function AppInner() {
                       </div>
                       {(discogsMode === 'crates-first' || discogsMode === 'crates') && (
                         <div className="flex items-center gap-2">
-                          <span className="text-[10px] uppercase tracking-widest font-semibold text-ink-3 whitespace-nowrap">Turntables</span>
+                          <span className="text-[11px] font-semibold text-ink-3 whitespace-nowrap">Turntables</span>
                           <div className="flex rounded overflow-hidden border border-line-2 text-[10px] font-medium">
                             {([0, 1, 2] as const).map(n => {
                               const vinylCount = djSystem.channels.filter(k => k === 'vinyl').length;
@@ -1959,7 +1959,7 @@ function AppInner() {
                                     handleSetDjSystem({ channels: next });
                                   }}
                                   className="px-2.5 py-1 transition-colors cursor-pointer"
-                                  style={{ backgroundColor: active ? 'var(--color-signal)' : 'transparent', color: active ? 'var(--color-on-signal)' : 'var(--color-ink-5)' }}
+                                  style={{ backgroundColor: active ? 'var(--color-signal)' : 'transparent', color: active ? 'var(--color-on-signal)' : 'var(--color-ink-3)' }}
                                 >
                                   {n}
                                 </button>
@@ -2003,7 +2003,7 @@ function AppInner() {
 
               {/* Card 3: Genre */}
               {genreGroups.length > 0 && (
-                <div className="bg-raised border border-line rounded-xl p-4">
+                <div className="border-b border-line px-5 py-4">
                   <GenrePicker
                     labels={genreGroups}
                     selected={prefs.genres}
@@ -2015,11 +2015,11 @@ function AppInner() {
               )}
 
               {/* Card 3: Duration + BPM Range */}
-              <div className="bg-raised border border-line rounded-xl p-4 flex flex-col gap-4">
+              <div className="border-b border-line px-5 py-4 flex flex-col gap-4">
                 {/* Duration */}
                 <div>
                   <div className="flex items-center gap-2 mb-2">
-                    <span className="text-[10px] uppercase tracking-widest font-semibold text-ink-3 whitespace-nowrap">Duration</span>
+                    <span className="text-[11px] font-semibold text-ink-3 whitespace-nowrap">Duration</span>
                     <InfoMark text="Target set length. Tracks are added until this duration is reached. The estimate on the right is based on average track length in your current filtered library." />
                     {filteredTrackCount > 0 && (
                       <span className="text-[10px] text-ink-3">≈ {filteredTrackCount} tracks</span>
@@ -2031,10 +2031,10 @@ function AppInner() {
                       onClick={() => setPrefs((p) => ({ ...p, setDuration: null }))}
                       disabled={minViablePill !== null && playlistFilterIds.length === 0}
                       title={playlistFilterIds.length > 0 ? "Include all tracks from selected playlists" : undefined}
-                      className="px-2.5 py-1 rounded-full text-xs font-medium transition-all cursor-pointer border disabled:opacity-30 disabled:cursor-not-allowed"
+                      className="h-7 px-2.5 rounded-md text-xs font-medium transition-colors cursor-pointer border disabled:opacity-30 disabled:cursor-not-allowed"
                       style={{
                         backgroundColor: prefs.setDuration === null ? "var(--color-signal)" : "transparent",
-                        color: prefs.setDuration === null ? "var(--color-on-signal)" : "var(--color-ink-5)",
+                        color: prefs.setDuration === null ? "var(--color-on-signal)" : "var(--color-ink-3)",
                         borderColor: prefs.setDuration === null ? "var(--color-signal)" : "var(--color-line-2)",
                       }}
                     >
@@ -2055,10 +2055,10 @@ function AppInner() {
                           onClick={() => { if (!lockedByPlaylist) setPrefs((p) => ({ ...p, setDuration: min })); }}
                           disabled={lockedByPlaylist}
                           title={title}
-                          className="px-2.5 py-1 rounded-full text-xs font-medium transition-all cursor-pointer border disabled:opacity-30 disabled:cursor-not-allowed"
+                          className="h-7 px-2.5 rounded-md text-xs font-medium transition-colors cursor-pointer border disabled:opacity-30 disabled:cursor-not-allowed"
                           style={{
                             backgroundColor: active ? "var(--color-signal)" : "transparent",
-                            color: active ? "var(--color-on-signal)" : "var(--color-ink-5)",
+                            color: active ? "var(--color-on-signal)" : "var(--color-ink-3)",
                             borderColor: active ? "var(--color-signal)" : "var(--color-line-2)",
                           }}
                         >
@@ -2072,7 +2072,7 @@ function AppInner() {
                 <div className="border-t border-line pt-4">
                   <div className="flex items-center justify-between mb-2">
                     <div className="flex items-center gap-1.5">
-                      <span className="text-[10px] uppercase tracking-widest font-semibold text-ink-3">BPM Range</span>
+                      <span className="text-[11px] font-semibold text-ink-3">BPM range</span>
                       <InfoMark text="Hard filter — only tracks within this tempo range are considered. Leave both fields empty to include all tempos." />
                     </div>
                     {(prefs.bpmMin != null || prefs.bpmMax != null) && (
@@ -2132,7 +2132,7 @@ function AppInner() {
                         className="w-full flex items-center justify-between px-5 py-3.5 hover:bg-raised transition-colors cursor-pointer"
                       >
                         <div className="flex items-center gap-2">
-                          <span className="text-xs font-semibold uppercase tracking-widest text-ink-3">
+                          <span className="text-[13px] font-semibold text-ink-3">
                             Filters
                           </span>
                           {activeFilterCount > 0 && (
@@ -2206,7 +2206,7 @@ function AppInner() {
                           <div>
                             {/* Field selector toggle */}
                             <div className="flex items-center gap-1 mb-2">
-                              <span className="text-[10px] uppercase tracking-widest font-semibold text-ink-3">
+                              <span className="text-[11px] font-semibold text-ink-3">
                                 Date
                               </span>
                               {prefs.dateFilter && prefs.dateFilter.preset !== "all" && (
@@ -2295,7 +2295,7 @@ function AppInner() {
                                         },
                                       }));
                                     }}
-                                    className="px-2.5 py-1 rounded-full text-xs font-medium transition-all cursor-pointer border"
+                                    className="h-7 px-2.5 rounded-md text-xs font-medium transition-colors cursor-pointer border"
                                     style={{
                                       backgroundColor: active
                                         ? "var(--color-signal)"
@@ -2409,7 +2409,7 @@ function AppInner() {
                           {/* Comment filter */}
                           <div>
                             <div className="flex items-center gap-1 mb-2">
-                              <span className="text-[10px] uppercase tracking-widest font-semibold text-ink-3">
+                              <span className="text-[11px] font-semibold text-ink-3">
                                 Comment
                               </span>
                               {commentFilterActive && (
@@ -2437,7 +2437,7 @@ function AppInner() {
                                     className="px-2 py-1 transition-colors cursor-pointer"
                                     style={{
                                       backgroundColor: (prefs.commentFilter?.mode ?? 'includes') === mode ? 'var(--color-signal)' : 'transparent',
-                                      color: (prefs.commentFilter?.mode ?? 'includes') === mode ? 'var(--color-on-signal)' : 'var(--color-ink-5)',
+                                      color: (prefs.commentFilter?.mode ?? 'includes') === mode ? 'var(--color-on-signal)' : 'var(--color-ink-3)',
                                     }}
                                   >
                                     {mode}
@@ -2463,8 +2463,8 @@ function AppInner() {
                           {availableGenres.length > 0 && (
                             <div>
                               <div className="flex items-center gap-1.5 mb-2">
-                                <span className="text-[10px] uppercase tracking-widest font-semibold text-ink-3">
-                                  User Genre
+                                <span className="text-[11px] font-semibold text-ink-3">
+                                  User genre
                                 </span>
                                 {prefs.genres.length > 0 && (
                                   <button
@@ -2489,7 +2489,7 @@ function AppInner() {
                                       key={genre}
                                       type="button"
                                       onClick={() => selectGenre(genre)}
-                                      className="px-2.5 py-1 rounded-full text-xs font-medium transition-all cursor-pointer border"
+                                      className="h-7 px-2.5 rounded-md text-xs font-medium transition-colors cursor-pointer border"
                                       style={{
                                         backgroundColor: umbrellaActive
                                           ? "#0c3a45"
@@ -2524,7 +2524,7 @@ function AppInner() {
                             return (
                               <div key={key}>
                                 <div className="flex items-center gap-1.5 mb-2">
-                                  <span className="text-[10px] uppercase tracking-widest font-semibold text-ink-3">
+                                  <span className="text-[11px] font-semibold text-ink-3">
                                     {label}
                                   </span>
                                   {selectedTags.length > 0 && (
@@ -2561,7 +2561,7 @@ function AppInner() {
                                             },
                                           }));
                                         }}
-                                        className="px-2.5 py-1 rounded-full text-xs font-medium transition-all cursor-pointer border"
+                                        className="h-7 px-2.5 rounded-md text-xs font-medium transition-colors cursor-pointer border"
                                         style={{
                                           backgroundColor: active
                                             ? color.activeBg
@@ -2604,9 +2604,9 @@ function AppInner() {
                   p.weights.transitionWeight === scoringWeights.transitionWeight
                 ) ?? PRESETS[0];
                 return (
-                  <div className="bg-raised border border-line rounded-xl p-4">
+                  <div className="border-b border-line px-5 py-4">
                     <div className="flex items-center gap-2 mb-3">
-                      <span className="text-[10px] uppercase tracking-widest font-semibold text-ink-3">Style</span>
+                      <span className="text-[11px] font-semibold text-ink-3">Style</span>
                     </div>
                     <div className="flex gap-1.5 flex-wrap">
                       {PRESETS.map((preset, i) => {
@@ -2649,7 +2649,7 @@ function AppInner() {
                 const estSetSec = rawPlaylistSec - MIX_OVERLAP_SEC * transitions;
                 const fmtMin = (s: number) => { const m = Math.round(s / 60); return m >= 60 ? `${Math.floor(m / 60)}h ${m % 60}m` : `${m}m`; };
                 return (
-                  <div className="sticky bottom-0 z-10 -mx-px pt-6 pb-2 bg-gradient-to-t from-deck from-70% to-transparent flex flex-col gap-3">
+                  <div className="sticky bottom-0 z-10 mt-auto px-5 pt-4 pb-4 bg-panel border-t border-line shadow-[0_-12px_24px_-12px_rgba(0,0,0,0.6)] flex flex-col gap-3">
                     <div className="relative group">
                       <button
                         onClick={() => {
@@ -2716,8 +2716,8 @@ function AppInner() {
 
               {/* AI live suggestion engine */}
               {openAiSession && openAiFeatures.enhancedAnalysis && library.length > 0 && (
-                <div className="bg-raised border border-line rounded-xl p-4 flex flex-col gap-3">
-                  <h3 className="text-[10px] font-semibold uppercase tracking-wider text-signal-soft flex items-center gap-1.5">
+                <div className="border-b border-line px-5 py-4 flex flex-col gap-3">
+                  <h3 className="text-[11px] font-semibold text-signal-soft flex items-center gap-1.5">
                     <span>✦</span> Track finder
                   </h3>
                   <form
@@ -2762,12 +2762,12 @@ function AppInner() {
             </div>
 
             {/* ── RIGHT: Generated Set ── */}
-            <div className="flex-1 min-w-0 flex flex-col gap-4 min-h-0 overflow-hidden">
+            <div className="flex-1 min-w-0 flex flex-col min-h-0 overflow-hidden">
               {/* Energy Curve — pinned, does not scroll */}
-              <div className="bg-raised border border-line rounded-xl p-5 flex-shrink-0">
+              <div className="border-b border-line px-6 py-5 flex-shrink-0">
                 <div className="flex items-center gap-2 mb-4">
-                  <h2 className="text-xs font-semibold uppercase tracking-widest text-ink-3">
-                    Energy Curve
+                  <h2 className="text-[13px] font-semibold text-ink-3">
+                    Energy curve
                   </h2>
                   <InfoMark text="Draw the energy arc for your set. Each point sets the target energy level at that position — 0 is low/mellow, 1 is peak intensity. The generator picks tracks that match the curve as closely as possible." />
                 </div>
@@ -2779,10 +2779,10 @@ function AppInner() {
                   tipConfig={tipConfig}
                 />
               </div>
-              <div className="bg-raised border border-line rounded-xl p-5 flex flex-col flex-1 min-h-0 overflow-y-auto">
+              <div className="px-6 py-5 flex flex-col flex-1 min-h-0 overflow-y-auto">
                 <div className="flex items-center justify-between mb-4">
-                  <h2 className="text-xs font-semibold uppercase tracking-widest text-ink-3">
-                    Generated Set
+                  <h2 className="text-[13px] font-semibold text-ink-3">
+                    Generated set
                   </h2>
                   {bulkOpError && (
                     <span className="flex items-center gap-1 text-xs text-bad">
@@ -2801,7 +2801,7 @@ function AppInner() {
                         style={{ borderColor: `${scoreColor}44` }}
                         title={tooltip}
                       >
-                        <span className="text-[10px] text-ink-3 font-medium uppercase tracking-wider">Score</span>
+                        <span className="text-[11px] text-ink-3 font-medium">Score</span>
                         <span className="text-xl font-bold tabular-nums leading-none" style={{ color: scoreColor }}>{setScore.total}</span>
                         <span className="text-xs text-ink-3 font-medium">/ 100</span>
                       </div>
@@ -2932,7 +2932,7 @@ function AppInner() {
                             <circle cx="12" cy="12" r="10"/><polyline points="9 12 11 14 15 10"/>
                           </svg>
                         )}
-                        <span className="text-xs font-semibold text-ink">Energy Check</span>
+                        <span className="text-xs font-semibold text-ink">Energy check</span>
                         {energyIssues.length > 0 && (
                           <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-warn/10 border border-warn/30 text-warn font-bold">{energyIssues.length}</span>
                         )}
@@ -3016,7 +3016,7 @@ function AppInner() {
                         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke={palette['signal-soft']} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                           <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
                         </svg>
-                        <span className="text-xs font-semibold text-ink">Crate Suggestions</span>
+                        <span className="text-xs font-semibold text-ink">Crate suggestions</span>
                         <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-signal/10 border border-signal/30 text-signal-soft font-bold">{crateGaps.length}</span>
                       </div>
                       <span className="text-[10px] text-ink-3">{crateGapsOpen ? "▲" : "▼"}</span>
@@ -3131,7 +3131,7 @@ function AppInner() {
                   <h2 className="text-sm font-semibold text-ink">
                     Import Spotify Playlist
                   </h2>
-                  <span className="text-[10px] font-semibold bg-signal/13 text-signal-soft border border-signal/27 px-1.5 py-0.5 rounded uppercase tracking-wide">
+                  <span className="text-[11px] font-semibold bg-signal/13 text-signal-soft border border-signal/27 px-1.5 py-0.5 rounded">
                     Pro
                   </span>
                 </div>
@@ -3371,13 +3371,13 @@ function AppInner() {
                             <table className="w-full border-collapse">
                               <thead>
                                 <tr className="bg-raised">
-                                  <th className="py-2 pl-5 pr-2 text-left text-[10px] font-semibold text-ink-3 uppercase tracking-wider w-10">
+                                  <th className="py-2 pl-5 pr-2 text-left text-[11px] font-semibold text-ink-3 w-10">
                                     #
                                   </th>
-                                  <th className="py-2 px-2 text-left text-[10px] font-semibold text-ink-3 uppercase tracking-wider">
+                                  <th className="py-2 px-2 text-left text-[11px] font-semibold text-ink-3">
                                     Track
                                   </th>
-                                  <th className="py-2 px-2 pr-5 text-left text-[10px] font-semibold text-ink-3 uppercase tracking-wider w-8"></th>
+                                  <th className="py-2 px-2 pr-5 text-left text-[11px] font-semibold text-ink-3 w-8"></th>
                                 </tr>
                               </thead>
                               <tbody>
@@ -3462,7 +3462,7 @@ function AppInner() {
                                             </button>
                                             {partialHoverKey === pKey && guessed && (
                                               <div className="absolute left-5 top-0 z-50 w-56 bg-raised-2 border border-yellow-500/30 rounded-lg shadow-xl p-3 text-[11px]">
-                                                <div className="text-yellow-400/70 uppercase tracking-widest text-[9px] font-semibold mb-1.5">Guessed match</div>
+                                                <div className="text-yellow-400/70 text-[10px] font-semibold mb-1.5">Guessed match</div>
                                                 <div className="text-ink font-medium leading-snug truncate">{guessed.title}</div>
                                                 <div className="text-ink-2 truncate mb-2">{guessed.artist}</div>
                                                 <button
@@ -3612,7 +3612,7 @@ function AppInner() {
                                                   </button>
                                                   {openStoreLinkKey === key && (
                                                     <div className="absolute right-0 bottom-full mb-1 z-10 min-w-[160px] rounded-md border border-line-2 bg-raised shadow-lg overflow-hidden">
-                                                      <div className="px-4 py-2 text-[10px] text-ink-3 uppercase tracking-wider border-b border-line">
+                                                      <div className="px-4 py-2 text-[11px] text-ink-3 border-b border-line">
                                                         Find on…
                                                       </div>
                                                       <a
@@ -4255,7 +4255,7 @@ function AppInner() {
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between mb-3">
-              <h3 className="text-xs font-semibold uppercase tracking-widest text-ink-3">
+              <h3 className="text-[13px] font-semibold text-ink-3">
                 Best replacements
               </h3>
               <button

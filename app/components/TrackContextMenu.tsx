@@ -148,7 +148,7 @@ export default function TrackContextMenu({
       {onAddToPlaylist && lastPlaylist && item(`Add${n} to Last Playlist, ${lastPlaylist.name}`, () => onAddToPlaylist(lastPlaylist.id, targets))}
       {(onAddToPlaylist || onNewPlaylist) && (
         <Submenu label={`Add${n} to Playlist`}>
-          {onNewPlaylist && <button type="button" role="menuitem" className={menuItemClass} onClick={pick(() => onNewPlaylist(targets))}>New Playlist</button>}
+          {onNewPlaylist && <button type="button" role="menuitem" className={menuItemClass} onClick={pick(() => onNewPlaylist(targets))}>New playlist</button>}
           {onAddToPlaylist && addTree && hasAdd && (
             <>
               {onNewPlaylist && sep()}
@@ -169,7 +169,7 @@ export default function TrackContextMenu({
           {otherGroups.map(group => (
             <div key={group}>
               {(hasIn || group !== otherGroups[0]) && sep()}
-              <div className="px-3 pt-1 pb-0.5 text-[9px] uppercase tracking-widest font-semibold text-ink-4">{group}</div>
+              <div className="px-3 pt-1 pb-0.5 text-[10px] font-semibold text-ink-4">{group}</div>
               {others.filter(o => o.group === group).map(o => (
                 <button key={`${group}-${o.label}`} type="button" role="menuitem" className={`${menuItemClass} truncate`}
                   onClick={pick(() => onShowIn(o.view, menu.song.file))}>

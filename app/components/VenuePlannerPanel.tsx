@@ -31,7 +31,7 @@ export default function VenuePlannerPanel({ onApply, venue, phase, onVenueChange
       {/* Selectors */}
       <div className="flex gap-2">
         <div className="flex-1 flex flex-col gap-1">
-          <span className="text-[9px] uppercase tracking-widest text-ink-3">Venue</span>
+          <span className="text-[10px] text-ink-3">Venue</span>
           <select
             value={venue}
             onChange={e => { onVenueChange(e.target.value as VenueType); setApplied(false); }}
@@ -41,7 +41,7 @@ export default function VenuePlannerPanel({ onApply, venue, phase, onVenueChange
           </select>
         </div>
         <div className="flex-1 flex flex-col gap-1">
-          <span className="text-[9px] uppercase tracking-widest text-ink-3">Phase</span>
+          <span className="text-[10px] text-ink-3">Phase</span>
           <select
             value={phase}
             onChange={e => { onPhaseChange(e.target.value as SetPhase); setApplied(false); }}

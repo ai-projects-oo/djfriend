@@ -277,7 +277,7 @@ export default function HistoryTab({
                   </div>
                   <div className="w-px h-9 bg-line" />
                   <div className="flex flex-col items-center gap-0.5">
-                    <span className="text-[9px] font-bold uppercase tracking-wider text-ink-3">Score</span>
+                    <span className="text-[10px] font-bold text-ink-3">Score</span>
                     <span className={`text-lg font-bold tabular-nums leading-none ${scoreColor.split(' ')[0]}`}>{score.total}</span>
                   </div>
                 </div>
@@ -371,22 +371,22 @@ export default function HistoryTab({
                 <table className="w-full border-collapse">
                   <thead>
                     <tr className="bg-raised">
-                      <th className="py-2 pl-5 pr-2 text-left text-[10px] font-semibold text-ink-3 uppercase tracking-wider w-10">
+                      <th className="py-2 pl-5 pr-2 text-left text-[11px] font-semibold text-ink-3 w-10">
                         #
                       </th>
-                      <th className="py-2 px-2 text-left text-[10px] font-semibold text-ink-3 uppercase tracking-wider">
+                      <th className="py-2 px-2 text-left text-[11px] font-semibold text-ink-3">
                         Track
                       </th>
-                      <th className="py-2 px-2 text-left text-[10px] font-semibold text-ink-3 uppercase tracking-wider">
+                      <th className="py-2 px-2 text-left text-[11px] font-semibold text-ink-3">
                         BPM
                       </th>
-                      <th className="py-2 px-2 text-left text-[10px] font-semibold text-ink-3 uppercase tracking-wider">
+                      <th className="py-2 px-2 text-left text-[11px] font-semibold text-ink-3">
                         Key
                       </th>
-                      <th className="py-2 px-2 text-left text-[10px] font-semibold text-ink-3 uppercase tracking-wider">
+                      <th className="py-2 px-2 text-left text-[11px] font-semibold text-ink-3">
                         Energy
                       </th>
-                      <th className="py-2 px-2 pr-5 text-left text-[10px] font-semibold text-ink-3 uppercase tracking-wider hidden xl:table-cell">
+                      <th className="py-2 px-2 pr-5 text-left text-[11px] font-semibold text-ink-3 hidden xl:table-cell">
                         Genre
                       </th>
                     </tr>

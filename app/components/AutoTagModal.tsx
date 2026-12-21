@@ -103,7 +103,7 @@ export default function AutoTagModal({ songs, onClose, onSaved }: Props) {
       <div role="dialog" aria-label="Auto-tag" className="bg-raised border border-line-2 rounded-2xl shadow-2xl w-full max-w-3xl mx-4 overflow-hidden flex flex-col max-h-[85vh]">
         <div className="bg-raised px-6 py-4 border-b border-line flex items-center justify-between gap-4">
           <div>
-            <div className="text-[10px] uppercase tracking-widest font-semibold text-ink-4">Auto-tag</div>
+            <div className="text-[11px] font-semibold text-ink-4">Auto-tag</div>
             <div className="text-sm font-semibold text-ink mt-1">
               {looking ? `Looking up ${done + 1} of ${rows.length}…` : `${rows.length} track${rows.length === 1 ? "" : "s"} — review the changes`}
             </div>
@@ -119,7 +119,7 @@ export default function AutoTagModal({ songs, onClose, onSaved }: Props) {
 
         {!result && (
           <div className="px-6 py-2.5 border-b border-line flex flex-wrap items-center gap-x-3 gap-y-1.5">
-            <span className="text-[10px] uppercase tracking-widest font-semibold text-ink-4">Update</span>
+            <span className="text-[11px] font-semibold text-ink-4">Update</span>
             {AUTO_TAG_FIELDS.map(f => {
               const on = scope.fields.includes(f);
               return (

@@ -380,7 +380,7 @@ async function handleReanalyze() {
               })()}
               {tc.ai && showReasonTooltip && track.selectionReason && track.selectionReason.length > 0 && (
                 <div className={`absolute left-0 ${openDown ? 'top-full mt-1' : 'bottom-full mb-1'} z-50 min-w-[220px] max-w-[300px] rounded-lg bg-line border border-line-2 px-3 py-2.5 shadow-xl pointer-events-none`}>
-                  <div className="text-[9px] uppercase tracking-widest text-ink-3 mb-2">Why this track</div>
+                  <div className="text-[10px] text-ink-3 mb-2">Why this track</div>
                   <ul className="flex flex-col gap-1.5">
                     {track.selectionReason.map((r, i) => {
                       const dot = r.quality === 'good' ? 'var(--color-good)' : r.quality === 'ok' ? 'var(--color-warn)' : r.quality === 'bad' ? 'var(--color-bad)' : r.quality === 'bonus' ? 'var(--color-signal-soft)' : 'var(--color-ink-5)';
@@ -445,7 +445,7 @@ async function handleReanalyze() {
             )}
             {tc.info && showKeyTooltip && track.camelot && (
               <div className={`absolute left-full ${openDown ? 'top-0' : 'bottom-0'} ml-2 z-50 rounded-md bg-line border border-line-2 px-3 py-2.5 text-xs text-ink shadow-lg pointer-events-none whitespace-nowrap flex flex-col gap-1.5 min-w-[160px]`}>
-                <div className="text-[9px] uppercase tracking-widest text-ink-3 mb-0.5">Next key options</div>
+                <div className="text-[10px] text-ink-3 mb-0.5">Next key options</div>
                 {compatibleKeys.length > 0 && (
                   <div className="flex items-center justify-between gap-4">
                     <span className="text-ink-3">Compatible</span>
@@ -793,30 +793,30 @@ async function handleReanalyze() {
             <div className="flex flex-wrap gap-x-4 gap-y-2">
               {track.semanticTags.vibeTags.length > 0 && (
                 <div className="flex items-center gap-1.5">
-                  <span className="text-[9px] uppercase tracking-widest text-ink-3">Vibe</span>
+                  <span className="text-[10px] text-ink-3">Vibe</span>
                   <div className="flex gap-1 flex-wrap">{track.semanticTags.vibeTags.map(t => <TagPill key={t} label={t} type="vibe" />)}</div>
                 </div>
               )}
               {track.semanticTags.moodTags.length > 0 && (
                 <div className="flex items-center gap-1.5">
-                  <span className="text-[9px] uppercase tracking-widest text-ink-3">Mood</span>
+                  <span className="text-[10px] text-ink-3">Mood</span>
                   <div className="flex gap-1 flex-wrap">{track.semanticTags.moodTags.map(t => <TagPill key={t} label={t} type="mood" />)}</div>
                 </div>
               )}
               {track.semanticTags.venueTags.length > 0 && (
                 <div className="flex items-center gap-1.5">
-                  <span className="text-[9px] uppercase tracking-widest text-ink-3">Venue</span>
+                  <span className="text-[10px] text-ink-3">Venue</span>
                   <div className="flex gap-1 flex-wrap">{track.semanticTags.venueTags.map(t => <TagPill key={t} label={t} type="venue" />)}</div>
                 </div>
               )}
               {track.semanticTags.timeOfNightTags.length > 0 && (
                 <div className="flex items-center gap-1.5">
-                  <span className="text-[9px] uppercase tracking-widest text-ink-3">Time</span>
+                  <span className="text-[10px] text-ink-3">Time</span>
                   <div className="flex gap-1 flex-wrap">{track.semanticTags.timeOfNightTags.map(t => <TagPill key={t} label={t} type="time" />)}</div>
                 </div>
               )}
               <div className="flex items-center gap-1.5">
-                <span className="text-[9px] uppercase tracking-widest text-ink-3">Vocal</span>
+                <span className="text-[10px] text-ink-3">Vocal</span>
                 <TagPill label={track.semanticTags.vocalType} type="vocal" />
               </div>
             </div>
@@ -830,7 +830,7 @@ async function handleReanalyze() {
           <td colSpan={totalCols} className="px-4 py-3">
             <div className="flex flex-wrap items-end gap-3">
               <div className="flex flex-col gap-1 min-w-[160px]">
-                <label className="text-[10px] text-ink-3 uppercase tracking-wider">Title</label>
+                <label className="text-[11px] text-ink-3">Title</label>
                 <input
                   value={editTitle}
                   onChange={e => setEditTitle(e.target.value)}
@@ -838,7 +838,7 @@ async function handleReanalyze() {
                 />
               </div>
               <div className="flex flex-col gap-1 min-w-[140px]">
-                <label className="text-[10px] text-ink-3 uppercase tracking-wider">Artist</label>
+                <label className="text-[11px] text-ink-3">Artist</label>
                 <input
                   value={editArtist}
                   onChange={e => setEditArtist(e.target.value)}
@@ -846,7 +846,7 @@ async function handleReanalyze() {
                 />
               </div>
               <div className="flex flex-col gap-1 min-w-[160px]">
-                <label className="text-[10px] text-ink-3 uppercase tracking-wider">Genre <span className="normal-case text-ink-3">(comma-separated)</span></label>
+                <label className="text-[11px] text-ink-3">Genre <span className="normal-case text-ink-3">(comma-separated)</span></label>
                 <input
                   value={editGenre}
                   onChange={e => setEditGenre(e.target.value)}
@@ -855,7 +855,7 @@ async function handleReanalyze() {
                 />
               </div>
               <div className="flex flex-col gap-1">
-                <label className="text-[10px] text-ink-3 uppercase tracking-wider">BPM</label>
+                <label className="text-[11px] text-ink-3">BPM</label>
                 <div className="flex items-center gap-1">
                   <input
                     ref={bpmInputRef}
@@ -875,7 +875,7 @@ async function handleReanalyze() {
                 </div>
               </div>
               <div className="flex flex-col gap-1">
-                <label className="text-[10px] text-ink-3 uppercase tracking-wider">Key {editCamelot && <span className="font-mono normal-case text-signal-soft">{editCamelot.toUpperCase()}</span>}</label>
+                <label className="text-[11px] text-ink-3">Key {editCamelot && <span className="font-mono normal-case text-signal-soft">{editCamelot.toUpperCase()}</span>}</label>
                 <div className="flex flex-col gap-0.5">
                   {(['B', 'A'] as const).map(letter => (
                     <div key={letter} className="flex gap-0.5">

@@ -62,7 +62,7 @@ export default function AudioQualityModal({ song, onClose }: Props) {
       onClick={e => { if (e.target === overlayRef.current) onClose(); }}>
       <div role="dialog" aria-label="Audio quality" className="bg-raised border border-line-2 rounded-2xl shadow-2xl w-full max-w-md mx-4 overflow-hidden">
         <div className="bg-raised px-6 py-4 border-b border-line">
-          <div className="text-[10px] uppercase tracking-widest font-semibold text-ink-4">Audio quality</div>
+          <div className="text-[11px] font-semibold text-ink-4">Audio quality</div>
           <div className="text-sm font-semibold text-ink truncate mt-1">{song.title}</div>
           <div className="text-xs text-ink-4 truncate">{song.artist}</div>
         </div>

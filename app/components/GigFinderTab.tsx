@@ -31,7 +31,7 @@ function scoreBg(score: number): string {
 
 function tierBadge(tier: GigOpportunityTier): { label: string; cls: string } {
   switch (tier) {
-    case 'HIGH_CONFIDENCE': return { label: 'High Confidence', cls: 'bg-green-900/50 text-green-300 border-green-700/50' }
+    case 'HIGH_CONFIDENCE': return { label: 'High confidence', cls: 'bg-green-900/50 text-green-300 border-green-700/50' }
     case 'POTENTIAL': return { label: 'Potential', cls: 'bg-blue-900/50 text-blue-300 border-blue-700/50' }
     case 'WEAK': return { label: 'Weak', cls: 'bg-line text-ink-2 border-line-2' }
     case 'REJECT': return { label: 'Reject', cls: 'bg-red-900/50 text-red-300 border-red-700/50' }
@@ -48,7 +48,7 @@ function locationBadge(loc: GigLocationClass): { label: string; cls: string; emo
 
 function freshnessBadge(f: GigEvidenceFreshness): { label: string; cls: string } {
   switch (f) {
-    case 'VERY_FRESH': return { label: 'Very Fresh', cls: 'bg-green-900/50 text-green-300' }
+    case 'VERY_FRESH': return { label: 'Very fresh', cls: 'bg-green-900/50 text-green-300' }
     case 'FRESH': return { label: 'Fresh', cls: 'bg-teal-900/50 text-teal-300' }
     case 'MODERATE': return { label: 'Moderate', cls: 'bg-blue-900/50 text-blue-300' }
     case 'OLD': return { label: 'Old', cls: 'bg-yellow-900/50 text-yellow-300' }
@@ -221,7 +221,7 @@ function LeadCard({ lead, onUpdate }: { lead: GigLead; onUpdate: (id: string, up
 
           {/* Contact box */}
           <div className="bg-raised rounded-lg border border-line p-3">
-            <div className="text-[10px] uppercase tracking-widest text-ink-3 font-semibold mb-2">Contact</div>
+            <div className="text-[11px] text-ink-3 font-semibold mb-2">Contact</div>
             {lead.contact.name ? (
               <p className="text-sm font-medium text-ink mb-0.5">{lead.contact.name}</p>
             ) : (
@@ -281,7 +281,7 @@ function LeadCard({ lead, onUpdate }: { lead: GigLead; onUpdate: (id: string, up
             <div>
               <button
                 onClick={() => setShowEvidence(s => !s)}
-                className="text-[10px] uppercase tracking-widest text-ink-3 font-semibold mb-2 cursor-pointer hover:text-ink-2"
+                className="text-[11px] text-ink-3 font-semibold mb-2 cursor-pointer hover:text-ink-2"
               >
                 Evidence ({lead.evidence.length}) {showEvidence ? '▲' : '▼'}
               </button>
@@ -312,7 +312,7 @@ function LeadCard({ lead, onUpdate }: { lead: GigLead; onUpdate: (id: string, up
 
           {/* Notes */}
           <div>
-            <div className="text-[10px] uppercase tracking-widest text-ink-3 font-semibold mb-1.5">Notes</div>
+            <div className="text-[11px] text-ink-3 font-semibold mb-1.5">Notes</div>
             <textarea
               value={notes}
               onChange={e => setNotes(e.target.value)}
@@ -336,7 +336,7 @@ function LeadCard({ lead, onUpdate }: { lead: GigLead; onUpdate: (id: string, up
       {aiDraft && (
         <div className="mt-3 flex flex-col gap-1.5">
           <div className="flex items-center justify-between">
-            <span className="text-[10px] uppercase tracking-widest text-ink-3 font-semibold">Booking Pitch Draft</span>
+            <span className="text-[11px] text-ink-3 font-semibold">Booking pitch draft</span>
             <button type="button" onClick={() => void navigator.clipboard.writeText(aiDraft)}
               className="text-[10px] text-ink-3 hover:text-ink-2 transition-colors cursor-pointer">Copy</button>
           </div>
@@ -417,7 +417,7 @@ function TagSelector({
   const customTags = selected.filter(t => !options.includes(t))
   return (
     <div>
-      <span className="text-[10px] uppercase tracking-widest text-ink-3 font-semibold block mb-2">
+      <span className="text-[11px] text-ink-3 font-semibold block mb-2">
         {label}
         {allowCustom && selected.length === 0 && <span className="ml-2 normal-case tracking-normal text-ink-5">(empty = accept all)</span>}
       </span>
@@ -667,7 +667,7 @@ function ProfileModal({
     onClose()
   }
 
-  const labelCls = 'text-[10px] uppercase tracking-widest text-ink-3 font-semibold block mb-1'
+  const labelCls = 'text-[11px] text-ink-3 font-semibold block mb-1'
   const inputCls = 'w-full bg-raised border border-line rounded-lg px-3 py-2 text-xs text-ink placeholder-ink-3 focus:outline-none focus:border-signal transition-colors'
 
   return (
@@ -692,7 +692,7 @@ function ProfileModal({
 
         {/* Map + radius */}
         <div>
-          <label className={labelCls}>Base Location</label>
+          <label className={labelCls}>Base location</label>
           <LocationMap
             location={draft.baseLocation}
             radiusKm={draft.searchRadiusKm}
@@ -823,7 +823,7 @@ function AddLeadModal({ onAdd, onClose }: { onAdd: (lead: GigLead) => void; onCl
   const [instagram, setInstagram] = useState('')
   const [notes, setNotes] = useState('')
 
-  const labelCls = 'text-[10px] uppercase tracking-widest text-ink-3 font-semibold block mb-1'
+  const labelCls = 'text-[11px] text-ink-3 font-semibold block mb-1'
   const inputCls = 'w-full bg-raised border border-line rounded-lg px-3 py-2 text-xs text-ink placeholder-ink-3 focus:outline-none focus:border-signal transition-colors'
 
   function handleSubmit(e: React.FormEvent) {
@@ -860,12 +860,12 @@ function AddLeadModal({ onAdd, onClose }: { onAdd: (lead: GigLead) => void; onCl
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4" style={{ background: 'rgba(0,0,0,0.75)' }}>
       <div className="bg-panel border border-line rounded-xl w-full max-w-md p-6 space-y-4">
         <div className="flex items-center justify-between">
-          <h2 className="text-sm font-semibold text-ink">Add Lead</h2>
+          <h2 className="text-sm font-semibold text-ink">Add lead</h2>
           <button onClick={onClose} className="text-ink-3 hover:text-ink-2 cursor-pointer text-lg leading-none">✕</button>
         </div>
         <form onSubmit={handleSubmit} className="space-y-3">
           <div>
-            <label className={labelCls}>Venue Name <span className="text-bad">*</span></label>
+            <label className={labelCls}>Venue name <span className="text-bad">*</span></label>
             <input className={inputCls} value={venueName} onChange={e => setVenueName(e.target.value)} placeholder="e.g. Kuli Alma" required />
           </div>
           <div>
@@ -900,7 +900,7 @@ function AddLeadModal({ onAdd, onClose }: { onAdd: (lead: GigLead) => void; onCl
               type="submit"
               className="px-4 py-2 text-xs font-medium bg-signal text-on-signal rounded-lg hover:bg-signal-strong transition-colors cursor-pointer"
             >
-              Add Lead
+              Add lead
             </button>
           </div>
         </form>
@@ -982,7 +982,7 @@ export default function GigFinderTab() {
               onClick={() => setShowProfileModal(true)}
               className="text-xs px-3 py-1.5 border border-line text-ink-2 rounded-lg hover:border-line-2 hover:text-ink transition-colors cursor-pointer"
             >
-              Edit Profile
+              Edit profile
             </button>
           )}
           {leads.length > 0 && (
@@ -999,7 +999,7 @@ export default function GigFinderTab() {
             aria-label="Add lead"
             className="flex items-center gap-2 px-4 py-1.5 text-xs font-medium bg-signal text-on-signal rounded-lg hover:bg-signal-strong transition-colors cursor-pointer"
           >
-            Add Lead
+            Add lead
           </button>
         </div>
       </div>

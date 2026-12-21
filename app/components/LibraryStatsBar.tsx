@@ -59,7 +59,7 @@ export default function LibraryStatsBar({ songs, onScrollToMissing }: Props) {
           onClick={onScrollToMissing}
           className="flex items-center gap-1.5 cursor-pointer group"
         >
-          <span className="text-[10px] uppercase tracking-widest font-semibold text-bad/70 group-hover:text-bad transition-colors">
+          <span className="text-[11px] font-semibold text-bad/70 group-hover:text-bad transition-colors">
             Needs attention
           </span>
           <span className="text-[11px] font-semibold text-bad/80 group-hover:text-bad transition-colors tabular-nums">
@@ -74,7 +74,7 @@ export default function LibraryStatsBar({ songs, onScrollToMissing }: Props) {
 function Stat({ label, value, dim }: { label: string; value: string | number; dim?: boolean }) {
   return (
     <div className="flex items-baseline gap-1.5">
-      <span className="text-[10px] uppercase tracking-widest font-semibold text-ink-4">{label}</span>
+      <span className="text-[11px] font-semibold text-ink-4">{label}</span>
       <span className={`text-[11px] font-semibold tabular-nums ${dim ? "text-warn" : "text-ink-2"}`}>{value}</span>
     </div>
   );

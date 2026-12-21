@@ -23,11 +23,11 @@ const OPTIONAL_COLUMNS: { key: ColumnKey; label: string }[] = [
   { key: 'time',      label: 'Time' },
   { key: 'genre',     label: 'Genre' },
   { key: 'year',      label: 'Year' },
-  { key: 'dateAdded', label: 'Date Added' },
+  { key: 'dateAdded', label: 'Date added' },
   { key: 'comment',   label: 'Comments' },
-  { key: 'vibeTags',  label: 'Vibe Tags' },
-  { key: 'moodTags',  label: 'Mood Tags' },
-  { key: 'vocalType', label: 'Vocal Type' },
+  { key: 'vibeTags',  label: 'Vibe' },
+  { key: 'moodTags',  label: 'Mood' },
+  { key: 'vocalType', label: 'Vocals' },
   { key: 'waveform',  label: 'Waveform' },
 ];
 
@@ -701,22 +701,22 @@ export default function SetTracklist({ tracks, prefs, libraryLoaded, energyCheck
           </div>
           <div className="flex flex-wrap items-end gap-3">
             <div className="flex flex-col gap-1 min-w-[140px]">
-              <label className="text-[10px] text-ink-4 uppercase tracking-wider">Artist</label>
+              <label className="text-[11px] text-ink-4">Artist</label>
               <input value={editArtist} onChange={e => setEditArtist(e.target.value)} placeholder="Keep current"
                 className="bg-raised-2 border border-line-2 rounded px-2 py-1 text-xs text-ink focus:outline-none focus:border-signal w-full placeholder:text-ink-3" />
             </div>
             <div className="flex flex-col gap-1 min-w-[140px]">
-              <label className="text-[10px] text-ink-4 uppercase tracking-wider">Title</label>
+              <label className="text-[11px] text-ink-4">Title</label>
               <input value={editTitle} onChange={e => setEditTitle(e.target.value)} placeholder="Keep current"
                 className="bg-raised-2 border border-line-2 rounded px-2 py-1 text-xs text-ink focus:outline-none focus:border-signal w-full placeholder:text-ink-3" />
             </div>
             <div className="flex flex-col gap-1 min-w-[160px]">
-              <label className="text-[10px] text-ink-4 uppercase tracking-wider">Genre <span className="normal-case text-ink-3">(comma-sep)</span></label>
+              <label className="text-[11px] text-ink-4">Genre <span className="normal-case text-ink-3">(comma-sep)</span></label>
               <input value={editGenre} onChange={e => setEditGenre(e.target.value)} placeholder="e.g. house, deep house"
                 className="bg-raised-2 border border-line-2 rounded px-2 py-1 text-xs text-ink focus:outline-none focus:border-signal w-full placeholder:text-ink-3" />
             </div>
             <div className="flex flex-col gap-1">
-              <label className="text-[10px] text-ink-4 uppercase tracking-wider">BPM</label>
+              <label className="text-[11px] text-ink-4">BPM</label>
               <div className="flex items-center gap-1">
                 <input type="number" value={editBpm} onChange={e => setEditBpm(e.target.value)} placeholder="Keep"
                   className="bg-raised-2 border border-line-2 rounded px-2 py-1 text-xs text-ink focus:outline-none focus:border-signal w-16 placeholder:text-ink-3" />
@@ -727,17 +727,17 @@ export default function SetTracklist({ tracks, prefs, libraryLoaded, energyCheck
               </div>
             </div>
             <div className="flex flex-col gap-1 w-16">
-              <label className="text-[10px] text-ink-4 uppercase tracking-wider">Key</label>
+              <label className="text-[11px] text-ink-4">Key</label>
               <input value={editCamelot} onChange={e => setEditCamelot(e.target.value)} placeholder="e.g. 7A"
                 className="bg-raised-2 border border-line-2 rounded px-2 py-1 text-xs font-mono text-ink focus:outline-none focus:border-signal w-full placeholder:text-ink-3" />
             </div>
             <div className="flex flex-col gap-1 w-16">
-              <label className="text-[10px] text-ink-4 uppercase tracking-wider">Year</label>
+              <label className="text-[11px] text-ink-4">Year</label>
               <input type="number" value={editYear} onChange={e => setEditYear(e.target.value)} placeholder="Keep"
                 className="bg-raised-2 border border-line-2 rounded px-2 py-1 text-xs text-ink focus:outline-none focus:border-signal w-full placeholder:text-ink-3" />
             </div>
             <div className="flex flex-col gap-1 min-w-[160px]">
-              <label className="text-[10px] text-ink-4 uppercase tracking-wider">Comment</label>
+              <label className="text-[11px] text-ink-4">Comment</label>
               <input value={editComment} onChange={e => setEditComment(e.target.value)} placeholder="Keep current"
                 className="bg-raised-2 border border-line-2 rounded px-2 py-1 text-xs text-ink focus:outline-none focus:border-signal w-full placeholder:text-ink-3" />
             </div>
@@ -774,40 +774,40 @@ export default function SetTracklist({ tracks, prefs, libraryLoaded, energyCheck
                       onChange={e => setSelectedIndices(e.target.checked ? new Set(tracks.map((_, i) => i)) : new Set())} />
                   </th>
                 )}
-                <th className="py-2 pl-4 pr-2 text-left text-[10px] font-semibold text-ink-4 uppercase tracking-wider w-10">#</th>
-                <th className="py-2 px-2 text-left text-[10px] font-semibold text-ink-4 uppercase tracking-wider">Track</th>
+                <th className="py-2 pl-4 pr-2 text-left text-[11px] font-semibold text-ink-4 w-10">#</th>
+                <th className="py-2 px-2 text-left text-[11px] font-semibold text-ink-4">Track</th>
                 {visibleColumns.has('time') && (
-                  <th className="py-2 px-2 text-right text-[10px] font-semibold text-ink-4 uppercase tracking-wider whitespace-nowrap">Time</th>
+                  <th className="py-2 px-2 text-right text-[11px] font-semibold text-ink-4 whitespace-nowrap">Time</th>
                 )}
-                <th className="py-2 px-2 text-right text-[10px] font-semibold text-ink-4 uppercase tracking-wider">BPM</th>
-                <th className="py-2 px-2 text-left text-[10px] font-semibold text-ink-4 uppercase tracking-wider">Key</th>
-                <th className="py-2 px-2 text-left text-[10px] font-semibold text-ink-4 uppercase tracking-wider">Energy</th>
+                <th className="py-2 px-2 text-right text-[11px] font-semibold text-ink-4">BPM</th>
+                <th className="py-2 px-2 text-left text-[11px] font-semibold text-ink-4">Key</th>
+                <th className="py-2 px-2 text-left text-[11px] font-semibold text-ink-4">Energy</th>
                 {visibleColumns.has('genre') && (
-                  <th className="py-2 px-2 text-left text-[10px] font-semibold text-ink-4 uppercase tracking-wider">Genre</th>
+                  <th className="py-2 px-2 text-left text-[11px] font-semibold text-ink-4">Genre</th>
                 )}
                 {visibleColumns.has('year') && (
-                  <th className="py-2 px-2 text-left text-[10px] font-semibold text-ink-4 uppercase tracking-wider">Year</th>
+                  <th className="py-2 px-2 text-left text-[11px] font-semibold text-ink-4">Year</th>
                 )}
                 {visibleColumns.has('dateAdded') && (
-                  <th className="py-2 px-2 text-left text-[10px] font-semibold text-ink-4 uppercase tracking-wider whitespace-nowrap">Added</th>
+                  <th className="py-2 px-2 text-left text-[11px] font-semibold text-ink-4 whitespace-nowrap">Added</th>
                 )}
                 {visibleColumns.has('comment') && (
-                  <th className="py-2 px-2 text-left text-[10px] font-semibold text-ink-4 uppercase tracking-wider">Comments</th>
+                  <th className="py-2 px-2 text-left text-[11px] font-semibold text-ink-4">Comments</th>
                 )}
                 {visibleColumns.has('vibeTags') && (
-                  <th className="py-2 px-2 text-left text-[10px] font-semibold text-ink-4 uppercase tracking-wider">Vibe</th>
+                  <th className="py-2 px-2 text-left text-[11px] font-semibold text-ink-4">Vibe</th>
                 )}
                 {visibleColumns.has('moodTags') && (
-                  <th className="py-2 px-2 text-left text-[10px] font-semibold text-ink-4 uppercase tracking-wider">Mood</th>
+                  <th className="py-2 px-2 text-left text-[11px] font-semibold text-ink-4">Mood</th>
                 )}
                 {visibleColumns.has('vocalType') && (
-                  <th className="py-2 px-2 text-left text-[10px] font-semibold text-ink-4 uppercase tracking-wider">Vocal</th>
+                  <th className="py-2 px-2 text-left text-[11px] font-semibold text-ink-4">Vocal</th>
                 )}
                 {visibleColumns.has('waveform') && (
-                  <th className="py-2 px-2 text-left text-[10px] font-semibold text-ink-4 uppercase tracking-wider">Waveform</th>
+                  <th className="py-2 px-2 text-left text-[11px] font-semibold text-ink-4">Waveform</th>
                 )}
-                <th className="py-2 px-2 text-left text-[10px] font-semibold text-ink-4 uppercase tracking-wider whitespace-nowrap">→ Transition</th>
-                <th className="py-2 pl-2 pr-4 text-right text-[10px] font-semibold text-ink-4 uppercase tracking-wider">Actions</th>
+                <th className="py-2 px-2 text-left text-[11px] font-semibold text-ink-4 whitespace-nowrap">→ Transition</th>
+                <th className="py-2 pl-2 pr-4 text-right text-[11px] font-semibold text-ink-4">Actions</th>
               </tr>
             </thead>
             <tbody>

@@ -312,7 +312,7 @@ function VinylTrackEditor({ releaseId, data, onChange, discogsGenre }: {
         <div className="flex flex-col gap-1">
           {[...sides.entries()].map(([side, sideTracks]) => (
             <div key={side}>
-              <div className="text-[9px] uppercase tracking-widest text-ink-3 font-semibold mb-1">Side {side}</div>
+              <div className="text-[10px] text-ink-3 font-semibold mb-1">Side {side}</div>
               {sideTracks.map(track => (
                 <div key={track.id} className="flex flex-col gap-1 mb-1.5 bg-raised rounded-md p-1.5 border border-line">
                   {/* Row 1: position · title · delete */}
@@ -846,7 +846,7 @@ export default function CratesTab({
             </button>
           ) : (
             <button type="button" onClick={() => { window.location.href = '/api/discogs/connect' }}
-              className="px-4 py-2 text-xs font-medium rounded-md border border-line-2 text-ink-2 hover:text-white hover:border-signal transition-colors cursor-pointer">
+              className="px-4 py-2 text-xs font-medium rounded-md border border-line-2 text-ink-2 hover:text-ink hover:border-signal transition-colors cursor-pointer">
               Connect Discogs ↗
             </button>
           )
@@ -1026,14 +1026,14 @@ export default function CratesTab({
 
             return (
               <div key={release.releaseId}
-                className={`group flex flex-col bg-white/15 rounded-lg ${printMode ? 'cursor-pointer' : ''} ${printMode && isSelected ? 'ring-2 ring-signal' : ''}`}
+                className={`group flex flex-col bg-panel border border-line hover:border-line-2 transition-colors rounded-lg overflow-hidden ${printMode ? 'cursor-pointer' : ''} ${printMode && isSelected ? 'ring-2 ring-signal' : ''}`}
                 onClick={printMode ? () => setPrintSelection(prev => { const n = new Set(prev); if (isSelected) { n.delete(release.releaseId); } else { n.add(release.releaseId); } return n; }) : undefined}
               >
                 {/* ── Print mode checkbox overlay ── */}
                 {printMode && (
                   <div className="absolute top-2 left-2 z-10 pointer-events-none">
                     <div className={`w-5 h-5 rounded border-2 flex items-center justify-center ${isSelected ? 'bg-signal border-signal' : 'bg-black/40 border-white/50'}`}>
-                      {isSelected && <svg viewBox="0 0 16 16" className="w-3 h-3" fill="none" stroke="white" strokeWidth="2.5" strokeLinecap="round"><polyline points="3 8 6.5 11.5 13 5"/></svg>}
+                      {isSelected && <svg viewBox="0 0 16 16" className="w-3 h-3 text-on-signal" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round"><polyline points="3 8 6.5 11.5 13 5"/></svg>}
                     </div>
                   </div>
                 )}
@@ -1053,9 +1053,9 @@ export default function CratesTab({
 
                   {/* Title + artist */}
                   <div>
-                    <p className="text-[11px] font-bold text-white leading-snug line-clamp-2">{release.title}</p>
-                    <p className="text-[10px] font-medium text-white/70 leading-snug mt-0.5 truncate">{release.artist}</p>
-                    {release.year && <p className="text-[10px] font-semibold text-white/40 mt-0.5">{release.year}</p>}
+                    <p className="text-[11px] font-bold text-ink leading-snug line-clamp-2">{release.title}</p>
+                    <p className="text-[10px] font-medium text-ink-3 leading-snug mt-0.5 truncate">{release.artist}</p>
+                    {release.year && <p className="text-[10px] font-semibold text-ink-5 mt-0.5">{release.year}</p>}
                     {semanticTags && (semanticTags.vibeTags.length > 0 || semanticTags.moodTags.length > 0) && (
                       <div className="flex flex-wrap gap-1 mt-1">
                         {semanticTags.vibeTags.map(t => (
@@ -1084,7 +1084,7 @@ export default function CratesTab({
                           const existing = vinylStore[release.releaseId] ?? { tracks: [] };
                           updateVinylData(release.releaseId, { ...existing, genre: e.target.value.trim() || undefined });
                         }}
-                        className="w-full rounded-md px-2 py-1.5 text-[11px] bg-white/10 border border-white/20 text-white/80 placeholder-white/30 focus:outline-none focus:border-signal focus:bg-white/15 transition-colors"
+                        aria-label="Genre" title="Genre — click to edit" className="w-[calc(100%+1rem)] -mx-2 rounded-md px-2 py-1 text-[11px] bg-transparent border border-transparent text-ink-3 placeholder-ink-6 hover:border-line-2 focus:outline-none focus:border-signal focus:bg-well focus:text-ink transition-colors"
                       />
                     );
                   })()}
@@ -1115,7 +1115,7 @@ export default function CratesTab({
                         )}
                         <div className="flex items-center gap-1.5 flex-wrap">
                           {bpmLabel && (
-                            <span className="text-[10px] text-white/80 tabular-nums font-mono font-semibold">
+                            <span className="text-[10px] text-ink-2 tabular-nums font-mono font-semibold">
                               {bpmLabel}
                             </span>
                           )}
@@ -1123,20 +1123,20 @@ export default function CratesTab({
                             <button type="button"
                               onClick={() => { setExpandedTracks(release.releaseId); void aiEstimateVinyl(release); }}
                               disabled={isRunning || !!aiEstimateAllProgress}
-                              className="text-[9px] text-white/30 hover:text-signal-soft disabled:opacity-40 transition-colors cursor-pointer"
+                              className="text-[9px] text-ink-5 hover:text-signal-soft disabled:opacity-40 transition-colors cursor-pointer"
                             >
                               {hasAnyBpm ? '✦ AI per track' : '✦ AI estimate'}
                             </button>
                           )}
                           {isRunning && (
-                            <span className="text-[9px] text-white/30">…</span>
+                            <span className="text-[9px] text-ink-5">…</span>
                           )}
                           {(hasAnyBpm || aiData?.aiGenre) && !isRunning && (
                             <button
                               type="button"
                               onClick={() => clearAiEstimates([release.releaseId])}
                               title="Clear AI estimation"
-                              className="text-[9px] text-white/20 hover:text-bad transition-colors cursor-pointer ml-auto"
+                              className="text-[9px] text-ink-6 hover:text-bad transition-colors cursor-pointer ml-auto"
                             >
                               ✕ clear
                             </button>
@@ -1150,22 +1150,22 @@ export default function CratesTab({
                   {!canEdit && (
                     <div className="space-y-1">
                       <div className="flex items-center gap-2 flex-wrap">
-                        {bpm     && <span className="text-[11px] font-semibold text-white/80 tabular-nums">{Math.round(bpm)} BPM</span>}
+                        {bpm     && <span className="text-[11px] font-semibold text-ink-2 tabular-nums">{Math.round(bpm)} BPM</span>}
                         {camelot && <span className="text-[11px] font-bold text-signal-soft">{camelot}</span>}
                         {energy != null && (
-                          <div className="flex-1 min-w-[2rem] h-1.5 rounded-full bg-white/10 overflow-hidden" title={`Energy ${Math.round(energy * 100)}%`}>
+                          <div className="flex-1 min-w-[2rem] h-1.5 rounded-full bg-raised-2 overflow-hidden" title={`Energy ${Math.round(energy * 100)}%`}>
                             <div className="h-full rounded-full bg-signal-soft" style={{ width: `${energy * 100}%` }} />
                           </div>
                         )}
                       </div>
                       {effectiveMatchedFile && (
                         <div className="flex items-center gap-1">
-                          <p className="text-[10px] text-white/40 truncate font-mono flex-1">
+                          <p className="text-[10px] text-ink-5 truncate font-mono flex-1">
                             {effectiveMatchedFile.split(/[\\/]/).pop()}
                           </p>
                           <button type="button"
                             onClick={() => isManualLink ? unlinkFile(release.releaseId) : rejectMatch(release.releaseId)}
-                            className="flex-shrink-0 text-white/30 hover:text-bad transition-colors cursor-pointer"
+                            className="flex-shrink-0 text-ink-5 hover:text-bad transition-colors cursor-pointer"
                             title={isManualLink ? 'Remove link' : 'Remove match'}>
                             <svg viewBox="0 0 16 16" className="w-3 h-3" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round">
                               <line x1="12" y1="4" x2="4" y2="12"/><line x1="4" y1="4" x2="12" y2="12"/>
@@ -1206,7 +1206,7 @@ export default function CratesTab({
                       </div>
                     </div>
                   ) : (
-                    <p className={`text-[11px] italic line-clamp-2 cursor-pointer transition-colors ${comment ? 'text-white/40 hover:text-white/60' : 'text-white/20 hover:text-white/40'}`}
+                    <p className={`text-[11px] italic line-clamp-2 cursor-pointer transition-colors ${comment ? 'text-ink-5 hover:text-ink-5' : 'text-ink-6 hover:text-ink-5'}`}
                       onClick={() => setEditingComment(release.releaseId)}>{comment ?? 'Add note…'}</p>
                   )}
 
@@ -1237,26 +1237,26 @@ export default function CratesTab({
                   {/* ── Action row ── */}
                   <div className="flex items-center gap-2 pt-1">
                     <a href={`https://www.discogs.com/release/${release.releaseId}`} target="_blank" rel="noopener noreferrer"
-                      className="text-white/35 hover:text-white transition-colors" title="Open on Discogs">
+                      className="text-ink-5 hover:text-ink transition-colors" title="Open on Discogs">
                       <DiscogsIcon size={14} />
                     </a>
                     <a href={`https://www.beatport.com/search/tracks?q=${q}`} target="_blank" rel="noopener noreferrer"
-                      className="text-white/35 hover:text-[#01ff95] transition-colors" title="Search on Beatport">
+                      className="text-ink-5 hover:text-[#01ff95] transition-colors" title="Search on Beatport">
                       <BeatportIcon size={14} />
                     </a>
                     <a href={`https://www.traxsource.com/search?term=${q}`} target="_blank" rel="noopener noreferrer"
-                      className="text-white/35 hover:text-[#00aaff] transition-colors" title="Search on Traxsource">
+                      className="text-ink-5 hover:text-[#00aaff] transition-colors" title="Search on Traxsource">
                       <TraxsourceIcon size={14} />
                     </a>
                     {hasSpotify && (
                       <a href={`https://open.spotify.com/search/${q}`} target="_blank" rel="noopener noreferrer"
-                        className="text-white/35 hover:text-spotify transition-colors" title="Search on Spotify">
+                        className="text-ink-5 hover:text-spotify transition-colors" title="Search on Spotify">
                         <SpotifyIcon size={14} />
                       </a>
                     )}
                     <button type="button"
                       onClick={() => void toggleReleaseInfo(release.releaseId)}
-                      className={`transition-colors cursor-pointer ${infoOpen === release.releaseId ? 'text-signal-soft' : 'text-white/35 hover:text-signal-soft'}`}
+                      className={`transition-colors cursor-pointer ${infoOpen === release.releaseId ? 'text-signal-soft' : 'text-ink-5 hover:text-signal-soft'}`}
                       title="Release info">
                       <svg viewBox="0 0 16 16" className="w-3.5 h-3.5" fill="currentColor">
                         <path d="M8 1a7 7 0 1 0 0 14A7 7 0 0 0 8 1zm0 1.5a5.5 5.5 0 1 1 0 11 5.5 5.5 0 0 1 0-11zM8 6a1 1 0 1 0 0-2 1 1 0 0 0 0 2zm-.75 1.5h1.5v4h-1.5v-4z"/>
@@ -1266,7 +1266,7 @@ export default function CratesTab({
                     <div className="flex items-center gap-2 ml-auto">
                       <button type="button"
                         onClick={() => setExpandedTracks(expandedTracks === release.releaseId ? null : release.releaseId)}
-                        className={`transition-colors cursor-pointer ${expandedTracks === release.releaseId ? 'text-signal-soft' : 'text-white/35 hover:text-signal-soft'}`}
+                        className={`transition-colors cursor-pointer ${expandedTracks === release.releaseId ? 'text-signal-soft' : 'text-ink-5 hover:text-signal-soft'}`}
                         title="Edit track list">
                         <svg viewBox="0 0 16 16" className="w-3.5 h-3.5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round">
                           <line x1="2" y1="4" x2="14" y2="4"/>
@@ -1276,7 +1276,7 @@ export default function CratesTab({
                       </button>
                       <button type="button"
                         onClick={() => setLinking(isLinking ? null : release.releaseId)}
-                        className={`transition-colors cursor-pointer ${isLinking ? 'text-signal-soft' : 'text-white/35 hover:text-signal-soft'}`}
+                        className={`transition-colors cursor-pointer ${isLinking ? 'text-signal-soft' : 'text-ink-5 hover:text-signal-soft'}`}
                         title="Link digital file">
                         <svg viewBox="0 0 16 16" className="w-3.5 h-3.5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
                           <path d="M7 9a3 3 0 0 0 4.243 0l2-2a3 3 0 0 0-4.243-4.243l-1 1"/>

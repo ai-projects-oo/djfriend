@@ -5,6 +5,8 @@ import { sampleCurve } from '../lib/curveInterpolation';
 
 const SVG_HEIGHT = 180;
 const HANDLE_RADIUS = 5;
+const LED_W = 6;
+const LED_H = 5;
 const PADDING = { top: 16, bottom: 24, left: 8, right: 8 };
 const EPS = 0.001;
 const MIN_SECTION = 0.10; // minimum section width as fraction
@@ -151,16 +153,6 @@ export default function EnergyCurveEditor({ points, onChange, setTracks, library
     return d;
   }, [points, svgWidth]);
 
-  const gradientStops = useMemo(() => {
-    const stops = [];
-    for (let i = 0; i <= 10; i++) {
-      const t = i / 10;
-      const e = sampleCurve(points, t);
-      stops.push({ offset: `${t * 100}%`, color: energyToColor(e) });
-    }
-    return stops;
-  }, [points]);
-
   const fillPath = useMemo(() => {
     if (!pathD) return '';
     const bottom = SVG_HEIGHT - PADDING.bottom;
@@ -259,7 +251,7 @@ export default function EnergyCurveEditor({ points, onChange, setTracks, library
   return (
     <div className="flex flex-col gap-3">
       {/* SVG canvas */}
-      <div className="relative rounded-lg overflow-hidden border border-line bg-well">
+      <div className="relative rounded-lg overflow-hidden border border-line bg-well shadow-[inset_0_1px_0_rgba(0,0,0,0.5)]">
         {/* Y-axis labels */}
         <div
           className="absolute left-0 top-0 flex flex-col justify-between text-[10px] pointer-events-none"
@@ -286,40 +278,55 @@ export default function EnergyCurveEditor({ points, onChange, setTracks, library
           onPointerLeave={handlePointerUp}
         >
           <defs>
-            <linearGradient id="energyGradient" x1="0%" y1="0%" x2="100%" y2="0%">
-              {gradientStops.map((s, i) => (
-                <stop key={i} offset={s.offset} stopColor={s.color} stopOpacity="0.3" />
+            {/* Meter colour by height: green (low) → yellow → red (peak), like a channel VU ladder */}
+            <linearGradient id="energyMeter" gradientUnits="userSpaceOnUse" x1="0" y1={toSvgY(0)} x2="0" y2={toSvgY(1)}>
+              {[0, 0.25, 0.5, 0.75, 1].map(e => (
+                <stop key={e} offset={e} stopColor={energyToColor(e)} />
               ))}
             </linearGradient>
+            {/* LED cells */}
+            <pattern id="ledCells" patternUnits="userSpaceOnUse" width={LED_W} height={LED_H} y={toSvgY(0)}>
+              <rect x={0.5} y={0.5} width={LED_W - 2} height={LED_H - 2} rx={0.75} fill="#fff" />
+            </pattern>
+            <mask id="ledMask" maskUnits="userSpaceOnUse">
+              <rect x={0} y={0} width={svgWidth} height={SVG_HEIGHT} fill="url(#ledCells)" />
+            </mask>
+            <clipPath id="underCurve">{fillPath && <path d={fillPath} />}</clipPath>
           </defs>
 
-          {/* Grid lines */}
-          {[0.25, 0.75].map(t => (
-            <line key={t} x1={toSvgX(t)} y1={PADDING.top} x2={toSvgX(t)} y2={SVG_HEIGHT - PADDING.bottom}
-              stroke={palette['line']} strokeWidth={1} />
-          ))}
+          {/* Unlit LED matrix */}
+          <rect x={PADDING.left} y={toSvgY(1)} width={Math.max(0, svgWidth - PADDING.left - PADDING.right)} height={toSvgY(0) - toSvgY(1)}
+            fill={palette['ink-6']} fillOpacity={0.18} mask="url(#ledMask)" />
+
+          {/* Lit LEDs under the curve */}
+          {fillPath && (
+            <g clipPath="url(#underCurve)">
+              <rect x={PADDING.left} y={toSvgY(1)} width={Math.max(0, svgWidth - PADDING.left - PADDING.right)} height={toSvgY(0) - toSvgY(1)}
+                fill="url(#energyMeter)" fillOpacity={0.8} mask="url(#ledMask)" />
+            </g>
+          )}
+
+          {/* Scale ticks */}
           {[0.25, 0.5, 0.75].map(e => (
             <line key={e} x1={PADDING.left} y1={toSvgY(e)} x2={svgWidth - PADDING.right} y2={toSvgY(e)}
-              stroke={palette['line']} strokeWidth={1} />
+              stroke={palette['deck']} strokeWidth={1} strokeOpacity={0.9} />
           ))}
 
           {/* Library range guides */}
           {libraryEnergyRange && (
             <>
               <line x1={PADDING.left} y1={toSvgY(libraryEnergyRange.max)} x2={svgWidth - PADDING.right} y2={toSvgY(libraryEnergyRange.max)}
-                stroke={palette['signal']} strokeWidth={1} strokeOpacity={0.4} strokeDasharray="4 3" />
+                stroke={palette['ink-5']} strokeWidth={1} strokeOpacity={0.5} strokeDasharray="2 4" />
               <line x1={PADDING.left} y1={toSvgY(libraryEnergyRange.min)} x2={svgWidth - PADDING.right} y2={toSvgY(libraryEnergyRange.min)}
-                stroke={palette['signal']} strokeWidth={1} strokeOpacity={0.4} strokeDasharray="4 3" />
+                stroke={palette['ink-5']} strokeWidth={1} strokeOpacity={0.5} strokeDasharray="2 4" />
             </>
           )}
 
-          {/* Filled area */}
-          {fillPath && <path d={fillPath} fill="url(#energyGradient)" />}
-
-          {/* Curve */}
+          {/* Curve — the one lit element: amber trace with a soft glow */}
           {pathD && (
             <path d={pathD} fill="none" stroke={palette['signal']} strokeWidth={2.5}
-              strokeLinecap="round" strokeLinejoin="round" />
+              strokeLinecap="round" strokeLinejoin="round"
+              style={{ filter: `drop-shadow(0 0 6px ${palette['signal']}88)` }} />
           )}
 
           {/* Control handles */}
@@ -327,7 +334,7 @@ export default function EnergyCurveEditor({ points, onChange, setTracks, library
             <g key={idx}>
               <circle
                 cx={toSvgX(pt.x)} cy={toSvgY(pt.y)} r={HANDLE_RADIUS}
-                fill={draggingIdx === idx ? 'var(--color-signal)' : '#1a1a26'}
+                fill={draggingIdx === idx || hoverIdx === idx ? palette['signal'] : palette['well']}
                 stroke={palette['signal']} strokeWidth={2}
                 style={{ cursor: 'grab' }}
                 onPointerDown={e => handlePointPointerDown(e, idx)}
@@ -347,9 +354,9 @@ export default function EnergyCurveEditor({ points, onChange, setTracks, library
           {setTracks && setTracks.length > 1 && setTracks.map((t, i) => {
             const xPos = i / (setTracks.length - 1);
             return (
-              <circle key={t.file} cx={toSvgX(xPos)} cy={toSvgY(t.energy)} r={2.5}
-                fill={energyToColor(t.energy)} fillOpacity={0.7}
-                stroke={t.locked ? '#fff' : 'none'} strokeWidth={t.locked ? 1 : 0}>
+              <circle key={t.file} cx={toSvgX(xPos)} cy={toSvgY(t.energy)} r={3.5}
+                fill={energyToColor(t.energy)}
+                stroke={t.locked ? palette['ink'] : palette['well']} strokeWidth={t.locked ? 1.5 : 1}>
                 <title>{t.title} — Energy: {Math.round(t.energy * 100)}% Target: {Math.round(t.targetEnergy * 100)}%{t.locked ? ' 🔒' : ''}</title>
               </circle>
             );
@@ -366,7 +373,7 @@ export default function EnergyCurveEditor({ points, onChange, setTracks, library
                 {/* Visible line */}
                 <line
                   x1={sx} y1={PADDING.top} x2={sx} y2={SVG_HEIGHT - PADDING.bottom}
-                  stroke={isActive || isHovered ? 'var(--color-signal)' : 'var(--color-line-2)'}
+                  stroke={isActive || isHovered ? palette['signal'] : palette['ink-6']}
                   strokeWidth={isActive || isHovered ? 2 : 1}
                   strokeDasharray="4 3"
                   pointerEvents="none"
@@ -374,7 +381,7 @@ export default function EnergyCurveEditor({ points, onChange, setTracks, library
                 {/* Percentage label */}
                 <text
                   x={sx} y={PADDING.top - 4}
-                  textAnchor="middle" fill={isActive || isHovered ? 'var(--color-signal-soft)' : 'var(--color-line-2)'}
+                  textAnchor="middle" fill={isActive || isHovered ? palette['signal-soft'] : palette['ink-5']}
                   fontSize={9} pointerEvents="none"
                 >
                   {pct}%
@@ -395,16 +402,16 @@ export default function EnergyCurveEditor({ points, onChange, setTracks, library
 
           {/* X-axis section labels */}
           <text x={toSvgX(boundaries[0] / 2)} y={SVG_HEIGHT - 4}
-            textAnchor="middle" fill={palette['ink-6']} fontSize={9}>START</text>
+            textAnchor="middle" fill={palette['ink-5']} fontSize={10}>Start</text>
           <text x={toSvgX((boundaries[0] + boundaries[1]) / 2)} y={SVG_HEIGHT - 4}
-            textAnchor="middle" fill={palette['ink-6']} fontSize={9}>MIDDLE</text>
+            textAnchor="middle" fill={palette['ink-5']} fontSize={10}>Middle</text>
           <text x={toSvgX((boundaries[1] + 1) / 2)} y={SVG_HEIGHT - 4}
-            textAnchor="middle" fill={palette['ink-6']} fontSize={9}>END</text>
+            textAnchor="middle" fill={palette['ink-5']} fontSize={10}>End</text>
         </svg>
       </div>
 
       {/* Per-section controls */}
-      <div className="grid grid-cols-3 gap-2">
+      <div className="grid grid-cols-3 divide-x divide-line border-t border-line pt-3">
         {sections.map((section) => {
           const presets = SECTION_PRESETS[section.label];
           const activePreset = activeSectionPresets[section.label];
@@ -412,20 +419,20 @@ export default function EnergyCurveEditor({ points, onChange, setTracks, library
           const pctStart = Math.round(section.xStart * 100);
           const pctEnd = Math.round(section.xEnd * 100);
           return (
-            <div key={section.label} className="bg-well border border-line rounded-lg p-2.5 flex flex-col gap-2">
+            <div key={section.label} className="px-3 first:pl-0 last:pr-0 flex flex-col gap-2">
               {/* Section header */}
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-1.5">
-                  <span className="text-[10px] font-semibold uppercase tracking-widest text-ink-5">
+                  <span className="text-[12px] font-semibold text-ink-2">
                     {section.label}
                   </span>
-                  <span className="text-[9px] text-line tabular-nums">
+                  <span className="font-mono text-[10px] text-ink-5">
                     {pctStart}–{pctEnd}%
                   </span>
                 </div>
                 {section.label === 'Start' && (
                   <button onClick={handleReset} title="Reset all"
-                    className="text-line hover:text-ink-5 transition-colors cursor-pointer text-xs leading-none">
+                    aria-label="Reset curve" className="text-ink-5 hover:text-ink transition-colors cursor-pointer text-xs leading-none">
                     ↺
                   </button>
                 )}
@@ -439,8 +446,8 @@ export default function EnergyCurveEditor({ points, onChange, setTracks, library
                     onClick={() => handleSectionPreset(section, name, yValues)}
                     className={`px-2 py-0.5 text-[10px] rounded border transition-colors cursor-pointer whitespace-nowrap ${
                       activePreset === name
-                        ? 'border-signal bg-signal/15 text-ink'
-                        : 'border-line text-ink-4 hover:border-signal hover:text-ink'
+                        ? 'border-signal bg-signal text-on-signal'
+                        : 'border-line-2 text-ink-3 hover:border-ink-6 hover:text-ink'
                     }`}
                   >
                     {name}
@@ -450,15 +457,15 @@ export default function EnergyCurveEditor({ points, onChange, setTracks, library
 
               {/* Point count */}
               <div className="flex items-center gap-1">
-                <span className="text-[9px] text-line uppercase tracking-wider flex-shrink-0">pts</span>
+                <span className="text-[10px] text-ink-5 flex-shrink-0 mr-1">Points</span>
                 {[2, 3, 4, 5, 6].map(n => (
                   <button
                     key={n}
                     onClick={() => { if (count !== n) handleSectionCount(section, n); }}
                     className={`w-6 h-5 text-[10px] rounded border transition-colors flex-shrink-0 ${
                       count === n
-                        ? 'border-signal bg-signal/20 text-ink cursor-default'
-                        : 'border-line text-ink-5 hover:border-signal hover:text-ink cursor-pointer'
+                        ? 'border-signal bg-signal text-on-signal cursor-default'
+                        : 'border-line-2 text-ink-4 hover:border-ink-6 hover:text-ink cursor-pointer'
                     }`}
                   >
                     {n}

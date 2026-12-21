@@ -44,7 +44,7 @@ export default function GenrePicker({ labels, selected, countFor, onToggle, onCl
     return (
       <button key={label} type="button" onClick={() => onToggle(v(label))} aria-pressed={active}
         title={n < THIN ? `Only ${n} track${n === 1 ? "" : "s"} — may not fill a set` : `${n} tracks`}
-        className={`px-2 py-0.5 rounded-full text-[11px] font-medium transition-colors cursor-pointer border flex items-center gap-1 ${active ? "bg-signal border-signal text-on-signal" : "bg-transparent border-line-2 text-ink-2 hover:border-ink-6 hover:text-ink"} ${n < THIN && !active ? "opacity-45" : ""}`}
+        className={`px-2 py-0.5 rounded-md text-[11px] font-medium transition-colors cursor-pointer border flex items-center gap-1 ${active ? "bg-signal border-signal text-on-signal" : "bg-transparent border-line-2 text-ink-2 hover:border-ink-6 hover:text-ink"} ${n < THIN && !active ? "opacity-45" : ""}`}
         data-active={active || undefined}>
         {label}
         <span className={`text-[9px] tabular-nums ${active ? "text-on-signal/70" : "text-ink-5"}`}>{n}</span>
@@ -59,7 +59,7 @@ export default function GenrePicker({ labels, selected, countFor, onToggle, onCl
   return (
     <div className="flex flex-col gap-2.5">
       <div className="flex items-center gap-2">
-        <span className="text-[10px] uppercase tracking-widest font-semibold text-ink-3">Genre</span>
+        <span className="text-[11px] font-semibold text-ink-3">Genre</span>
         <input type="search" value={query} onChange={e => setQuery(e.target.value)} placeholder="Find genre…" aria-label="Find genre"
           className="flex-1 min-w-0 bg-panel border border-line rounded-md px-2 py-0.5 text-[11px] text-ink placeholder-ink-5 focus:outline-none focus:border-signal" />
         {selected.length > 0 && (
@@ -71,7 +71,7 @@ export default function GenrePicker({ labels, selected, countFor, onToggle, onCl
         <div className="flex flex-wrap items-center gap-1.5" aria-label="Selected genres">
           {picked.map(l => (
             <button key={l} type="button" onClick={() => onToggle(v(l))} aria-label={`Remove ${l}`}
-              className="pl-2 pr-1.5 py-0.5 rounded-full text-[11px] font-medium bg-signal text-on-signal flex items-center gap-1 cursor-pointer hover:bg-signal-strong">
+              className="pl-2 pr-1.5 py-0.5 rounded-md text-[11px] font-medium bg-signal text-on-signal flex items-center gap-1 cursor-pointer hover:bg-signal-strong">
               {l}<span aria-hidden className="text-on-signal/70">×</span>
             </button>
           ))}

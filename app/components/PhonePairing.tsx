@@ -40,7 +40,7 @@ export default function PhonePairing({ pairing, status, onPair, onUnpair, onSync
 
   return (
     <div id="phone-sync">
-      <h3 className="text-xs font-semibold uppercase tracking-widest text-ink-3 mb-1">Phone</h3>
+      <h3 className="text-[13px] font-semibold text-ink-3 mb-1">Phone</h3>
       <p className="text-[11px] text-ink-4 mb-3 leading-snug">
         Pair the DJFriend phone app to sync your library, playlists, sets and vinyl keys. Everything is encrypted on your devices —
         the sync server only stores data it can't read. No account needed.

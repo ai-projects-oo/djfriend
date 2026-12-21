@@ -72,12 +72,12 @@ function QueuePanel({ player, songsByFile, onClose }: { player: Player; songsByF
     <div ref={ref} role="dialog" aria-label="Play queue" onContextMenu={e => e.stopPropagation()}
       className="absolute bottom-full right-3 mb-2 w-96 max-h-[60vh] overflow-y-auto rounded-xl border border-line-2 bg-raised shadow-2xl p-2 z-[90]">
       <div className="flex items-center justify-between px-2 py-1">
-        <span className="text-[10px] uppercase tracking-widest font-semibold text-ink-3">Now Playing</span>
+        <span className="text-[11px] font-semibold text-ink-3">Now playing</span>
         <button type="button" onClick={onClose} aria-label="Close queue" className="text-ink-4 hover:text-ink text-xs cursor-pointer">✕</button>
       </div>
       {queue.index >= 0 && row(queue.items[queue.index], queue.index, true)}
       <div className="flex items-center justify-between px-2 pt-3 pb-1">
-        <span className="text-[10px] uppercase tracking-widest font-semibold text-ink-3">Up Next · {upcoming.length}</span>
+        <span className="text-[11px] font-semibold text-ink-3">Up Next · {upcoming.length}</span>
         {upcoming.length > 0 && (
           <button type="button" onClick={player.clearUpNext} className="text-[10px] text-ink-4 hover:text-signal-soft cursor-pointer">Clear</button>
         )}

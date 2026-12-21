@@ -332,7 +332,7 @@ export default function SettingsModal({ open, onClose, onSaved, onDatabaseCleare
         {/* ── Desktop-only: Folders ─────────────────────────────────── */}
         {isElectron && (
           <div id="settings-folders" className="scroll-mt-14 space-y-4 mb-5">
-            <h3 className="text-xs font-semibold uppercase tracking-widest text-ink-3">Folders</h3>
+            <h3 className="text-[13px] font-semibold text-ink-3">Folders</h3>
 
             {!musicFolder && (
               <div className="rounded-lg border border-signal/27 bg-signal/10 px-4 py-3">
@@ -375,7 +375,7 @@ export default function SettingsModal({ open, onClose, onSaved, onDatabaseCleare
         {/* ── Spotify (both platforms) ──────────────────────────────── */}
         <div id="settings-spotify" className="scroll-mt-14 mt-5 pt-5 border-t border-line space-y-4">
           <div className="flex items-center justify-between">
-            <h3 className="text-xs font-semibold uppercase tracking-widest text-ink-3 flex items-center gap-1.5">
+            <h3 className="text-[13px] font-semibold text-ink-3 flex items-center gap-1.5">
               <SpotifyIcon size={13} className="text-spotify" />
               Spotify
             </h3>
@@ -422,10 +422,10 @@ export default function SettingsModal({ open, onClose, onSaved, onDatabaseCleare
 
         {/* ── Performance ───────────────────────────────────────────── */}
         <div id="settings-performance" className="scroll-mt-14 mt-5 pt-5 border-t border-line">
-          <h3 className="text-xs font-semibold uppercase tracking-widest text-ink-3 mb-3">Performance</h3>
+          <h3 className="text-[13px] font-semibold text-ink-3 mb-3">Performance</h3>
 
           <div>
-            <p className="text-xs text-ink-3 mb-2">Concurrent Process Mode</p>
+            <p className="text-xs text-ink-3 mb-2">Analysis speed</p>
             <div className="space-y-2">
               {(['performance', 'normal', 'power-saving'] as const).map(value => (
                 <label key={value} className="flex items-center gap-3 cursor-pointer select-none">
@@ -447,7 +447,7 @@ export default function SettingsModal({ open, onClose, onSaved, onDatabaseCleare
 
         {/* ── Display ──────────────────────────────────────────────── */}
         <div id="settings-display" className="scroll-mt-14 mt-5 pt-5 border-t border-line">
-          <h3 className="text-xs font-semibold uppercase tracking-widest text-ink-3 mb-3">Display</h3>
+          <h3 className="text-[13px] font-semibold text-ink-3 mb-3">Display</h3>
           <label className="flex items-center gap-3 cursor-pointer select-none">
             <input
               type="checkbox"
@@ -473,7 +473,7 @@ export default function SettingsModal({ open, onClose, onSaved, onDatabaseCleare
 
         {/* ── AI & Privacy ─────────────────────────────────────────── */}
         <div id="settings-privacy" className="scroll-mt-14 mt-5 pt-5 border-t border-line">
-          <h3 className="text-xs font-semibold uppercase tracking-widest text-ink-3 mb-3">AI & Privacy</h3>
+          <h3 className="text-[13px] font-semibold text-ink-3 mb-3">AI & Privacy</h3>
           <label className="flex items-start gap-3 cursor-pointer select-none">
             <input
               type="checkbox"
@@ -520,7 +520,7 @@ export default function SettingsModal({ open, onClose, onSaved, onDatabaseCleare
         {/* ── Discogs ──────────────────────────────────────────────── */}
         <div id="settings-discogs" className="scroll-mt-14 mt-5 pt-5 border-t border-line">
           <div className="flex items-center justify-between mb-3">
-            <h3 className="text-xs font-semibold uppercase tracking-widest text-ink-3">Discogs</h3>
+            <h3 className="text-[13px] font-semibold text-ink-3">Discogs</h3>
             {hasDiscogsOAuth && discogsConnectedAs && (
               <span className="px-1.5 py-0.5 rounded text-[10px] font-medium bg-good/13 text-good">Connected as {discogsConnectedAs}</span>
             )}
@@ -576,7 +576,7 @@ export default function SettingsModal({ open, onClose, onSaved, onDatabaseCleare
 
 {/* ── OpenAI / AI Features ─────────────────────────────────── */}
         <div id="settings-gig-finder" className="scroll-mt-14 mt-5 pt-5 border-t border-line">
-          <h3 className="text-xs font-semibold uppercase tracking-widest text-ink-3 mb-3">OpenAI</h3>
+          <h3 className="text-[13px] font-semibold text-ink-3 mb-3">OpenAI</h3>
 
           {!openAiSession ? (
             <div className="flex flex-col gap-4">
@@ -596,7 +596,7 @@ export default function SettingsModal({ open, onClose, onSaved, onDatabaseCleare
 
               {/* Key input */}
               <div>
-                <label className="text-[10px] text-ink-3 uppercase tracking-wider block mb-1.5">OpenAI API Key</label>
+                <label className="text-[11px] text-ink-3 block mb-1.5">OpenAI API Key</label>
                 <div className="flex gap-2">
                   <input
                     type="password"
@@ -637,10 +637,10 @@ export default function SettingsModal({ open, onClose, onSaved, onDatabaseCleare
                 </button>
               </div>
               <div className="flex flex-col gap-2">
-                <p className="text-[10px] uppercase tracking-widest font-semibold text-ink-3 mb-1">Enable features</p>
+                <p className="text-[11px] font-semibold text-ink-3 mb-1">Enable features</p>
                 {([
-                  { key: 'enhancedAnalysis' as const, label: 'Enhanced Track Analysis', desc: 'AI transition explanations, set narrative, and track finder' },
-                  { key: 'vinylAnalysis' as const, label: 'Vinyl Auto-Detection', desc: 'Automatically detect genre and BPM for Discogs vinyl records' },
+                  { key: 'enhancedAnalysis' as const, label: 'Enhanced track analysis', desc: 'AI transition explanations, set narrative, and track finder' },
+                  { key: 'vinylAnalysis' as const, label: 'Vinyl auto-detection', desc: 'Automatically detect genre and BPM for Discogs vinyl records' },
                 ] as const).map(({ key, label, desc }) => {
                   const enabled = openAiFeatures?.[key] ?? false;
                   return (
@@ -676,7 +676,7 @@ export default function SettingsModal({ open, onClose, onSaved, onDatabaseCleare
 
 {/* ── Danger Zone (both platforms) ─────────────────────────── */}
         <div id="settings-danger" className="scroll-mt-14 mt-5 pt-5 border-t border-line">
-          <h3 className="text-xs font-semibold uppercase tracking-widest text-ink-3 mb-3">Danger Zone</h3>
+          <h3 className="text-[13px] font-semibold text-ink-3 mb-3">Reset</h3>
           {!clearConfirm ? (
             <button
               onClick={() => setClearConfirm(true)}

@@ -45,7 +45,7 @@ function CopyRow({ song, info, best, checked, onToggle, sources }: {
           <span className={`text-xs font-medium truncate ${checked ? "text-bad/80 line-through" : "text-ink"}`} title={path}>{baseName(path)}</span>
           {best && <span className="text-[9px] px-1.5 py-0.5 rounded bg-good/15 text-good-soft whitespace-nowrap">best quality</span>}
           {info && !info.exists && <span className="text-[9px] px-1.5 py-0.5 rounded bg-bad/15 text-bad-soft whitespace-nowrap">file missing</span>}
-          {checked && <span className="ml-auto text-[9px] uppercase tracking-widest font-semibold text-bad/80">delete</span>}
+          {checked && <span className="ml-auto text-[10px] font-semibold text-bad/80">delete</span>}
         </div>
         {dirName(path) && <div className="text-[10px] font-mono text-ink-5 truncate" title={path}>{dirName(path)}</div>}
         <div className="text-[10px] text-ink-3 mt-0.5">{details.join(" · ") || (info ? "" : "loading file details…")}</div>
@@ -53,7 +53,7 @@ function CopyRow({ song, info, best, checked, onToggle, sources }: {
           {sources.length === 0 && <span className="text-[10px] text-ink-5 italic">not in any playlist</span>}
           {groups.map(g => (
             <span key={g} className="flex flex-wrap items-center gap-1">
-              <span className="text-[9px] uppercase tracking-widest font-semibold text-ink-4">{g}</span>
+              <span className="text-[10px] font-semibold text-ink-4">{g}</span>
               {sources.filter(s => s.group === g).map(s => (
                 <span key={`${g}-${s.label}`} className="text-[10px] px-1.5 py-0.5 rounded border border-signal/40 text-signal-soft bg-signal/10">{s.label}</span>
               ))}

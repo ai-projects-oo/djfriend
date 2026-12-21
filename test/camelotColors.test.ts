@@ -1,19 +1,19 @@
 import { describe, it, expect } from 'vitest'
 import { camelotColor } from '../app/lib/camelotColors'
 
-const FALLBACK = '#64748b'
+const FALLBACK = '#958d80'
 
 describe('camelotColor', () => {
   it('returns correct color for 1A', () => {
-    expect(camelotColor('1A')).toBe('#4a9e6b')
+    expect(camelotColor('1A')).toBe('#69bf86')
   })
 
   it('returns correct color for 8B', () => {
-    expect(camelotColor('8B')).toBe('#d49050')
+    expect(camelotColor('8B')).toBe('#d3a888')
   })
 
   it('returns correct color for 12B', () => {
-    expect(camelotColor('12B')).toBe('#50d4a0')
+    expect(camelotColor('12B')).toBe('#88d3b5')
   })
 
   it('is case-insensitive', () => {

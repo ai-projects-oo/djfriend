@@ -94,7 +94,7 @@ export default function VinylKeyDetect({ trackLabel, onDetected }: Props) {
           <p className="text-[10px] text-ink-3 leading-snug">
             Play <span className="text-ink">{trackLabel}</span> into an audio input (mixer line-out or audio interface), from its main section. DJFriend listens for {LISTEN_SECONDS} s and analyses it on this computer — nothing is recorded or saved.
           </p>
-          <label className="text-[9px] uppercase tracking-widest font-semibold text-ink-3" htmlFor="vinyl-input">Audio input</label>
+          <label className="text-[10px] font-semibold text-ink-3" htmlFor="vinyl-input">Audio input</label>
           <select id="vinyl-input" value={deviceId ?? ""} onChange={e => setDeviceId(e.target.value)}
             className="bg-raised border border-line rounded px-1.5 py-1 text-[11px] text-ink focus:outline-none focus:border-signal cursor-pointer">
             {phase.devices.map(d => <option key={d.deviceId} value={d.deviceId}>{d.label}</option>)}

@@ -91,9 +91,23 @@ function MenuItem({ label, onClick, danger }: { label: string; onClick: () => vo
   );
 }
 const MenuSep = () => <div className="my-1 border-t border-line" />;
-const MenuLabel = ({ text }: { text: string }) => <div className="px-3 pt-1 pb-0.5 text-[9px] uppercase tracking-widest font-semibold text-ink-4">{text}</div>;
+const MenuLabel = ({ text }: { text: string }) => <div className="px-3 pt-1 pb-0.5 text-[10px] font-semibold text-ink-4">{text}</div>;
 
 // ─── Sidebar ──────────────────────────────────────────────────────────────────
+
+
+/* Sidebar line icons — 14px, stroke = currentColor */
+const ico = { width: 14, height: 14, viewBox: "0 0 16 16", fill: "none", stroke: "currentColor", strokeWidth: 1.4, strokeLinecap: "round" as const, strokeLinejoin: "round" as const, "aria-hidden": true };
+const Chevron = ({ open }: { open: boolean }) => (
+  <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true" className={`flex-shrink-0 transition-transform ${open ? "rotate-90" : ""}`}><path d="M3.5 2 6.5 5 3.5 8" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" /></svg>
+);
+const FolderIcon = () => <svg {...ico}><path d="M2 4.5v7.5a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1V6a1 1 0 0 0-1-1H8L6.5 3.5H3a1 1 0 0 0-1 1z" /></svg>;
+const PlaylistIcon = () => <svg {...ico}><path d="M2 4h8M2 8h8M2 12h5" /><circle cx="12" cy="11.5" r="1.5" /><path d="M13.5 11.5V4l1.5.5" /></svg>;
+const SmartIcon = () => <svg {...ico}><path d="M2 4h5M2 8h4M2 12h4" /><path d="M11.5 3v2M11.5 10v2M9 7.5h-2M16 7.5h-2M9.7 5.7l1.1 1.1M12.2 8.2l1.1 1.1M13.3 5.7l-1.1 1.1M10.8 8.2l-1.1 1.1" /></svg>;
+const LibraryIcon = () => <svg {...ico}><rect x="2" y="2.5" width="3" height="11" rx="0.5" /><rect x="6.5" y="2.5" width="3" height="11" rx="0.5" /><path d="m11 3.2 2.6-.7 2 10.6-2.6.6z" /></svg>;
+const UploadIcon = () => <svg {...ico}><path d="M8 11V3M5 6l3-3 3 3M3 13h10" /></svg>;
+const DownloadIcon = () => <svg {...ico}><path d="M8 3v8M5 8l3 3 3-3M3 13h10" /></svg>;
+const PlusIcon = () => <svg {...ico}><path d="M8 3v10M3 8h10" /></svg>;
 
 export default function LibrarySidebar({
   playlists, view, onSelectView, libraryCount, playlistCounts, appleSources, spotifySources, setSources,
@@ -186,7 +200,7 @@ export default function LibrarySidebar({
         className={`${itemBase} ${dropTarget === key ? "bg-signal/30 ring-1 ring-signal" : active ? "bg-signal/15 text-ink" : "text-ink-2 hover:bg-raised"}`}
         style={{ paddingLeft: 8 + depth * 12 }}
       >
-        <span className="text-signal flex-shrink-0" aria-hidden>{p.smart ? "⚙" : "♫"}</span>
+        <span className={`flex-shrink-0 ${active ? "text-signal" : "text-ink-5"}`}>{p.smart ? <SmartIcon /> : <PlaylistIcon />}</span>
         {renaming?.kind === "playlist" && renaming.id === p.id ? (
           <RenameInput initial={p.name} onCancel={() => setRenaming(null)} onCommit={name => { playlists.renamePlaylist(p.id, name); setRenaming(null); }} />
         ) : (
@@ -219,8 +233,8 @@ export default function LibrarySidebar({
           className={`${itemBase} ${dropTarget === key ? "bg-signal/30 ring-1 ring-signal" : "text-ink-2 hover:bg-raised"}`}
           style={{ paddingLeft: 8 + depth * 12 }}
         >
-          <span className="text-[9px] text-ink-4 w-2 flex-shrink-0" aria-hidden>{f.collapsed ? "▸" : "▾"}</span>
-          <span className="flex-shrink-0" aria-hidden>📁</span>
+          <span className="text-ink-5"><Chevron open={!f.collapsed} /></span>
+          <span className="flex-shrink-0 text-ink-5"><FolderIcon /></span>
           {renaming?.kind === "folder" && renaming.id === f.id ? (
             <RenameInput initial={f.name} onCancel={() => setRenaming(null)} onCommit={name => { playlists.renameFolder(f.id, name); setRenaming(null); }} />
           ) : (
@@ -262,14 +276,14 @@ export default function LibrarySidebar({
   const sectionHeader = (id: string, label: string, actions?: React.ReactNode, dropProps?: React.HTMLAttributes<HTMLDivElement>) => (
     <div className={`flex items-center gap-1 px-2 pt-3 pb-1 rounded-md ${dropTarget === "root" && id === "playlists" ? "bg-signal/20" : ""}`} {...dropProps}>
       <button type="button" onClick={() => toggleSection(id)} aria-expanded={!collapsedSections.has(id)}
-        className="flex-1 flex items-center gap-1 text-left text-[10px] uppercase tracking-widest font-semibold text-ink-4 hover:text-ink-2 cursor-pointer">
-        <span className="text-[8px] w-2" aria-hidden>{collapsedSections.has(id) ? "▸" : "▾"}</span>{label}
+        className="flex-1 flex items-center gap-1 text-left text-[11px] font-semibold text-ink-4 hover:text-ink-2 cursor-pointer">
+        <Chevron open={!collapsedSections.has(id)} />{label}
       </button>
       {actions}
     </div>
   );
 
-  const iconBtn = (label: string, glyph: string, onClick: () => void) => (
+  const iconBtn = (label: string, glyph: React.ReactNode, onClick: () => void) => (
     <button type="button" onClick={onClick} title={label} aria-label={label}
       className="w-5 h-5 flex items-center justify-center rounded text-ink-4 hover:text-ink hover:bg-line text-xs cursor-pointer transition-colors">
       {glyph}
@@ -290,8 +304,8 @@ export default function LibrarySidebar({
           aria-current={view.kind === "all" ? "true" : undefined}
           className={`${itemBase} ${view.kind === "all" ? "bg-signal/15 text-ink" : "text-ink-2 hover:bg-raised"}`}
         >
-          <span aria-hidden>♪</span>
-          <span className="flex-1">All Tracks</span>
+          <span className={view.kind === "all" ? "text-signal" : "text-ink-5"}><LibraryIcon /></span>
+          <span className="flex-1">All tracks</span>
           <span className="text-[10px] text-ink-4 tabular-nums">{libraryCount}</span>
         </div>
       )}
@@ -301,9 +315,9 @@ export default function LibrarySidebar({
         "playlists",
         "Playlists",
         <>
-          {iconBtn("New folder", "📁", () => newFolder())}
-          {onEditSmart && iconBtn("New smart playlist", "⚙", () => onEditSmart(null))}
-          {iconBtn("New playlist", "+", () => newPlaylist())}
+          {iconBtn("New folder", <FolderIcon />, () => newFolder())}
+          {onEditSmart && iconBtn("New smart playlist", <SmartIcon />, () => onEditSmart(null))}
+          {iconBtn("New playlist", <PlusIcon />, () => newPlaylist())}
         </>,
         {
           onDragOver: e => acceptsDrop(e, "root", [DRAG_PLAYLIST, DRAG_FOLDER]),
@@ -320,7 +334,7 @@ export default function LibrarySidebar({
       {!collapsedSections.has("playlists") && filter.trim() !== "" && (
         <div className="flex flex-col">
           {filtered.map(e => e.kind === "folder" ? (
-            <div key={`f-${e.id}`} className="text-[10px] text-ink-4 truncate py-0.5" style={{ paddingLeft: 8 + e.depth * 12 }}>📁 {e.name}</div>
+            <div key={`f-${e.id}`} className="text-[10px] text-ink-4 truncate py-0.5" style={{ paddingLeft: 8 + e.depth * 12 }}>{e.name}</div>
           ) : renderPlaylist(lib.playlists.find(p => p.id === e.id)!, e.depth))}
           {filtered.length === 0 && <p className="px-2 text-[10px] text-ink-5">No playlist matches “{filter}”</p>}
         </div>
@@ -341,8 +355,8 @@ export default function LibrarySidebar({
 
       {/* Sources (read-only) */}
       {sectionHeader("apple", "Apple Music", <>
-        {onPushToAppleMusic && lib.playlists.length > 0 && iconBtn("Export all playlists to Apple Music", "⇪", () => onPushToAppleMusic("all", `Export all ${lib.playlists.length} playlists to Apple Music`))}
-        {onImportApple && iconBtn("Import from Apple Music", "⬇", onImportApple)}
+        {onPushToAppleMusic && lib.playlists.length > 0 && iconBtn("Export all playlists to Apple Music", <UploadIcon />, () => onPushToAppleMusic("all", `Export all ${lib.playlists.length} playlists to Apple Music`))}
+        {onImportApple && iconBtn("Import from Apple Music", <DownloadIcon />, onImportApple)}
       </>)}
       {!collapsedSections.has("apple") && (
         appleSources.length > 0
@@ -361,8 +375,8 @@ export default function LibrarySidebar({
                       <div key={`apple-group-${g}`}>
                         <button type="button" onClick={() => toggleAppleGroup(g)} aria-expanded={open} aria-label={`Apple Music folder ${g}`}
                           className={`${itemBase} text-ink-3 hover:bg-raised`}>
-                          <span className="text-[9px] text-ink-4 w-2" aria-hidden>{open ? "▾" : "▸"}</span>
-                          <span aria-hidden>📁</span>
+                          <span className="text-ink-5"><Chevron open={open} /></span>
+                          <span className="text-ink-5"><FolderIcon /></span>
                           <span className="flex-1 min-w-0 truncate text-left">{g}</span>
                           <span className="text-[10px] text-ink-4 tabular-nums">{items.length}</span>
                         </button>
@@ -376,7 +390,7 @@ export default function LibrarySidebar({
           : <p className="px-2 text-[10px] text-ink-5">No playlists imported</p>
       )}
 
-      {sectionHeader("spotify", "Spotify", onImportSpotify && iconBtn("Import from Spotify", "⬇", onImportSpotify))}
+      {sectionHeader("spotify", "Spotify", onImportSpotify && iconBtn("Import from Spotify", <DownloadIcon />, onImportSpotify))}
       {!collapsedSections.has("spotify") && (
         <>
           {onImportSpotify && (
@@ -433,7 +447,7 @@ export default function LibrarySidebar({
                   <MenuLabel text="Move to" />
                   {p.folderId && <MenuItem label="Top level" onClick={close(() => playlists.movePlaylistToFolder(p.id, undefined))} />}
                   {folders.filter(f => f.id !== p.folderId).map(f => (
-                    <MenuItem key={f.id} label={`📁 ${f.name}`} onClick={close(() => playlists.movePlaylistToFolder(p.id, f.id))} />
+                    <MenuItem key={f.id} label={f.name} onClick={close(() => playlists.movePlaylistToFolder(p.id, f.id))} />
                   ))}
                   <MenuSep />
                   <MenuItem label="Delete playlist" danger onClick={close(() => {

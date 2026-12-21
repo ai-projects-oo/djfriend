@@ -2,10 +2,11 @@ import { describe, it, expect } from 'vitest'
 import * as mm from 'music-metadata'
 import {
   autoTagPatch, buildAutoTagSuggestions, filterAutoTagSuggestions, parseAutoTagScope, DEFAULT_AUTO_TAG_SCOPE, isJunkTag, matchConfidence, normalizeTagText,
-  parseTagsFromFilename, textSimilarity, MIN_MATCH, OVERRIDE_MATCH,
+  parseTagsFromFilename, textSimilarity, MIN_MATCH, OVERRIDE_MATCH, suggestFieldValue,
 } from '../app/lib/autoTag'
 import { parseFlac, readVorbisComments, setFlacTags } from '../src/flacTags'
 import type { AutoTagCandidate, AutoTagLookup, Song } from '../app/types'
+import type { TrackFormValues } from '../app/lib/autoTag'
 
 const song = (p: Partial<Song> = {}): Song => ({
   file: 'Adam Beyer - Your Mind.mp3', filePath: '/music/Adam Beyer - Your Mind.mp3',
@@ -230,5 +231,39 @@ describe('FLAC tags', () => {
 
   it('rejects non-FLAC data', () => {
     expect(() => setFlacTags(Buffer.from('ID3xxxxxxx'), { TITLE: 'x' })).toThrow('Not a FLAC file')
+  })
+})
+
+describe('suggestFieldValue (Get Info "Look up")', () => {
+  const form = (p: Partial<TrackFormValues> = {}): TrackFormValues => ({
+    title: 'Your Mind', artist: 'Adam Beyer', genres: '', album: '', label: '', catalogNumber: '', year: '', ...p,
+  })
+
+  it('fills empty fields from a confident match', () => {
+    const s = song({ genres: [] })
+    expect(suggestFieldValue(s, form(), lookup(mb, discogs), 'label')).toBe('Drumcode')
+    expect(suggestFieldValue(s, form(), lookup(mb, discogs), 'catalogNumber')).toBe('DC178')
+    expect(suggestFieldValue(s, form(), lookup(mb, discogs), 'year')).toBe('2018')
+    expect(suggestFieldValue(s, form(), lookup(mb, discogs), 'album')).toBe('Your Mind')
+  })
+
+  it('joins genres as form text', () => {
+    expect(suggestFieldValue(song({ genres: [] }), form(), lookup(discogs), 'genres')).toBe('Techno')
+  })
+
+  it('returns null when nothing matches the track', () => {
+    const other: AutoTagCandidate = { source: 'discogs', artist: 'Someone Else', title: 'Different Song', label: 'Nope' }
+    expect(suggestFieldValue(song(), form(), lookup(other), 'label')).toBeNull()
+    expect(suggestFieldValue(song(), form(), lookup(), 'label')).toBeNull()
+  })
+
+  it('uses the values typed in the form, not the saved ones', () => {
+    // Saved title is junk; the user typed the real one — the match should now succeed
+    const s = song({ title: 'Track 01', genres: [] })
+    expect(suggestFieldValue(s, form({ title: 'Your Mind' }), lookup(discogs), 'label')).toBe('Drumcode')
+  })
+
+  it('ignores an unparsable year in the form', () => {
+    expect(suggestFieldValue(song({ genres: [] }), form({ year: 'abc' }), lookup(discogs), 'year')).toBe('2018')
   })
 })

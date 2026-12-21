@@ -1,7 +1,8 @@
 import { useState, useEffect, useCallback, useRef } from "react";
 import { energyColor } from "../lib/theme";
-import type { Song } from "../types";
-import type { TrackMetaPatch } from "../services/trackMeta";
+import type { AutoTagLookup, Song } from "../types";
+import { lookupAutoTags, type TrackMetaPatch } from "../services/trackMeta";
+import { suggestFieldValue, type TrackFormValues } from "../lib/autoTag";
 import { camelotColor } from "../lib/camelotColors";
 
 interface Props {
@@ -41,6 +42,43 @@ function AlbumArtLarge({ filePath }: { filePath?: string }) {
 }
 
 const inputCls = "w-full bg-raised border border-line-2 rounded-lg px-3 py-2 text-sm text-ink focus:outline-none focus:border-signal transition-colors";
+
+type LookupField = keyof TrackFormValues;
+const LOOKUP_FIELD: Record<LookupField, "title" | "artist" | "genres" | "album" | "label" | "catalogNumber" | "year"> = {
+  title: "title", artist: "artist", genres: "genres", album: "album", label: "label", catalogNumber: "catalogNumber", year: "year",
+};
+
+/** Text field with a "Look up" button that appears only while the field is empty. */
+function LookupInput({ value, onChange, onLookup, state, className = "", ...rest }: {
+  value: string;
+  onChange: (v: string) => void;
+  onLookup: () => void;
+  state: "idle" | "loading" | "none";
+  className?: string;
+} & Omit<React.InputHTMLAttributes<HTMLInputElement>, "value" | "onChange" | "className">) {
+  const empty = value.trim() === "";
+  return (
+    <div className={`relative ${className}`}>
+      <input {...rest} className={`${inputCls} ${empty ? "pr-24" : ""}`} value={value} onChange={e => onChange(e.target.value)} />
+      {empty && (
+        <button
+          type="button"
+          onClick={onLookup}
+          disabled={state === "loading"}
+          title="Look up online — your file's tags, MusicBrainz and Discogs"
+          className="absolute right-1.5 top-1/2 -translate-y-1/2 h-6 px-2 flex items-center gap-1 rounded-md text-[11px] font-medium border border-line-2 text-ink-3 bg-panel hover:text-ink hover:border-signal transition-colors cursor-pointer disabled:cursor-wait"
+        >
+          {state === "loading" ? (
+            <span className="w-3 h-3 rounded-full border-2 border-signal/30 border-t-signal animate-spin" aria-hidden="true" />
+          ) : (
+            <svg width="11" height="11" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden="true"><circle cx="7" cy="7" r="4.5" /><path d="m10.5 10.5 3 3" /></svg>
+          )}
+          {state === "none" ? "Not found" : state === "loading" ? "Looking…" : "Look up"}
+        </button>
+      )}
+    </div>
+  );
+}
 const labelCls = "text-right text-xs text-ink-4 self-center whitespace-nowrap";
 
 export default function TrackInfoModal({ song, library, onClose, onSave, onNavigate }: Props) {
@@ -53,6 +91,27 @@ export default function TrackInfoModal({ song, library, onClose, onSave, onNavig
   const [label, setLabel]     = useState(song.label ?? "");
   const [catNo, setCatNo]     = useState(song.catalogNumber ?? "");
   const [saving, setSaving]   = useState(false);
+  // One online lookup per track, shared by every field's "Look up" button
+  const lookupRef = useRef<{ file: string; result: Promise<AutoTagLookup> } | null>(null);
+  const [lookupState, setLookupState] = useState<Partial<Record<LookupField, "loading" | "none">>>({});
+  const lookUp = useCallback(async (field: LookupField, set: (v: string) => void) => {
+    if (lookupRef.current?.file !== song.file) lookupRef.current = { file: song.file, result: lookupAutoTags(song) };
+    setLookupState(st => ({ ...st, [field]: "loading" }));
+    try {
+      const lookup = await lookupRef.current.result;
+      const form: TrackFormValues = { title, artist, genres, album, label, catalogNumber: catNo, year };
+      const found = suggestFieldValue(song, form, lookup, LOOKUP_FIELD[field]);
+      if (found) set(found);
+      setLookupState(st => ({ ...st, [field]: found ? undefined : "none" }));
+    } catch {
+      lookupRef.current = null; // let the next click retry
+      setLookupState(st => ({ ...st, [field]: "none" }));
+    }
+  }, [song, title, artist, genres, album, label, catNo, year]);
+  const lookupProps = (field: LookupField, set: (v: string) => void) => ({
+    onLookup: () => void lookUp(field, set),
+    state: lookupState[field] ?? "idle" as const,
+  });
   const overlayRef = useRef<HTMLDivElement>(null);
 
 
@@ -132,25 +191,25 @@ export default function TrackInfoModal({ song, library, onClose, onSave, onNavig
         {/* Editable fields */}
         <div className="px-6 py-5 grid grid-cols-[80px_1fr] gap-x-4 gap-y-3">
           <label className={labelCls}>Title</label>
-          <input className={inputCls} value={title} onChange={e => setTitle(e.target.value)} autoFocus />
+          <LookupInput value={title} onChange={setTitle} {...lookupProps("title", setTitle)} autoFocus aria-label="Title" />
 
           <label className={labelCls}>Artist</label>
-          <input className={inputCls} value={artist} onChange={e => setArtist(e.target.value)} />
+          <LookupInput value={artist} onChange={setArtist} {...lookupProps("artist", setArtist)} aria-label="Artist" />
 
           <label className={labelCls}>Genre</label>
-          <input className={inputCls} value={genres} onChange={e => setGenres(e.target.value)} placeholder="e.g. Techno, Tech House" />
+          <LookupInput value={genres} onChange={setGenres} {...lookupProps("genres", setGenres)} placeholder="e.g. Techno, Tech House" aria-label="Genre" />
 
           <label className={labelCls}>Album</label>
-          <input className={inputCls} value={album} onChange={e => setAlbum(e.target.value)} />
+          <LookupInput value={album} onChange={setAlbum} {...lookupProps("album", setAlbum)} aria-label="Album" />
 
           <label className={labelCls}>Label</label>
           <div className="flex gap-2">
-            <input className={inputCls} value={label} onChange={e => setLabel(e.target.value)} placeholder="e.g. Drumcode" />
-            <input className={`${inputCls} max-w-[130px]`} value={catNo} onChange={e => setCatNo(e.target.value)} placeholder="Catalog #" aria-label="Catalog number" />
+            <LookupInput className="flex-1 min-w-0" value={label} onChange={setLabel} {...lookupProps("label", setLabel)} placeholder="e.g. Drumcode" aria-label="Label" />
+            <LookupInput className="w-[170px] flex-shrink-0" value={catNo} onChange={setCatNo} {...lookupProps("catalogNumber", setCatNo)} placeholder="Catalog #" aria-label="Catalog number" />
           </div>
 
           <label className={labelCls}>Year</label>
-          <input className={inputCls} value={year} onChange={e => setYear(e.target.value)} placeholder="e.g. 2024" type="number" />
+          <LookupInput value={year} onChange={setYear} {...lookupProps("year", setYear)} placeholder="e.g. 2024" inputMode="numeric" aria-label="Year" />
 
           <label className={labelCls}>Comments</label>
           <textarea className={`${inputCls} resize-none`} value={comment} onChange={e => setComment(e.target.value)} rows={2} />

@@ -229,3 +229,36 @@ export function parseAutoTagScope(raw: unknown): AutoTagScope {
   const fields = Array.isArray(r.fields) ? AUTO_TAG_FIELDS.filter(f => (r.fields as unknown[]).includes(f)) : DEFAULT_AUTO_TAG_SCOPE.fields;
   return { fields, overwrite: typeof r.overwrite === 'boolean' ? r.overwrite : true };
 }
+
+/** Field values as typed in the Get Info form (strings; genres comma-separated). */
+export interface TrackFormValues {
+  title: string;
+  artist: string;
+  genres: string;
+  album: string;
+  label: string;
+  catalogNumber: string;
+  year: string;
+}
+
+/**
+ * "Suggest" for one empty Get Info field: the best confident value from an Auto-tag lookup,
+ * as form text (genres joined with ", "). Uses the form's current values, so a title typed
+ * a moment ago improves the match. Returns null when nothing matches well enough.
+ */
+export function suggestFieldValue(song: Song, form: TrackFormValues, lookup: AutoTagLookup, field: Exclude<AutoTagField, 'isrc'>): string | null {
+  const year = parseInt(form.year, 10);
+  const edited: Song = {
+    ...song,
+    title: form.title,
+    artist: form.artist,
+    genres: form.genres.split(',').map(g => g.trim()).filter(Boolean),
+    album: form.album || undefined,
+    label: form.label || undefined,
+    catalogNumber: form.catalogNumber || undefined,
+    year: Number.isNaN(year) ? undefined : year,
+  };
+  const s = buildAutoTagSuggestions(edited, lookup).find(x => x.field === field);
+  if (!s || !s.selected) return null;
+  return field === 'genres' ? (s.value as string[]).join(', ') : String(s.value);
+}

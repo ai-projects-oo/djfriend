@@ -31,8 +31,8 @@ function AlbumArtLarge({ filePath }: { filePath?: string }) {
 
   if (!src || failed) {
     return (
-      <div className="w-20 h-20 rounded-lg bg-[#2c2c42] flex items-center justify-center flex-shrink-0">
-        <span className="text-3xl text-[#7d8ba0]">♪</span>
+      <div className="w-20 h-20 rounded-lg bg-line flex items-center justify-center flex-shrink-0">
+        <span className="text-3xl text-ink-5">♪</span>
       </div>
     );
   }
@@ -40,14 +40,14 @@ function AlbumArtLarge({ filePath }: { filePath?: string }) {
 }
 
 function energyColor(e: number): string {
-  if (e >= 0.75) return "#a855f7";
-  if (e >= 0.5)  return "#3b82f6";
-  if (e >= 0.25) return "#22c55e";
-  return "#8394a8";
+  if (e >= 0.75) return "var(--color-signal-soft)";
+  if (e >= 0.5)  return "var(--color-info)";
+  if (e >= 0.25) return "var(--color-good)";
+  return "var(--color-ink-5)";
 }
 
-const inputCls = "w-full bg-[#1c1c2e] border border-[#363650] rounded-lg px-3 py-2 text-sm text-[#e2e8f0] focus:outline-none focus:border-[#7c3aed] transition-colors";
-const labelCls = "text-right text-xs text-[#9aa8ba] self-center whitespace-nowrap";
+const inputCls = "w-full bg-raised border border-line-2 rounded-lg px-3 py-2 text-sm text-ink focus:outline-none focus:border-signal transition-colors";
+const labelCls = "text-right text-xs text-ink-4 self-center whitespace-nowrap";
 
 export default function TrackInfoModal({ song, library, onClose, onSave, onNavigate }: Props) {
   const [title, setTitle]     = useState(song.title);
@@ -107,29 +107,29 @@ export default function TrackInfoModal({ song, library, onClose, onSave, onNavig
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm"
       onClick={e => { if (e.target === overlayRef.current) onClose(); }}
     >
-      <div className="bg-[#20202e] border border-[#363650] rounded-2xl shadow-2xl w-full max-w-lg mx-4 overflow-hidden">
+      <div className="bg-raised border border-line-2 rounded-2xl shadow-2xl w-full max-w-lg mx-4 overflow-hidden">
         {/* Header with album art */}
-        <div className="bg-[#1c1c2e] px-6 py-5 flex items-center gap-4 border-b border-[#2c2c42]">
+        <div className="bg-raised px-6 py-5 flex items-center gap-4 border-b border-line">
           <AlbumArtLarge filePath={song.filePath} />
           <div className="flex-1 min-w-0">
-            <p className="text-base font-semibold text-[#e2e8f0] truncate">{song.title || "Unknown Title"}</p>
-            <p className="text-sm text-[#b6c2d0] truncate mt-0.5">{song.artist || "Unknown Artist"}</p>
+            <p className="text-base font-semibold text-ink truncate">{song.title || "Unknown Title"}</p>
+            <p className="text-sm text-ink-3 truncate mt-0.5">{song.artist || "Unknown Artist"}</p>
             {/* Read-only audio stats */}
             <div className="flex items-center gap-3 mt-2 flex-wrap">
               {song.camelot && song.camelot !== "Unknown" && (
                 <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded" style={{ backgroundColor: cc + "26", color: cc, border: `1px solid ${cc}66` }}>{song.camelot}</span>
               )}
               {song.bpm > 0 && (
-                <span className="text-[10px] text-[#b6c2d0] tabular-nums">{Math.round(song.bpm)} BPM</span>
+                <span className="text-[10px] text-ink-3 tabular-nums">{Math.round(song.bpm)} BPM</span>
               )}
               <div className="flex items-center gap-1.5">
-                <div className="w-10 h-1 bg-[#2c2c42] rounded-full overflow-hidden">
+                <div className="w-10 h-1 bg-line rounded-full overflow-hidden">
                   <div className="h-full rounded-full" style={{ width: `${Math.round(song.energy * 100)}%`, backgroundColor: energyColor(song.energy) }} />
                 </div>
-                <span className="text-[10px] text-[#b6c2d0]">{Math.round(song.energy * 100)}</span>
+                <span className="text-[10px] text-ink-3">{Math.round(song.energy * 100)}</span>
               </div>
               {song.key && song.key !== "Unknown" && (
-                <span className="text-[10px] text-[#b6c2d0]">{song.key}</span>
+                <span className="text-[10px] text-ink-3">{song.key}</span>
               )}
             </div>
           </div>
@@ -163,35 +163,35 @@ export default function TrackInfoModal({ song, library, onClose, onSave, onNavig
         </div>
 
         {/* Footer: nav + actions */}
-        <div className="px-6 py-4 border-t border-[#2c2c42] flex items-center justify-between bg-[#1c1c2e]">
+        <div className="px-6 py-4 border-t border-line flex items-center justify-between bg-raised">
           {/* Prev / Next */}
           <div className="flex items-center gap-1">
             <button
               type="button"
               disabled={currentIdx <= 0}
               onClick={() => onNavigate(library[currentIdx - 1])}
-              className="w-7 h-7 flex items-center justify-center rounded text-[#9aa8ba] hover:text-[#ccd6e2] disabled:opacity-30 disabled:cursor-not-allowed transition-colors cursor-pointer text-sm"
+              className="w-7 h-7 flex items-center justify-center rounded text-ink-4 hover:text-ink-2 disabled:opacity-30 disabled:cursor-not-allowed transition-colors cursor-pointer text-sm"
               title="Previous track (←)"
             >‹</button>
-            <span className="text-[10px] text-[#7d8ba0] tabular-nums w-16 text-center">{currentIdx + 1} / {library.length}</span>
+            <span className="text-[10px] text-ink-5 tabular-nums w-16 text-center">{currentIdx + 1} / {library.length}</span>
             <button
               type="button"
               disabled={currentIdx >= library.length - 1}
               onClick={() => onNavigate(library[currentIdx + 1])}
-              className="w-7 h-7 flex items-center justify-center rounded text-[#9aa8ba] hover:text-[#ccd6e2] disabled:opacity-30 disabled:cursor-not-allowed transition-colors cursor-pointer text-sm"
+              className="w-7 h-7 flex items-center justify-center rounded text-ink-4 hover:text-ink-2 disabled:opacity-30 disabled:cursor-not-allowed transition-colors cursor-pointer text-sm"
               title="Next track (→)"
             >›</button>
           </div>
           {/* Buttons */}
           <div className="flex items-center gap-2">
-            <button type="button" onClick={onClose} className="px-4 py-1.5 text-xs border border-[#363650] rounded-lg text-[#b6c2d0] hover:text-[#ccd6e2] hover:border-[#424f63] transition-colors cursor-pointer">
+            <button type="button" onClick={onClose} className="px-4 py-1.5 text-xs border border-line-2 rounded-lg text-ink-3 hover:text-ink-2 hover:border-line-2 transition-colors cursor-pointer">
               Cancel
             </button>
             <button
               type="button"
               disabled={saving || !isDirty}
               onClick={handleSave}
-              className="px-4 py-1.5 text-xs rounded-lg bg-[#7c3aed] text-white hover:bg-[#6d28d9] disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer font-medium"
+              className="px-4 py-1.5 text-xs rounded-lg bg-signal text-on-signal hover:bg-signal-strong disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer font-medium"
             >
               {saving ? "Saving…" : "OK"}
             </button>

@@ -80,6 +80,7 @@ import {
   type OpenAiSession,
 } from "./services/openAiAuth";
 import { chatComplete } from "./services/openAiApi";
+import { palette } from './lib/theme';
 
 const SET_DURATIONS = [30, 45, 60, 90, 120, 180] as const;
 const MIX_OVERLAP_SEC = 120; // 2-minute crossfade overlap per transition
@@ -98,8 +99,8 @@ function InfoMark({ text, align = 'left' }: { text: string; align?: 'left' | 'ri
 
   return (
     <div ref={ref} className="relative flex-shrink-0" onMouseEnter={show} onMouseLeave={() => setVisible(false)}>
-      <div className={`w-3.5 h-3.5 rounded-full border flex items-center justify-center cursor-default transition-colors ${visible ? 'border-[#a78bfa] bg-[#7c3aed22]' : 'border-[#424f63] hover:border-[#a78bfa] hover:bg-[#7c3aed22]'}`}>
-        <span className={`text-[8px] leading-none select-none transition-colors ${visible ? 'text-[#a78bfa]' : 'text-[#b6c2d0]'}`}>i</span>
+      <div className={`w-3.5 h-3.5 rounded-full border flex items-center justify-center cursor-default transition-colors ${visible ? 'border-signal-soft bg-signal/13' : 'border-line-2 hover:border-signal-soft hover:bg-signal/13'}`}>
+        <span className={`text-[8px] leading-none select-none transition-colors ${visible ? 'text-signal-soft' : 'text-ink-3'}`}>i</span>
       </div>
       {visible && (
         <div
@@ -113,10 +114,10 @@ function InfoMark({ text, align = 'left' }: { text: string; align?: 'left' | 'ri
             width: '208px',
           }}
         >
-          <div className="bg-[#26263c] border border-[#3a3a56] rounded-lg p-2.5 shadow-xl">
-            <p className="text-[10px] text-[#ccd5df] leading-relaxed">{text}</p>
+          <div className="bg-raised-2 border border-line-2 rounded-lg p-2.5 shadow-xl">
+            <p className="text-[10px] text-ink-2 leading-relaxed">{text}</p>
           </div>
-          <div className={`w-2 h-2 bg-[#26263c] border-r border-b border-[#3a3a56] rotate-45 -mt-1 ${align === 'right' ? 'mr-1.5 ml-auto' : 'ml-1.5'}`} />
+          <div className={`w-2 h-2 bg-raised-2 border-r border-b border-line-2 rotate-45 -mt-1 ${align === 'right' ? 'mr-1.5 ml-auto' : 'ml-1.5'}`} />
         </div>
       )}
     </div>
@@ -183,18 +184,18 @@ export default function App() {
     }
   }, [passwordInput]);
 
-  if (!authChecked) return <div className="min-h-screen bg-[#16161e]" />;
+  if (!authChecked) return <div className="min-h-screen bg-panel" />;
 
   if (requiresPassword && !isAuthenticated)
     return (
-      <div className="min-h-screen bg-[#16161e] flex items-center justify-center">
-        <div className="bg-[#20202e] border border-white/10 rounded-xl p-8 w-80 flex flex-col gap-4">
-          <h1 className="text-white font-semibold text-lg text-center">
+      <div className="min-h-screen bg-panel flex items-center justify-center">
+        <div className="bg-raised border border-white/10 rounded-xl p-8 w-80 flex flex-col gap-4">
+          <h1 className="text-ink font-semibold text-lg text-center">
             DJFriend
           </h1>
           <input
             type="password"
-            className="bg-[#16161e] border border-white/10 rounded-lg px-3 py-2 text-white text-sm focus:outline-none focus:border-[#7c3aed]"
+            className="bg-panel border border-white/10 rounded-lg px-3 py-2 text-ink text-sm focus:outline-none focus:border-signal"
             placeholder="Password"
             value={passwordInput}
             onChange={(e) => setPasswordInput(e.target.value)}
@@ -209,7 +210,7 @@ export default function App() {
           <button
             onClick={() => void handlePasswordSubmit()}
             disabled={authLoading || !passwordInput}
-            className="bg-[#7c3aed] hover:bg-[#6d28d9] disabled:opacity-40 text-white rounded-lg px-4 py-2 text-sm font-medium transition-colors"
+            className="bg-signal hover:bg-signal-strong disabled:opacity-40 text-on-signal rounded-lg px-4 py-2 text-sm font-medium transition-colors"
           >
             {authLoading ? "Checking…" : "Enter"}
           </button>
@@ -1328,7 +1329,7 @@ function AppInner() {
     : null;
 
   return (
-    <div className="h-screen bg-[#16161e] text-[#e2e8f0] flex flex-col overflow-hidden">
+    <div className="h-screen bg-panel text-ink flex flex-col overflow-hidden">
       {/* Hidden audio element for in-app preview */}
       <audio
         ref={audioRef}
@@ -1338,22 +1339,22 @@ function AppInner() {
       />
       {/* Update available banner */}
       {updateInfo && (
-        <div className="flex items-center justify-between gap-3 px-4 py-2 bg-[#1a1030] border-b border-[#7c3aed44] text-xs">
-          <span className="text-[#a78bfa]">
-            ✦ DJFriend <span className="font-semibold text-[#c4b5fd]">v{updateInfo.latestVersion}</span> is available
+        <div className="flex items-center justify-between gap-3 px-4 py-2 bg-signal/10 border-b border-signal/27 text-xs">
+          <span className="text-signal-soft">
+            ✦ DJFriend <span className="font-semibold text-signal-soft">v{updateInfo.latestVersion}</span> is available
           </span>
           <div className="flex items-center gap-3">
             <a
               href={updateInfo.downloadUrl}
               target="_blank"
               rel="noreferrer"
-              className="px-3 py-1 rounded-md bg-[#7c3aed] text-white hover:bg-[#6d28d9] transition-colors font-medium"
+              className="px-3 py-1 rounded-md bg-signal text-on-signal hover:bg-signal-strong transition-colors font-medium"
             >
               Download
             </a>
             <button
               onClick={() => setUpdateInfo(null)}
-              className="text-[#b6c2d0] hover:text-[#ccd6e2] transition-colors"
+              className="text-ink-3 hover:text-ink-2 transition-colors"
               aria-label="Dismiss update notification"
             >
               ✕
@@ -1363,7 +1364,7 @@ function AppInner() {
       )}
       {/* Startup initialization overlay */}
       {isInitializing && (
-        <div className="fixed inset-0 z-50 bg-[#16161e] flex flex-col items-center justify-center gap-6">
+        <div className="fixed inset-0 z-50 bg-panel flex flex-col items-center justify-center gap-6">
           <img
             src="/icon.png"
             alt="DJFriend"
@@ -1375,51 +1376,83 @@ function AppInner() {
             }}
           />
           <div className="flex flex-col items-center gap-2">
-            <p className="text-sm font-medium text-[#e2e8f0]">
+            <p className="text-sm font-medium text-ink">
               Initializing library…
             </p>
             <LoaderStatus label={initStatus.label} detail={initStatus.detail} />
           </div>
-          <div className="w-48 h-0.5 bg-[#2c2c42] rounded-full overflow-hidden">
-            <div className="h-full bg-[#7c3aed] rounded-full animate-pulse w-full" />
+          <div className="w-48 h-0.5 bg-line rounded-full overflow-hidden">
+            <div className="h-full bg-signal rounded-full animate-pulse w-full" />
           </div>
         </div>
       )}
       {/* Header */}
-      <header className="border-b border-[#2c2c42] bg-[#16161e] sticky top-0 z-40 pt-6">
-        <div className="px-2 h-14 flex items-center justify-between">
-          <div className="flex items-center gap-3 min-w-0 flex-1 mr-3">
-            <img
-              src="/icon.png"
-              alt="DJFriend"
-              className="flex-shrink-0"
-              style={{
-                width: 26,
-                height: 26,
-                borderRadius: 6,
-                objectFit: "cover",
-              }}
-            />
-            <span className="font-bold text-lg tracking-tight text-[#e2e8f0] flex-shrink-0">
-              DJFriend
-            </span>
-            {libraryName && (
-              <span className="hidden sm:inline text-xs text-[#b6c2d0] bg-[#20202e] border border-[#363650] px-2 py-0.5 rounded truncate min-w-0">
-                {libraryName} · {library.length} tracks
-                {library.some((s) => s.semanticTags) && (
-                  <span className="text-[#b6c2d0]">
-                    {" "}
-                    · {library.filter((s) => s.semanticTags).length} tagged
-                  </span>
+      <header className="app-drag border-b border-line bg-panel sticky top-0 z-40">
+        <div className={`h-12 flex items-stretch gap-4 pr-3 ${isMacOS && navigator.userAgent.toLowerCase().includes("electron") ? "pl-[84px]" : "pl-3"}`}>
+          <img
+            src="/icon.png"
+            alt="DJFriend"
+            title={libraryName ? `${libraryName} · ${library.length} tracks` : "DJFriend"}
+            className="flex-shrink-0 self-center w-6 h-6 rounded-md object-cover"
+          />
+          {/* Tab nav */}
+          <nav className="flex items-stretch" aria-label="Sections">
+          {(["Library", "Set Generator", "History", "Crates", "Gig Finder"] as const).map((tab) => {
+            const isCratesLocked = tab === "Crates" && !hasDiscogsOAuth;
+            const isLocked = isCratesLocked;
+            const count =
+              tab === "Library" && !isInitializing && library.length > 0 ? library.length
+              : tab === "History" && history.length > 0 ? history.length
+              : tab === "Crates" && discogsCollection ? discogsCollection.releases.length
+              : null;
+            return (
+              <button
+                key={tab}
+                onClick={() => {
+                  if (isCratesLocked) { setSettingsOpen(true); return; }
+                  setActiveTab(tab as typeof activeTab);
+                }}
+                aria-current={activeTab === tab ? "page" : undefined}
+                className={`relative px-3 text-[13px] font-medium transition-colors cursor-pointer ${
+                  isLocked
+                    ? "text-ink-6 hover:text-ink-4"
+                    : activeTab === tab
+                    ? "text-ink"
+                    : "text-ink-4 hover:text-ink-2"
+                }`}
+                title={isCratesLocked ? "Connect Discogs in Settings to unlock Crates" : undefined}
+              >
+                <span className="flex items-center gap-1.5">
+                  {tab === "Crates"
+                    ? <img src={new URL('./assets/discogs-logo.svg', import.meta.url).href} alt="Discogs" className="h-3.5 w-auto" style={{ filter: isCratesLocked ? 'brightness(0.3)' : activeTab === 'Crates' ? 'brightness(0.95)' : 'brightness(0.55)' }} />
+                    : tab}
+                  {isLocked && (
+                    <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" className="opacity-60" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                  )}
+                  {tab === "Library" && isInitializing && (
+                    <span className="w-3 h-3 rounded-full border-2 border-signal/30 border-t-signal animate-spin inline-block" />
+                  )}
+                  {count !== null && (
+                    <span className={`font-mono text-[11px] ${activeTab === tab ? "text-ink-4" : "text-ink-5"}`}>
+                      {count}
+                    </span>
+                  )}
+                </span>
+                {activeTab === tab && (
+                  <span className="absolute left-3 right-3 bottom-0 h-[2px] bg-signal shadow-[0_0_8px_var(--color-signal)]" aria-hidden="true" />
                 )}
-              </span>
-            )}
+              </button>
+            );
+          })}
+          </nav>
+          <div className="flex-1 min-w-0" />
+          <div className="flex items-center gap-2 min-w-0">
             {(() => {
               const missing = library.filter((s) => s.bpm <= 0 || !s.camelot);
               if (missing.length === 0) return null;
               return (
                 <span
-                  className="hidden sm:inline text-xs text-[#f59e0b] bg-[#f59e0b0d] border border-[#f59e0b33] px-2 py-0.5 rounded cursor-default"
+                  className="hidden sm:inline text-xs text-warn bg-warn/5 border border-warn/20 px-2 py-0.5 rounded cursor-default"
                   title={`${missing.length} track${missing.length === 1 ? "" : "s"} missing BPM or key — rescan to fix`}
                 >
                   ⚠ {missing.length} incomplete
@@ -1428,13 +1461,223 @@ function AppInner() {
             })()}
             {!navigator.userAgent.toLowerCase().includes("electron") &&
               libraryName.includes("(imported)") && (
-                <span className="hidden sm:inline text-xs text-[#b6c2d0] italic">
+                <span className="hidden sm:inline text-xs text-ink-3 italic">
                   BPM/key/energy are AI-estimated — not from audio analysis
                 </span>
               )}
-            {library.length > 0 && (
+            {reanalyzingLibrary && (
+              <span className="hidden sm:inline font-mono text-xs text-ink-3" role="status">
+                Re-analyzing {reanalyzeProgress}
+              </span>
+            )}
+          </div>
+
+          <div className="flex items-center gap-2">
+            {error && (
+              <span className="text-xs text-bad hidden sm:inline">
+                {error}
+              </span>
+            )}
+            {analysisQueue.length > 0 && (
+              <div className="hidden sm:flex flex-col justify-center gap-1">
+                {analysisQueue.slice(0, 3).map((item) => {
+                  const aiActive =
+                    item.status === "analyzing" &&
+                    enrichmentStatus !== null &&
+                    enrichmentStatus.total > 0;
+                  const aiPct = aiActive
+                    ? Math.round(
+                        (enrichmentStatus!.completed /
+                          enrichmentStatus!.total) *
+                          100,
+                      )
+                    : 0;
+                  const trackPct = item.total > 0
+                    ? Math.min(
+                        100,
+                        Math.round((item.completed / item.total) * 100),
+                      )
+                    : 0;
+                  return (
+                    <div
+                      key={item.playlistName}
+                      className="flex items-center gap-1.5"
+                    >
+                      {aiActive && (
+                        <div
+                          className="flex items-center gap-1 flex-shrink-0"
+                          title={`AI ${enrichmentStatus!.completed}/${enrichmentStatus!.total}`}
+                        >
+                          <span className="text-[9px] uppercase tracking-wider text-good font-semibold">
+                            AI
+                          </span>
+                          <div className="w-10 h-1 rounded-full bg-raised-2 overflow-hidden">
+                            <div
+                              className="h-full bg-good transition-all"
+                              style={{ width: `${aiPct}%` }}
+                            />
+                          </div>
+                        </div>
+                      )}
+                      <div className="w-24 h-1.5 rounded-full bg-raised-2 overflow-hidden flex-shrink-0">
+                        <div
+                          className={`h-full transition-all ${item.status === "analyzing" ? "bg-signal" : "bg-raised-2"}`}
+                          style={{ width: `${trackPct}%` }}
+                        />
+                      </div>
+                      <span
+                        className={`text-[10px] tabular-nums truncate max-w-[80px] ${item.status === "analyzing" ? "text-ink-2" : "text-ink-3"}`}
+                      >
+                        {item.status === "queued"
+                          ? (item.playlistName === ALL_APPLE_MUSIC ? "All of Apple Music" : item.playlistName)
+                          : item.total === 0 ? "Reading…" : `${item.completed}/${item.total}`}
+                      </span>
+                      <button
+                        onClick={() => cancelQueueItem(item.playlistName)}
+                        aria-label={`Cancel ${item.playlistName === ALL_APPLE_MUSIC ? "Apple Music library import" : item.playlistName}`}
+                        className="text-[10px] text-ink-3 hover:text-bad transition-colors cursor-pointer leading-none flex-shrink-0"
+                      >
+                        ✕
+                      </button>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+            <button
+              onClick={() => setSettingsOpen(true)}
+              title="Settings"
+              aria-label="Settings"
+              className="p-1.5 rounded-md text-ink-4 hover:text-ink hover:bg-raised transition-colors cursor-pointer"
+            >
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                width="16"
+                height="16"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                <circle cx="12" cy="12" r="3" />
+                <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
+              </svg>
+            </button>
+            {/* Hidden file input for M3U / TXT import */}
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept=".m3u,.m3u8,.txt"
+              className="hidden"
+              onChange={async (e) => {
+                const file = e.target.files?.[0];
+                e.target.value = "";
+                if (!file) return;
+                const text = await file.text();
+                const label = file.name.replace(/\.[^.]+$/, "");
+                const playlistPath = window.electronAPI?.getPathForFile?.(file);
+                const { paths, tracks } = parsePlaylistText(text, playlistPath);
+                if (navigator.userAgent.toLowerCase().includes("electron") && paths.length > 0) {
+                  const songs = await runPathListAnalysis(paths, label);
+                  if (!songs) return;
+                  // Keep the playlist: its tracks, in file order, as a DJFriend playlist
+                  const byPath = new Map(songs.filter(s => s.filePath).map(s => [s.filePath as string, s.file]));
+                  const files = paths.map(p => byPath.get(p)).filter((f): f is string => !!f);
+                  if (files.length > 0) newPlaylistFrom(label, [...new Set(files)]);
+                } else if (tracks.length > 0) {
+                  // No local paths (TXT / Apple Music text / web build): match by artist + title via Spotify
+                  void runM3uWebImport(tracks, label);
+                } else {
+                  setError("No tracks found in that file.");
+                }
+              }}
+            />
+            {/* Hidden file input for Rekordbox XML */}
+            <input
+              ref={rbFileInputRef}
+              type="file"
+              accept=".xml"
+              className="hidden"
+              onChange={async (e) => {
+                const file = e.target.files?.[0];
+                e.target.value = "";
+                if (!file) return;
+                const text = await file.text();
+                const { tracks } = parseRekordboxXml(text);
+                // Filter out tracks with no valid path; keep bpm=0 tracks so DJFriend can analyze them
+                const validTracks = tracks.filter(t => t.path.length > 0);
+                void runRekordboxImport(validTracks);
+              }}
+            />
+            <div className="relative" ref={analyzeMenuRef}>
               <button
-                onClick={async () => {
+                onClick={() => setAnalyzeMenuOpen((o) => !o)}
+                disabled={loadingPlaylists}
+                aria-haspopup="menu"
+                aria-expanded={analyzeMenuOpen}
+                className="flex items-center gap-1.5 h-7 px-3 text-[13px] font-medium rounded-md bg-signal text-on-signal hover:bg-signal-soft transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                {loadingPlaylists ? "Loading…" : "Add music"}
+                <svg width="9" height="9" viewBox="0 0 10 10" aria-hidden="true"><path d="M1.5 3.5 5 7l3.5-3.5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" /></svg>
+              </button>
+              {analyzeMenuOpen && !loadingPlaylists && (
+                <div role="menu" className="absolute right-0 top-full mt-1.5 z-50 min-w-[220px] rounded-lg border border-line-2 bg-raised shadow-[0_12px_32px_rgba(0,0,0,0.45)] overflow-hidden py-1">
+                  {navigator.userAgent.toLowerCase().includes("electron") && isMacOS && (
+                    <button
+                      role="menuitem"
+                      onClick={() => {
+                        setAnalyzeMenuOpen(false);
+                        void openPlaylistPicker();
+                      }}
+                      className="w-full text-left px-3 py-2 text-[13px] text-ink-2 hover:bg-raised-2 hover:text-ink transition-colors cursor-pointer"
+                    >
+                      From Apple Music…
+                    </button>
+                  )}
+                  <button
+                    role="menuitem"
+                    onClick={() => {
+                      setAnalyzeMenuOpen(false);
+                      fileInputRef.current?.click();
+                    }}
+                    className="w-full text-left px-3 py-2 text-[13px] text-ink-2 hover:bg-raised-2 hover:text-ink transition-colors cursor-pointer"
+                  >
+                    From an M3U / TXT playlist…
+                  </button>
+                  <button
+                    role="menuitem"
+                    onClick={() => {
+                      setAnalyzeMenuOpen(false);
+                      rbFileInputRef.current?.click();
+                    }}
+                    className="w-full text-left px-3 py-2 text-[13px] text-ink-2 hover:bg-raised-2 hover:text-ink transition-colors cursor-pointer"
+                  >
+                    From a rekordbox XML…
+                  </button>
+                  {!navigator.userAgent.toLowerCase().includes("electron") && (
+                    <button
+                      role="menuitem"
+                      onClick={() => {
+                        setAnalyzeMenuOpen(false);
+                        uploadFolderInputRef.current?.click();
+                      }}
+                      className="w-full text-left px-3 py-2 text-[13px] text-ink-2 hover:bg-raised-2 hover:text-ink transition-colors cursor-pointer"
+                    >
+                      Upload a folder…
+                    </button>
+                  )}
+                  {library.length > 0 && (
+                    <>
+                    <div className="my-1 border-t border-line" />
+                    <button
+                      role="menuitem"
+                      disabled={reanalyzingLibrary}
+                      title="Re-run full analysis on every track — updates BPM, key, energy, and AI tags (vibe, mood, vocal type)."
+                      onClick={async () => {
+                  setAnalyzeMenuOpen(false);
                   setReanalyzingLibrary(true);
                   setReanalyzeProgress("Starting...");
                   try {
@@ -1487,211 +1730,12 @@ function AppInner() {
                     setReanalyzingLibrary(false);
                   }
                 }}
-                disabled={reanalyzingLibrary}
-                className="hidden sm:inline text-xs text-[#b6c2d0] bg-[#20202e] border border-[#363650] px-2 py-0.5 rounded hover:border-[#7c3aed] hover:text-[#e2e8f0] transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
-                title="Re-run full analysis on every track — updates BPM, key, energy, and AI tags (vibe, mood, vocal type)."
-              >
-                {reanalyzingLibrary
-                  ? `⟳ ${reanalyzeProgress}`
-                  : "⟳ Re-analyze library"}
-              </button>
-            )}
-          </div>
-
-          <div className="flex items-center gap-2">
-            {error && (
-              <span className="text-xs text-[#ef4444] hidden sm:inline">
-                {error}
-              </span>
-            )}
-            {analysisQueue.length > 0 && (
-              <div className="hidden sm:flex flex-col gap-1">
-                {analysisQueue.slice(0, 3).map((item) => {
-                  const aiActive =
-                    item.status === "analyzing" &&
-                    enrichmentStatus !== null &&
-                    enrichmentStatus.total > 0;
-                  const aiPct = aiActive
-                    ? Math.round(
-                        (enrichmentStatus!.completed /
-                          enrichmentStatus!.total) *
-                          100,
-                      )
-                    : 0;
-                  const trackPct = item.total > 0
-                    ? Math.min(
-                        100,
-                        Math.round((item.completed / item.total) * 100),
-                      )
-                    : 0;
-                  return (
-                    <div
-                      key={item.playlistName}
-                      className="flex items-center gap-1.5"
+                      className="w-full text-left px-3 py-2 text-[13px] text-ink-2 hover:bg-raised-2 hover:text-ink transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
                     >
-                      {aiActive && (
-                        <div
-                          className="flex items-center gap-1 flex-shrink-0"
-                          title={`AI ${enrichmentStatus!.completed}/${enrichmentStatus!.total}`}
-                        >
-                          <span className="text-[9px] uppercase tracking-wider text-[#22c55e] font-semibold">
-                            AI
-                          </span>
-                          <div className="w-10 h-1 rounded-full bg-[#262f3e] overflow-hidden">
-                            <div
-                              className="h-full bg-[#22c55e] transition-all"
-                              style={{ width: `${aiPct}%` }}
-                            />
-                          </div>
-                        </div>
-                      )}
-                      <div className="w-24 h-1.5 rounded-full bg-[#262f3e] overflow-hidden flex-shrink-0">
-                        <div
-                          className={`h-full transition-all ${item.status === "analyzing" ? "bg-[#7c3aed]" : "bg-[#3e4f65]"}`}
-                          style={{ width: `${trackPct}%` }}
-                        />
-                      </div>
-                      <span
-                        className={`text-[10px] tabular-nums truncate max-w-[80px] ${item.status === "analyzing" ? "text-[#ccd6e2]" : "text-[#b6c2d0]"}`}
-                      >
-                        {item.status === "queued"
-                          ? (item.playlistName === ALL_APPLE_MUSIC ? "All of Apple Music" : item.playlistName)
-                          : item.total === 0 ? "Reading…" : `${item.completed}/${item.total}`}
-                      </span>
-                      <button
-                        onClick={() => cancelQueueItem(item.playlistName)}
-                        aria-label={`Cancel ${item.playlistName === ALL_APPLE_MUSIC ? "Apple Music library import" : item.playlistName}`}
-                        className="text-[10px] text-[#b6c2d0] hover:text-red-400 transition-colors cursor-pointer leading-none flex-shrink-0"
-                      >
-                        ✕
-                      </button>
-                    </div>
-                  );
-                })}
-              </div>
-            )}
-
-
-            <div className="relative">
-              <button
-                onClick={() => setSettingsOpen(true)}
-                title="Settings"
-                className="p-1.5 text-[#b6c2d0] hover:text-[#ccd6e2] transition-colors cursor-pointer"
-              >
-                <svg
-                  xmlns="http://www.w3.org/2000/svg"
-                  width="16"
-                  height="16"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                >
-                  <circle cx="12" cy="12" r="3" />
-                  <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
-                </svg>
-              </button>
-            </div>
-            {/* Hidden file input for M3U / TXT import */}
-            <input
-              ref={fileInputRef}
-              type="file"
-              accept=".m3u,.m3u8,.txt"
-              className="hidden"
-              onChange={async (e) => {
-                const file = e.target.files?.[0];
-                e.target.value = "";
-                if (!file) return;
-                const text = await file.text();
-                const label = file.name.replace(/\.[^.]+$/, "");
-                const playlistPath = window.electronAPI?.getPathForFile?.(file);
-                const { paths, tracks } = parsePlaylistText(text, playlistPath);
-                if (navigator.userAgent.toLowerCase().includes("electron") && paths.length > 0) {
-                  const songs = await runPathListAnalysis(paths, label);
-                  if (!songs) return;
-                  // Keep the playlist: its tracks, in file order, as a DJFriend playlist
-                  const byPath = new Map(songs.filter(s => s.filePath).map(s => [s.filePath as string, s.file]));
-                  const files = paths.map(p => byPath.get(p)).filter((f): f is string => !!f);
-                  if (files.length > 0) newPlaylistFrom(label, [...new Set(files)]);
-                } else if (tracks.length > 0) {
-                  // No local paths (TXT / Apple Music text / web build): match by artist + title via Spotify
-                  void runM3uWebImport(tracks, label);
-                } else {
-                  setError("No tracks found in that file.");
-                }
-              }}
-            />
-            {/* Hidden file input for Rekordbox XML */}
-            <input
-              ref={rbFileInputRef}
-              type="file"
-              accept=".xml"
-              className="hidden"
-              onChange={async (e) => {
-                const file = e.target.files?.[0];
-                e.target.value = "";
-                if (!file) return;
-                const text = await file.text();
-                const { tracks } = parseRekordboxXml(text);
-                // Filter out tracks with no valid path; keep bpm=0 tracks so DJFriend can analyze them
-                const validTracks = tracks.filter(t => t.path.length > 0);
-                void runRekordboxImport(validTracks);
-              }}
-            />
-            <div className="relative" ref={analyzeMenuRef}>
-              <button
-                onClick={() => setAnalyzeMenuOpen((o) => !o)}
-                disabled={loadingPlaylists}
-                className="flex items-center gap-1.5 px-3 py-1.5 text-sm rounded-md border border-[#363650] bg-[#20202e] text-[#ccd6e2] hover:border-[#7c3aed] hover:text-[#e2e8f0] transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
-              >
-                {loadingPlaylists ? "Loading…" : "Analyze"}
-                <span className="text-[10px]">▾</span>
-              </button>
-              {analyzeMenuOpen && !loadingPlaylists && (
-                <div className="absolute right-0 top-full mt-1 z-50 min-w-[180px] rounded-md border border-[#363650] bg-[#20202e] shadow-lg overflow-hidden">
-                  {navigator.userAgent.toLowerCase().includes("electron") && isMacOS && (
-                    <button
-                      onClick={() => {
-                        setAnalyzeMenuOpen(false);
-                        void openPlaylistPicker();
-                      }}
-                      className="w-full text-left px-4 py-2.5 text-xs text-[#ccd6e2] hover:bg-[#26263c] hover:text-[#e2e8f0] transition-colors cursor-pointer"
-                    >
-                      Apple Music
+                      Re-analyze whole library
                     </button>
+                    </>
                   )}
-                  <button
-                    onClick={() => {
-                      setAnalyzeMenuOpen(false);
-                      fileInputRef.current?.click();
-                    }}
-                    className="w-full text-left px-4 py-2.5 text-xs text-[#ccd6e2] hover:bg-[#26263c] hover:text-[#e2e8f0] transition-colors cursor-pointer"
-                  >
-                    Import M3U / TXT
-                  </button>
-                  <button
-                    onClick={() => {
-                      setAnalyzeMenuOpen(false);
-                      rbFileInputRef.current?.click();
-                    }}
-                    className="w-full text-left px-4 py-2.5 text-xs text-[#ccd6e2] hover:bg-[#26263c] hover:text-[#e2e8f0] transition-colors cursor-pointer border-t border-[#2c2c42]"
-                  >
-                    Import Rekordbox XML
-                  </button>
-                  <button
-                    onClick={() => {
-                      setAnalyzeMenuOpen(false);
-                      uploadFolderInputRef.current?.click();
-                    }}
-                    className="w-full text-left px-4 py-2.5 text-xs text-[#ccd6e2] hover:bg-[#26263c] hover:text-[#e2e8f0] transition-colors cursor-pointer border-t border-[#2c2c42]"
-                  >
-                    Upload Folder
-                    <span className="ml-1.5 text-[10px] text-[#b6c2d0]">
-                      (web)
-                    </span>
-                  </button>
                 </div>
               )}
             </div>
@@ -1712,65 +1756,13 @@ function AppInner() {
             />
           </div>
         </div>
-
-        {/* Tab nav */}
-        <div className="px-2 flex gap-1">
-          {(["Library", "Set Generator", "History", "Crates", "Gig Finder"] as const).map((tab) => {
-            const isCratesLocked = tab === "Crates" && !hasDiscogsOAuth;
-            const isLocked = isCratesLocked;
-            return (
-              <button
-                key={tab}
-                onClick={() => {
-                  if (isCratesLocked) { setSettingsOpen(true); return; }
-                  setActiveTab(tab as typeof activeTab);
-                }}
-                className={`px-4 py-2 text-sm font-medium border-b-2 transition-colors cursor-pointer ${
-                  isLocked
-                    ? "border-transparent text-[#5a5a7a] hover:text-[#b6c2d0]"
-                    : activeTab === tab
-                    ? "border-[#7c3aed] text-[#e2e8f0]"
-                    : "border-transparent text-[#b6c2d0] hover:text-[#ccd6e2]"
-                }`}
-                title={isCratesLocked ? "Connect Discogs in Settings to unlock Crates" : undefined}
-              >
-                <span className="flex items-center gap-1.5">
-                  {tab === "Crates"
-                    ? <img src={new URL('./assets/discogs-logo.svg', import.meta.url).href} alt="Discogs" className="h-3.5 w-auto" style={{ filter: isCratesLocked ? 'brightness(0.18)' : activeTab === 'Crates' ? 'brightness(0.92)' : 'brightness(0.38)' }} />
-                    : tab}
-                  {isLocked && (
-                    <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" className="opacity-50"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
-                  )}
-                  {tab === "Library" && isInitializing && (
-                    <span className="w-3.5 h-3.5 rounded-full border-2 border-[#7c3aed]/30 border-t-[#7c3aed] animate-spin inline-block" />
-                  )}
-                  {tab === "Library" && !isInitializing && library.length > 0 && (
-                    <span className="text-[10px] bg-[#363650] text-[#ccd6e2] px-1.5 py-0.5 rounded-full">
-                      {library.length}
-                    </span>
-                  )}
-                  {tab === "History" && history.length > 0 && (
-                    <span className="text-[10px] bg-[#363650] text-[#ccd6e2] px-1.5 py-0.5 rounded-full">
-                      {history.length}
-                    </span>
-                  )}
-                  {tab === "Crates" && discogsCollection && (
-                    <span className="text-[10px] bg-[#363650] text-[#ccd6e2] px-1.5 py-0.5 rounded-full">
-                      {discogsCollection.releases.length}
-                    </span>
-                  )}
-                </span>
-              </button>
-            );
-          })}
-        </div>
       </header>
 
       {/* Tab content — flex-1 so each tab fills remaining viewport height */}
       <div className="flex-1 min-h-0 flex flex-col">
       {error && (
         <div className="sm:hidden px-4 pt-3 flex-shrink-0">
-          <p className="text-xs text-[#ef4444]">{error}</p>
+          <p className="text-xs text-bad">{error}</p>
         </div>
       )}
 
@@ -1782,18 +1774,18 @@ function AppInner() {
 
               {/* Card 1: Source — visible when playlists exist (Apple Music or Spotify) */}
               {Object.keys(applePlaylistFiles).length === 0 && importHistory.length === 0 && playlistLib.playlists.length === 0 ? (
-                <div className="bg-[#20202e] border border-[#2c2c42] rounded-xl p-4 flex flex-col gap-2.5">
-                  <span className="text-[10px] uppercase tracking-widest font-semibold text-[#b6c2d0]">Source</span>
+                <div className="bg-raised border border-line rounded-xl p-4 flex flex-col gap-2.5">
+                  <span className="text-[10px] uppercase tracking-widest font-semibold text-ink-3">Source</span>
                   <div className="flex flex-col gap-1.5 py-1">
-                    <p className="text-xs text-[#b6c2d0]">No playlists imported yet.</p>
-                    <p className="text-[11px] text-[#a3b0c2]">
+                    <p className="text-xs text-ink-3">No playlists imported yet.</p>
+                    <p className="text-[11px] text-ink-3">
                       Import a Spotify playlist or load an Apple Music library to filter your generator source.
                     </p>
                     {hasSpotifyCredentials && (
                       <button
                         type="button"
                         onClick={() => openSpotifyImports()}
-                        className="mt-1 self-start px-2.5 py-1 rounded-md text-xs text-[#7c3aed] border border-[#7c3aed33] bg-[#7c3aed0d] hover:bg-[#7c3aed1a] transition-colors cursor-pointer"
+                        className="mt-1 self-start px-2.5 py-1 rounded-md text-xs text-signal border border-signal/20 bg-signal/5 hover:bg-signal/10 transition-colors cursor-pointer"
                       >
                         Open Spotify →
                       </button>
@@ -1801,9 +1793,9 @@ function AppInner() {
                   </div>
                 </div>
               ) : (
-                <div className="bg-[#20202e] border border-[#2c2c42] rounded-xl p-4 flex flex-col gap-3">
+                <div className="bg-raised border border-line rounded-xl p-4 flex flex-col gap-3">
                   <div className="flex items-center gap-2 flex-wrap">
-                    <span className="text-[10px] uppercase tracking-widest font-semibold text-[#b6c2d0] whitespace-nowrap">
+                    <span className="text-[10px] uppercase tracking-widest font-semibold text-ink-3 whitespace-nowrap">
                       Source
                     </span>
                     <InfoMark text="Choose which tracks to generate from — your full library or a specific imported playlist. The generator only considers tracks in the selected source." />
@@ -1816,9 +1808,9 @@ function AppInner() {
                         }}
                         className="px-2.5 py-1 rounded-full text-xs font-medium transition-all cursor-pointer border"
                         style={{
-                          backgroundColor: playlistFilterIds.length === 0 ? "#7c3aed" : "transparent",
-                          color: playlistFilterIds.length === 0 ? "#fff" : "#8394a8",
-                          borderColor: playlistFilterIds.length === 0 ? "#7c3aed" : "#363650",
+                          backgroundColor: playlistFilterIds.length === 0 ? "var(--color-signal)" : "transparent",
+                          color: playlistFilterIds.length === 0 ? "var(--color-on-signal)" : "var(--color-ink-5)",
+                          borderColor: playlistFilterIds.length === 0 ? "var(--color-signal)" : "var(--color-line-2)",
                         }}
                       >
                         Full Library
@@ -1829,9 +1821,9 @@ function AppInner() {
                           onClick={() => setSourceDropdownOpen((v) => !v)}
                           className="px-2.5 py-1 rounded-full text-xs font-medium transition-all cursor-pointer border truncate max-w-[200px] flex items-center gap-1"
                           style={{
-                            backgroundColor: playlistFilterIds.length > 0 ? "#7c3aed" : "transparent",
-                            color: playlistFilterIds.length > 0 ? "#fff" : "#8394a8",
-                            borderColor: playlistFilterIds.length > 0 ? "#7c3aed" : "#363650",
+                            backgroundColor: playlistFilterIds.length > 0 ? "var(--color-signal)" : "transparent",
+                            color: playlistFilterIds.length > 0 ? "var(--color-on-signal)" : "var(--color-ink-5)",
+                            borderColor: playlistFilterIds.length > 0 ? "var(--color-signal)" : "var(--color-line-2)",
                           }}
                         >
                           <span className="truncate max-w-[160px]">
@@ -1852,10 +1844,10 @@ function AppInner() {
                           </svg>
                         </button>
                         {sourceDropdownOpen && (
-                          <div className="absolute left-0 top-full mt-1 z-30 bg-[#20202e] border border-[#363650] rounded-lg shadow-xl py-1 min-w-[220px] max-h-60 overflow-y-auto">
+                          <div className="absolute left-0 top-full mt-1 z-30 bg-raised border border-line-2 rounded-lg shadow-xl py-1 min-w-[220px] max-h-60 overflow-y-auto">
                             <button
                               type="button"
-                              className="w-full text-left px-3 py-2 text-xs text-[#b6c2d0] hover:bg-[#2c2c42] transition-colors cursor-pointer"
+                              className="w-full text-left px-3 py-2 text-xs text-ink-3 hover:bg-line transition-colors cursor-pointer"
                               onClick={() => { setPlaylistFilterIds([]); setSourceDropdownOpen(false); }}
                             >
                               — Full Library (no filter) —
@@ -1867,16 +1859,16 @@ function AppInner() {
                                 <button
                                   key={id}
                                   type="button"
-                                  className="w-full text-left px-3 py-2 text-xs hover:bg-[#2c2c42] transition-colors flex items-center gap-2 cursor-pointer"
-                                  style={{ color: isSelected ? "#a78bfa" : "#e2e8f0", backgroundColor: isSelected ? "#2c263c" : undefined }}
+                                  className="w-full text-left px-3 py-2 text-xs hover:bg-line transition-colors flex items-center gap-2 cursor-pointer"
+                                  style={{ color: isSelected ? "var(--color-signal-soft)" : "var(--color-ink)", backgroundColor: isSelected ? "color-mix(in srgb, var(--color-signal) 14%, transparent)" : undefined }}
                                   onClick={() => setPlaylistFilterIds(prev => prev.includes(id) ? prev.filter(x => x !== id) : [...prev, id])}
                                 >
-                                  <span className={`w-3.5 h-3.5 shrink-0 rounded border flex items-center justify-center ${isSelected ? "bg-[#7c3aed] border-[#7c3aed]" : "border-[#46465e]"}`}>
-                                    {isSelected && <svg className="w-2.5 h-2.5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M5 13l4 4L19 7" /></svg>}
+                                  <span className={`w-3.5 h-3.5 shrink-0 rounded border flex items-center justify-center ${isSelected ? "bg-signal border-signal" : "border-line-2"}`}>
+                                    {isSelected && <svg className="w-2.5 h-2.5 text-ink" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M5 13l4 4L19 7" /></svg>}
                                   </span>
-                                  <span className="text-[#7c3aed] shrink-0" aria-hidden>♫</span>
+                                  <span className="text-signal shrink-0" aria-hidden>♫</span>
                                   <span className="truncate flex-1">{pl.name}</span>
-                                  <span className="shrink-0 text-[10px] text-[#b6c2d0] whitespace-nowrap">{playlistCounts.get(pl.id) ?? 0} tracks</span>
+                                  <span className="shrink-0 text-[10px] text-ink-3 whitespace-nowrap">{playlistCounts.get(pl.id) ?? 0} tracks</span>
                                 </button>
                               );
                             })}
@@ -1888,15 +1880,15 @@ function AppInner() {
                                 <button
                                   key={id}
                                   type="button"
-                                  className="w-full text-left px-3 py-2 text-xs hover:bg-[#2c2c42] transition-colors flex items-center gap-2 cursor-pointer"
-                                  style={{ color: isSelected ? "#a78bfa" : "#e2e8f0", backgroundColor: isSelected ? "#2c263c" : undefined }}
+                                  className="w-full text-left px-3 py-2 text-xs hover:bg-line transition-colors flex items-center gap-2 cursor-pointer"
+                                  style={{ color: isSelected ? "var(--color-signal-soft)" : "var(--color-ink)", backgroundColor: isSelected ? "color-mix(in srgb, var(--color-signal) 14%, transparent)" : undefined }}
                                   onClick={() => setPlaylistFilterIds(prev => prev.includes(id) ? prev.filter(x => x !== id) : [...prev, id])}
                                 >
-                                  <span className={`w-3.5 h-3.5 shrink-0 rounded border flex items-center justify-center ${isSelected ? "bg-[#7c3aed] border-[#7c3aed]" : "border-[#46465e]"}`}>
-                                    {isSelected && <svg className="w-2.5 h-2.5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M5 13l4 4L19 7" /></svg>}
+                                  <span className={`w-3.5 h-3.5 shrink-0 rounded border flex items-center justify-center ${isSelected ? "bg-signal border-signal" : "border-line-2"}`}>
+                                    {isSelected && <svg className="w-2.5 h-2.5 text-ink" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M5 13l4 4L19 7" /></svg>}
                                   </span>
                                   <span className="truncate flex-1">{name}</span>
-                                  <span className="shrink-0 text-[10px] text-[#b6c2d0] whitespace-nowrap">{inLib} tracks</span>
+                                  <span className="shrink-0 text-[10px] text-ink-3 whitespace-nowrap">{inLib} tracks</span>
                                 </button>
                               );
                             })}
@@ -1907,15 +1899,15 @@ function AppInner() {
                                 <button
                                   key={entry.id}
                                   type="button"
-                                  className="w-full text-left px-3 py-2 text-xs hover:bg-[#2c2c42] transition-colors flex items-center gap-2 cursor-pointer"
-                                  style={{ color: isSelected ? "#a78bfa" : "#e2e8f0", backgroundColor: isSelected ? "#2c263c" : undefined }}
+                                  className="w-full text-left px-3 py-2 text-xs hover:bg-line transition-colors flex items-center gap-2 cursor-pointer"
+                                  style={{ color: isSelected ? "var(--color-signal-soft)" : "var(--color-ink)", backgroundColor: isSelected ? "color-mix(in srgb, var(--color-signal) 14%, transparent)" : undefined }}
                                   onClick={() => setPlaylistFilterIds(prev => prev.includes(entry.id) ? prev.filter(x => x !== entry.id) : [...prev, entry.id])}
                                 >
-                                  <span className={`w-3.5 h-3.5 shrink-0 rounded border flex items-center justify-center ${isSelected ? "bg-[#7c3aed] border-[#7c3aed]" : "border-[#46465e]"}`}>
-                                    {isSelected && <svg className="w-2.5 h-2.5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M5 13l4 4L19 7" /></svg>}
+                                  <span className={`w-3.5 h-3.5 shrink-0 rounded border flex items-center justify-center ${isSelected ? "bg-signal border-signal" : "border-line-2"}`}>
+                                    {isSelected && <svg className="w-2.5 h-2.5 text-ink" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M5 13l4 4L19 7" /></svg>}
                                   </span>
                                   <span className="truncate flex-1">{entry.name}</span>
-                                  <span className="shrink-0 text-[10px] text-[#b6c2d0] whitespace-nowrap">{inLib}/{entry.tracks.length}</span>
+                                  <span className="shrink-0 text-[10px] text-ink-3 whitespace-nowrap">{inLib}/{entry.tracks.length}</span>
                                 </button>
                               );
                             })}
@@ -1925,9 +1917,9 @@ function AppInner() {
                     </div>
                   </div>
                   {discogsCollection && (
-                    <div className="flex flex-col gap-2 pt-1 border-t border-[#2c2c42]">
+                    <div className="flex flex-col gap-2 pt-1 border-t border-line">
                       <div className="flex items-center gap-2 flex-wrap">
-                        <span className="text-[10px] uppercase tracking-widest font-semibold text-[#b6c2d0] whitespace-nowrap">Media</span>
+                        <span className="text-[10px] uppercase tracking-widest font-semibold text-ink-3 whitespace-nowrap">Media</span>
                         <div className="flex gap-1.5">
                           {(['library', 'crates-first', 'crates'] as DiscogsMode[]).map(mode => {
                             const labels: Record<DiscogsMode, string> = { library: 'Digital', 'crates-first': 'Mixed', crates: 'Vinyl' };
@@ -1940,9 +1932,9 @@ function AppInner() {
                                 title={{ library: 'Digital library only', 'crates-first': 'Vinyl + digital — vinyl scores higher', crates: 'Vinyl only' }[mode]}
                                 className="px-2.5 py-1 rounded-full text-xs font-medium transition-all cursor-pointer border"
                                 style={{
-                                  backgroundColor: active ? '#7c3aed' : 'transparent',
-                                  color: active ? '#fff' : '#8394a8',
-                                  borderColor: active ? '#7c3aed' : '#363650',
+                                  backgroundColor: active ? 'var(--color-signal)' : 'transparent',
+                                  color: active ? 'var(--color-on-signal)' : 'var(--color-ink-5)',
+                                  borderColor: active ? 'var(--color-signal)' : 'var(--color-line-2)',
                                 }}
                               >
                                 {labels[mode]}
@@ -1953,8 +1945,8 @@ function AppInner() {
                       </div>
                       {(discogsMode === 'crates-first' || discogsMode === 'crates') && (
                         <div className="flex items-center gap-2">
-                          <span className="text-[10px] uppercase tracking-widest font-semibold text-[#b6c2d0] whitespace-nowrap">Turntables</span>
-                          <div className="flex rounded overflow-hidden border border-[#363650] text-[10px] font-medium">
+                          <span className="text-[10px] uppercase tracking-widest font-semibold text-ink-3 whitespace-nowrap">Turntables</span>
+                          <div className="flex rounded overflow-hidden border border-line-2 text-[10px] font-medium">
                             {([0, 1, 2] as const).map(n => {
                               const vinylCount = djSystem.channels.filter(k => k === 'vinyl').length;
                               const active = vinylCount === n;
@@ -1967,7 +1959,7 @@ function AppInner() {
                                     handleSetDjSystem({ channels: next });
                                   }}
                                   className="px-2.5 py-1 transition-colors cursor-pointer"
-                                  style={{ backgroundColor: active ? '#7c3aed' : 'transparent', color: active ? '#fff' : '#8394a8' }}
+                                  style={{ backgroundColor: active ? 'var(--color-signal)' : 'transparent', color: active ? 'var(--color-on-signal)' : 'var(--color-ink-5)' }}
                                 >
                                   {n}
                                 </button>
@@ -1978,16 +1970,16 @@ function AppInner() {
                       )}
                       {discogsMode === 'crates' && discogsDaysSince !== null && (
                         <div className="flex items-center gap-2">
-                          <p className="text-[11px] text-[#b6c2d0]">
-                            <span className="text-[#ccd6e2] font-medium">{discogsCollection.totalReleases}</span> vinyl
-                            {discogsDaysSince >= 30 && <span className="text-[#f59e0b] ml-2">{discogsDaysSince}d since sync ⚠</span>}
+                          <p className="text-[11px] text-ink-3">
+                            <span className="text-ink-2 font-medium">{discogsCollection.totalReleases}</span> vinyl
+                            {discogsDaysSince >= 30 && <span className="text-warn ml-2">{discogsDaysSince}d since sync ⚠</span>}
                           </p>
                           <button
                             type="button"
                             title="Re-sync Discogs collection"
                             onClick={() => void syncDiscogsCollection()}
                             disabled={discogsSyncStatus.phase === 'syncing'}
-                            className="text-[10px] text-[#b6c2d0] hover:text-[#a78bfa] disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
+                            className="text-[10px] text-ink-3 hover:text-signal-soft disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
                             aria-label="Re-sync Discogs collection"
                           >
                             {discogsSyncStatus.phase === 'syncing' ? '…' : '↺'}
@@ -1995,15 +1987,15 @@ function AppInner() {
                         </div>
                       )}
                       {discogsMode === 'crates-first' && (
-                        <p className="text-[11px] text-[#b6c2d0]">
-                          <span className="text-[#ccd6e2] font-medium">{discogsCollection.totalReleases}</span> vinyl · <span className="text-[#ccd6e2] font-medium">{library.length}</span> digital
+                        <p className="text-[11px] text-ink-3">
+                          <span className="text-ink-2 font-medium">{discogsCollection.totalReleases}</span> vinyl · <span className="text-ink-2 font-medium">{library.length}</span> digital
                         </p>
                       )}
                     </div>
                   )}
                   {playlistFilterIds.length > 0 && playlistFilterFiles && (
-                    <p className="text-[11px] text-[#b6c2d0]">
-                      <span className="text-[#ccd6e2] font-medium">{playlistFilterFiles.size}</span> tracks in playlist
+                    <p className="text-[11px] text-ink-3">
+                      <span className="text-ink-2 font-medium">{playlistFilterFiles.size}</span> tracks in playlist
                     </p>
                   )}
                 </div>
@@ -2011,7 +2003,7 @@ function AppInner() {
 
               {/* Card 3: Genre */}
               {genreGroups.length > 0 && (
-                <div className="bg-[#20202e] border border-[#2c2c42] rounded-xl p-4">
+                <div className="bg-raised border border-line rounded-xl p-4">
                   <GenrePicker
                     labels={genreGroups}
                     selected={prefs.genres}
@@ -2023,14 +2015,14 @@ function AppInner() {
               )}
 
               {/* Card 3: Duration + BPM Range */}
-              <div className="bg-[#20202e] border border-[#2c2c42] rounded-xl p-4 flex flex-col gap-4">
+              <div className="bg-raised border border-line rounded-xl p-4 flex flex-col gap-4">
                 {/* Duration */}
                 <div>
                   <div className="flex items-center gap-2 mb-2">
-                    <span className="text-[10px] uppercase tracking-widest font-semibold text-[#b6c2d0] whitespace-nowrap">Duration</span>
+                    <span className="text-[10px] uppercase tracking-widest font-semibold text-ink-3 whitespace-nowrap">Duration</span>
                     <InfoMark text="Target set length. Tracks are added until this duration is reached. The estimate on the right is based on average track length in your current filtered library." />
                     {filteredTrackCount > 0 && (
-                      <span className="text-[10px] text-[#b6c2d0]">≈ {filteredTrackCount} tracks</span>
+                      <span className="text-[10px] text-ink-3">≈ {filteredTrackCount} tracks</span>
                     )}
                   </div>
                   <div className="flex gap-1.5 flex-wrap">
@@ -2041,9 +2033,9 @@ function AppInner() {
                       title={playlistFilterIds.length > 0 ? "Include all tracks from selected playlists" : undefined}
                       className="px-2.5 py-1 rounded-full text-xs font-medium transition-all cursor-pointer border disabled:opacity-30 disabled:cursor-not-allowed"
                       style={{
-                        backgroundColor: prefs.setDuration === null ? "#7c3aed" : "transparent",
-                        color: prefs.setDuration === null ? "#fff" : "#8394a8",
-                        borderColor: prefs.setDuration === null ? "#7c3aed" : "#363650",
+                        backgroundColor: prefs.setDuration === null ? "var(--color-signal)" : "transparent",
+                        color: prefs.setDuration === null ? "var(--color-on-signal)" : "var(--color-ink-5)",
+                        borderColor: prefs.setDuration === null ? "var(--color-signal)" : "var(--color-line-2)",
                       }}
                     >
                       {playlistFilterIds.length > 0 ? "Max" : "Any"}
@@ -2065,9 +2057,9 @@ function AppInner() {
                           title={title}
                           className="px-2.5 py-1 rounded-full text-xs font-medium transition-all cursor-pointer border disabled:opacity-30 disabled:cursor-not-allowed"
                           style={{
-                            backgroundColor: active ? "#7c3aed" : "transparent",
-                            color: active ? "#fff" : "#8394a8",
-                            borderColor: active ? "#7c3aed" : "#363650",
+                            backgroundColor: active ? "var(--color-signal)" : "transparent",
+                            color: active ? "var(--color-on-signal)" : "var(--color-ink-5)",
+                            borderColor: active ? "var(--color-signal)" : "var(--color-line-2)",
                           }}
                         >
                           {min}m
@@ -2077,14 +2069,14 @@ function AppInner() {
                   </div>
                 </div>
                 {/* BPM Range */}
-                <div className="border-t border-[#2c2c42] pt-4">
+                <div className="border-t border-line pt-4">
                   <div className="flex items-center justify-between mb-2">
                     <div className="flex items-center gap-1.5">
-                      <span className="text-[10px] uppercase tracking-widest font-semibold text-[#b6c2d0]">BPM Range</span>
+                      <span className="text-[10px] uppercase tracking-widest font-semibold text-ink-3">BPM Range</span>
                       <InfoMark text="Hard filter — only tracks within this tempo range are considered. Leave both fields empty to include all tempos." />
                     </div>
                     {(prefs.bpmMin != null || prefs.bpmMax != null) && (
-                      <button type="button" onClick={() => setPrefs(p => ({ ...p, bpmMin: undefined, bpmMax: undefined }))} className="text-[10px] text-[#b6c2d0] hover:text-[#ccd5df] transition-colors">
+                      <button type="button" onClick={() => setPrefs(p => ({ ...p, bpmMin: undefined, bpmMax: undefined }))} className="text-[10px] text-ink-3 hover:text-ink-2 transition-colors">
                         clear
                       </button>
                     )}
@@ -2094,14 +2086,14 @@ function AppInner() {
                       type="number" min={40} max={250} placeholder="Min"
                       value={prefs.bpmMin ?? ""}
                       onChange={e => { const v = e.target.value === "" ? undefined : Number(e.target.value); setPrefs(p => ({ ...p, bpmMin: v })); }}
-                      className="w-full rounded px-2 py-1.5 text-xs text-[#e2e8f0] bg-[#1c1c2e] border border-[#363650] focus:outline-none focus:border-[#7c3aed] text-center"
+                      className="w-full rounded px-2 py-1.5 text-xs text-ink bg-raised border border-line-2 focus:outline-none focus:border-signal text-center"
                     />
-                    <span className="text-[#b6c2d0] text-xs flex-shrink-0">–</span>
+                    <span className="text-ink-3 text-xs flex-shrink-0">–</span>
                     <input
                       type="number" min={40} max={250} placeholder="Max"
                       value={prefs.bpmMax ?? ""}
                       onChange={e => { const v = e.target.value === "" ? undefined : Number(e.target.value); setPrefs(p => ({ ...p, bpmMax: v })); }}
-                      className="w-full rounded px-2 py-1.5 text-xs text-[#e2e8f0] bg-[#1c1c2e] border border-[#363650] focus:outline-none focus:border-[#7c3aed] text-center"
+                      className="w-full rounded px-2 py-1.5 text-xs text-ink bg-raised border border-line-2 focus:outline-none focus:border-signal text-center"
                     />
                   </div>
                 </div>
@@ -2132,19 +2124,19 @@ function AppInner() {
                     ...(commentFilterActive ? [`comment ${prefs.commentFilter!.mode} "${prefs.commentFilter!.text.trim()}"`] : []),
                   ];
                   return (
-                    <div className="bg-[#20202e] border border-[#2c2c42] rounded-xl overflow-hidden">
+                    <div className="bg-raised border border-line rounded-xl overflow-hidden">
                       {/* Toggle header */}
                       <button
                         type="button"
                         onClick={() => setFiltersOpen((o) => !o)}
-                        className="w-full flex items-center justify-between px-5 py-3.5 hover:bg-[#1c1c2e] transition-colors cursor-pointer"
+                        className="w-full flex items-center justify-between px-5 py-3.5 hover:bg-raised transition-colors cursor-pointer"
                       >
                         <div className="flex items-center gap-2">
-                          <span className="text-xs font-semibold uppercase tracking-widest text-[#b6c2d0]">
+                          <span className="text-xs font-semibold uppercase tracking-widest text-ink-3">
                             Filters
                           </span>
                           {activeFilterCount > 0 && (
-                            <span className="text-[10px] font-medium bg-[#7c3aed33] text-[#a78bfa] border border-[#7c3aed66] px-1.5 py-0.5 rounded-full tabular-nums">
+                            <span className="text-[10px] font-medium bg-signal/20 text-signal-soft border border-signal/40 px-1.5 py-0.5 rounded-full tabular-nums">
                               {activeFilterCount}
                             </span>
                           )}
@@ -2159,7 +2151,7 @@ function AppInner() {
                                   dateFilter: { field: 'dateAdded', preset: 'all' },
                                 }));
                               }}
-                              className="text-[10px] text-[#b6c2d0] hover:text-[#ccd6e2] transition-colors"
+                              className="text-[10px] text-ink-3 hover:text-ink-2 transition-colors"
                             >
                               clear all
                             </button>
@@ -2174,7 +2166,7 @@ function AppInner() {
                           strokeWidth="2.5"
                           strokeLinecap="round"
                           strokeLinejoin="round"
-                          className={`text-[#b6c2d0] transition-transform duration-150 ${filtersOpen ? "rotate-180" : ""}`}
+                          className={`text-ink-3 transition-transform duration-150 ${filtersOpen ? "rotate-180" : ""}`}
                         >
                           <polyline points="6 9 12 15 18 9" />
                         </svg>
@@ -2182,12 +2174,12 @@ function AppInner() {
 
                       {/* Active filter summary — always visible when filters active */}
                       {activeFilterCount > 0 && (
-                        <div className="px-5 pb-3 border-t border-[#2c2c42] pt-3">
-                          <div className="flex items-center gap-2 text-[11px] bg-[#1c1c2e] border border-[#363650] rounded-md px-3 py-1.5">
-                            <span className="text-[#b6c2d0] flex-shrink-0">
+                        <div className="px-5 pb-3 border-t border-line pt-3">
+                          <div className="flex items-center gap-2 text-[11px] bg-raised border border-line-2 rounded-md px-3 py-1.5">
+                            <span className="text-ink-3 flex-shrink-0">
                               {activeFilterCount} active:
                             </span>
-                            <span className="text-[#ccd6e2] truncate">
+                            <span className="text-ink-2 truncate">
                               {activeList.join(" · ")}
                             </span>
                             <button
@@ -2197,7 +2189,7 @@ function AppInner() {
                                 selectGenre("Any");
                                 setPrefs(p => ({ ...p, commentFilter: undefined }));
                               }}
-                              className="ml-auto text-[#b6c2d0] hover:text-[#ef4444] transition-colors cursor-pointer flex-shrink-0"
+                              className="ml-auto text-ink-3 hover:text-bad transition-colors cursor-pointer flex-shrink-0"
                               title="Clear all filters"
                             >
                               ×
@@ -2209,26 +2201,26 @@ function AppInner() {
                       {/* Expanded filter pills */}
                       {filtersOpen && (
                         <div
-                          className={`px-4 pb-4 flex flex-col gap-4 ${activeFilterCount === 0 ? "border-t border-[#2c2c42] pt-4" : "pt-2"}`}
+                          className={`px-4 pb-4 flex flex-col gap-4 ${activeFilterCount === 0 ? "border-t border-line pt-4" : "pt-2"}`}
                         >
                           <div>
                             {/* Field selector toggle */}
                             <div className="flex items-center gap-1 mb-2">
-                              <span className="text-[10px] uppercase tracking-widest font-semibold text-[#b6c2d0]">
+                              <span className="text-[10px] uppercase tracking-widest font-semibold text-ink-3">
                                 Date
                               </span>
                               {prefs.dateFilter && prefs.dateFilter.preset !== "all" && (
                                 <button
                                   type="button"
                                   onClick={() => setPrefs(p => ({ ...p, dateFilter: { field: 'dateAdded', preset: 'all' } }))}
-                                  className="w-3.5 h-3.5 rounded-full border border-[#8394a8] text-[#b6c2d0] hover:border-[#ef4444] hover:text-[#ef4444] transition-colors flex items-center justify-center flex-shrink-0 cursor-pointer"
+                                  className="w-3.5 h-3.5 rounded-full border border-ink-5 text-ink-3 hover:border-bad hover:text-bad transition-colors flex items-center justify-center flex-shrink-0 cursor-pointer"
                                   title="Clear date filter"
                                   style={{ fontSize: 9, lineHeight: 1 }}
                                 >
                                   ×
                                 </button>
                               )}
-                              <div className="ml-2 flex rounded overflow-hidden border border-[#5a24a8]">
+                              <div className="ml-2 flex rounded overflow-hidden border border-signal-strong">
                                 {(["dateAdded", "releaseYear"] as const).map(
                                   (f) => {
                                     const active =
@@ -2252,9 +2244,9 @@ function AppInner() {
                                         className="px-2 py-0.5 text-[10px] font-medium transition-all cursor-pointer"
                                         style={{
                                           backgroundColor: active
-                                            ? "#7c3aed"
+                                            ? "var(--color-signal)"
                                             : "transparent",
-                                          color: active ? "#fff" : "#a78bfa",
+                                          color: active ? "#fff" : "var(--color-signal-soft)",
                                         }}
                                       >
                                         {f === "dateAdded"
@@ -2306,12 +2298,12 @@ function AppInner() {
                                     className="px-2.5 py-1 rounded-full text-xs font-medium transition-all cursor-pointer border"
                                     style={{
                                       backgroundColor: active
-                                        ? "#7c3aed"
+                                        ? "var(--color-signal)"
                                         : "transparent",
-                                      color: active ? "#fff" : "#a78bfa",
+                                      color: active ? "#fff" : "var(--color-signal-soft)",
                                       borderColor: active
-                                        ? "#7c3aed"
-                                        : "#5a24a8",
+                                        ? "var(--color-signal)"
+                                        : "var(--color-signal-strong)",
                                     }}
                                   >
                                     {label}
@@ -2336,13 +2328,13 @@ function AppInner() {
                                     style={{
                                       backgroundColor:
                                         dateCalendar === "from"
-                                          ? "#2c2c42"
+                                          ? "var(--color-line)"
                                           : "transparent",
-                                      borderColor: "#5a24a8",
-                                      color: "#a78bfa",
+                                      borderColor: "var(--color-signal-strong)",
+                                      color: "var(--color-signal-soft)",
                                     }}
                                   >
-                                    <span className="text-[#b6c2d0]">From</span>
+                                    <span className="text-ink-3">From</span>
                                     <span>
                                       {prefs.dateFilter?.rangeFrom ?? "Ever"}
                                     </span>
@@ -2380,13 +2372,13 @@ function AppInner() {
                                     style={{
                                       backgroundColor:
                                         dateCalendar === "to"
-                                          ? "#2c2c42"
+                                          ? "var(--color-line)"
                                           : "transparent",
-                                      borderColor: "#5a24a8",
-                                      color: "#a78bfa",
+                                      borderColor: "var(--color-signal-strong)",
+                                      color: "var(--color-signal-soft)",
                                     }}
                                   >
-                                    <span className="text-[#b6c2d0]">To</span>
+                                    <span className="text-ink-3">To</span>
                                     <span>
                                       {prefs.dateFilter?.rangeTo ?? "Now"}
                                     </span>
@@ -2417,14 +2409,14 @@ function AppInner() {
                           {/* Comment filter */}
                           <div>
                             <div className="flex items-center gap-1 mb-2">
-                              <span className="text-[10px] uppercase tracking-widest font-semibold text-[#b6c2d0]">
+                              <span className="text-[10px] uppercase tracking-widest font-semibold text-ink-3">
                                 Comment
                               </span>
                               {commentFilterActive && (
                                 <button
                                   type="button"
                                   onClick={() => setPrefs(p => ({ ...p, commentFilter: undefined }))}
-                                  className="w-3.5 h-3.5 rounded-full border border-[#8394a8] text-[#b6c2d0] hover:border-[#ef4444] hover:text-[#ef4444] transition-colors flex items-center justify-center flex-shrink-0 cursor-pointer"
+                                  className="w-3.5 h-3.5 rounded-full border border-ink-5 text-ink-3 hover:border-bad hover:text-bad transition-colors flex items-center justify-center flex-shrink-0 cursor-pointer"
                                   title="Clear comment filter"
                                   style={{ fontSize: 9, lineHeight: 1 }}
                                 >
@@ -2433,7 +2425,7 @@ function AppInner() {
                               )}
                             </div>
                             <div className="flex gap-2 items-center">
-                              <div className="flex rounded-md border border-[#363650] overflow-hidden text-[10px] flex-shrink-0">
+                              <div className="flex rounded-md border border-line-2 overflow-hidden text-[10px] flex-shrink-0">
                                 {(['includes', 'excludes'] as const).map(mode => (
                                   <button
                                     key={mode}
@@ -2444,8 +2436,8 @@ function AppInner() {
                                     }))}
                                     className="px-2 py-1 transition-colors cursor-pointer"
                                     style={{
-                                      backgroundColor: (prefs.commentFilter?.mode ?? 'includes') === mode ? '#7c3aed' : 'transparent',
-                                      color: (prefs.commentFilter?.mode ?? 'includes') === mode ? '#fff' : '#8394a8',
+                                      backgroundColor: (prefs.commentFilter?.mode ?? 'includes') === mode ? 'var(--color-signal)' : 'transparent',
+                                      color: (prefs.commentFilter?.mode ?? 'includes') === mode ? 'var(--color-on-signal)' : 'var(--color-ink-5)',
                                     }}
                                   >
                                     {mode}
@@ -2463,7 +2455,7 @@ function AppInner() {
                                     commentFilter: { text, mode: p.commentFilter?.mode ?? 'includes' },
                                   }));
                                 }}
-                                className="flex-1 bg-[#1c1c2e] border border-[#363650] rounded-md px-2 py-1 text-[11px] text-[#e2e8f0] placeholder-[#6b7a94] outline-none focus:border-[#7c3aed] transition-colors"
+                                className="flex-1 bg-raised border border-line-2 rounded-md px-2 py-1 text-[11px] text-ink placeholder-ink-5 outline-none focus:border-signal transition-colors"
                               />
                             </div>
                           </div>
@@ -2471,14 +2463,14 @@ function AppInner() {
                           {availableGenres.length > 0 && (
                             <div>
                               <div className="flex items-center gap-1.5 mb-2">
-                                <span className="text-[10px] uppercase tracking-widest font-semibold text-[#b6c2d0]">
+                                <span className="text-[10px] uppercase tracking-widest font-semibold text-ink-3">
                                   User Genre
                                 </span>
                                 {prefs.genres.length > 0 && (
                                   <button
                                     type="button"
                                     onClick={() => selectGenre("Any")}
-                                    className="w-3.5 h-3.5 rounded-full border border-[#8394a8] text-[#b6c2d0] hover:border-[#ef4444] hover:text-[#ef4444] transition-colors flex items-center justify-center flex-shrink-0 cursor-pointer"
+                                    className="w-3.5 h-3.5 rounded-full border border-ink-5 text-ink-3 hover:border-bad hover:text-bad transition-colors flex items-center justify-center flex-shrink-0 cursor-pointer"
                                     title="Clear genre filter"
                                     style={{ fontSize: 9, lineHeight: 1 }}
                                   >
@@ -2507,7 +2499,7 @@ function AppInner() {
                                         color: umbrellaActive
                                           ? "#67e8f9"
                                           : active
-                                            ? "#e2e8f0"
+                                            ? "var(--color-ink)"
                                             : "#22d3ee",
                                         borderColor: umbrellaActive
                                           ? "#0e7490"
@@ -2532,14 +2524,14 @@ function AppInner() {
                             return (
                               <div key={key}>
                                 <div className="flex items-center gap-1.5 mb-2">
-                                  <span className="text-[10px] uppercase tracking-widest font-semibold text-[#b6c2d0]">
+                                  <span className="text-[10px] uppercase tracking-widest font-semibold text-ink-3">
                                     {label}
                                   </span>
                                   {selectedTags.length > 0 && (
                                     <button
                                       type="button"
                                       onClick={() => setPrefs(p => ({ ...p, tagFilters: { ...p.tagFilters, [key]: [] } }))}
-                                      className="w-3.5 h-3.5 rounded-full border border-[#8394a8] text-[#b6c2d0] hover:border-[#ef4444] hover:text-[#ef4444] transition-colors flex items-center justify-center flex-shrink-0 cursor-pointer"
+                                      className="w-3.5 h-3.5 rounded-full border border-ink-5 text-ink-3 hover:border-bad hover:text-bad transition-colors flex items-center justify-center flex-shrink-0 cursor-pointer"
                                       title={`Clear ${label.toLowerCase()} filter`}
                                       style={{ fontSize: 9, lineHeight: 1 }}
                                     >
@@ -2612,9 +2604,9 @@ function AppInner() {
                   p.weights.transitionWeight === scoringWeights.transitionWeight
                 ) ?? PRESETS[0];
                 return (
-                  <div className="bg-[#20202e] border border-[#2c2c42] rounded-xl p-4">
+                  <div className="bg-raised border border-line rounded-xl p-4">
                     <div className="flex items-center gap-2 mb-3">
-                      <span className="text-[10px] uppercase tracking-widest font-semibold text-[#b6c2d0]">Style</span>
+                      <span className="text-[10px] uppercase tracking-widest font-semibold text-ink-3">Style</span>
                     </div>
                     <div className="flex gap-1.5 flex-wrap">
                       {PRESETS.map((preset, i) => {
@@ -2628,18 +2620,18 @@ function AppInner() {
                               title={preset.desc}
                               className={`text-[10px] px-2.5 py-1 rounded-md border transition-colors cursor-pointer ${
                                 isActive
-                                  ? 'bg-[#7c3aed]/20 border-[#7c3aed]/60 text-[#a78bfa]'
-                                  : 'bg-[#1c1c2e] border-[#2c2c42] text-[#b6c2d0] hover:border-[#424f63] hover:text-[#ccd5df]'
+                                  ? 'bg-signal/20 border-signal/60 text-signal-soft'
+                                  : 'bg-raised border-line text-ink-3 hover:border-line-2 hover:text-ink-2'
                               }`}
                             >
                               {preset.name}
                             </button>
                             <div className={`absolute bottom-full mb-2 w-40 pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity z-50 ${isLast ? 'right-0' : 'left-0'}`}>
-                              <div className="bg-[#26263c] border border-[#3a3a56] rounded-lg p-2.5 shadow-xl">
-                                <p className="text-[10px] font-semibold text-[#c4b5fd] mb-0.5">{preset.name}</p>
-                                <p className="text-[10px] text-[#ccd5df]">{preset.desc}</p>
+                              <div className="bg-raised-2 border border-line-2 rounded-lg p-2.5 shadow-xl">
+                                <p className="text-[10px] font-semibold text-signal-soft mb-0.5">{preset.name}</p>
+                                <p className="text-[10px] text-ink-2">{preset.desc}</p>
                               </div>
-                              <div className={`w-2 h-2 bg-[#26263c] border-r border-b border-[#3a3a56] rotate-45 -mt-1 ${isLast ? 'mr-3 ml-auto' : 'ml-3'}`} />
+                              <div className={`w-2 h-2 bg-raised-2 border-r border-b border-line-2 rotate-45 -mt-1 ${isLast ? 'mr-3 ml-auto' : 'ml-3'}`} />
                             </div>
                           </div>
                         );
@@ -2657,7 +2649,7 @@ function AppInner() {
                 const estSetSec = rawPlaylistSec - MIX_OVERLAP_SEC * transitions;
                 const fmtMin = (s: number) => { const m = Math.round(s / 60); return m >= 60 ? `${Math.floor(m / 60)}h ${m % 60}m` : `${m}m`; };
                 return (
-                  <div className="bg-[#20202e] border border-[#2c2c42] rounded-xl p-4 flex flex-col gap-3">
+                  <div className="sticky bottom-0 z-10 -mx-px pt-6 pb-2 bg-gradient-to-t from-deck from-70% to-transparent flex flex-col gap-3">
                     <div className="relative group">
                       <button
                         onClick={() => {
@@ -2672,16 +2664,9 @@ function AppInner() {
                           (playlistFilterIds.length > 0 && playlistFilterFiles === undefined)
                         }
                         aria-label="Generate set"
-                        className="w-full flex items-center justify-center gap-2.5 disabled:opacity-40 disabled:cursor-not-allowed text-white rounded-lg cursor-pointer transition-all duration-200"
-                        style={{
-                          background: isGenerating ? "linear-gradient(135deg, #6d28d9, #5b21b6)" : "linear-gradient(135deg, #7c3aed, #6d28d9)",
-                          padding: "12px 16px",
-                          fontSize: "0.95rem",
-                          fontWeight: 700,
-                          boxShadow: isGenerating ? "none" : undefined,
-                        }}
-                        onMouseEnter={(e) => { if (!e.currentTarget.disabled) { e.currentTarget.style.background = "linear-gradient(135deg, #8b5cf6, #7c3aed)"; e.currentTarget.style.boxShadow = "0 0 20px rgba(124,58,237,0.4)"; } }}
-                        onMouseLeave={(e) => { e.currentTarget.style.background = isGenerating ? "linear-gradient(135deg, #6d28d9, #5b21b6)" : "linear-gradient(135deg, #7c3aed, #6d28d9)"; e.currentTarget.style.boxShadow = ""; }}
+                        className={`w-full h-11 flex items-center justify-center gap-2.5 rounded-lg text-[15px] font-bold text-on-signal cursor-pointer transition-[background-color,box-shadow] duration-150 disabled:bg-raised-2 disabled:text-ink-5 disabled:shadow-none disabled:cursor-not-allowed ${
+                          isGenerating ? "bg-signal-strong" : "bg-signal hover:bg-signal-soft shadow-[0_0_0_1px_var(--color-signal-strong),0_6px_24px_color-mix(in_srgb,var(--color-signal)_28%,transparent)]"
+                        }`}
                       >
                         {isGenerating ? (
                           <>
@@ -2695,39 +2680,34 @@ function AppInner() {
                           </>
                         )}
                       </button>
-                      {prefs.genres.length === 0 && playlistFilterIds.length === 0 && tipConfig.help && (
-                        <div className="pointer-events-none absolute bottom-full left-1/2 -translate-x-1/2 mb-2 w-52 rounded-md bg-[#2c2c42] border border-[#363650] px-2.5 py-2 text-[11px] text-[#ccd6e2] leading-snug opacity-0 group-hover:opacity-100 transition-opacity duration-150 z-50 text-center">
-                          Pick a genre first to generate a set
-                        </div>
-                      )}
-                      {playlistFilterIds.length > 0 && playlistFilterFiles === undefined && (
-                        <div className="pointer-events-none absolute bottom-full left-1/2 -translate-x-1/2 mb-2 w-56 rounded-md bg-[#2c2c42] border border-[#363650] px-2.5 py-2 text-[11px] text-[#ccd6e2] leading-snug opacity-0 group-hover:opacity-100 transition-opacity duration-150 z-50 text-center">
-                          None of these playlist tracks are in your library
-                        </div>
-                      )}
+                      {!isInitializing && library.length > 0 && (prefs.genres.length === 0 && playlistFilterIds.length === 0
+                        ? <p className="mt-2 text-center text-[11px] text-ink-4">Pick a genre or a playlist to generate a set</p>
+                        : playlistFilterIds.length > 0 && playlistFilterFiles === undefined
+                        ? <p className="mt-2 text-center text-[11px] text-ink-4">None of these playlist tracks are in your library</p>
+                        : null)}
                     </div>
                     {generatedSet.length > 0 && (
                       <div className="relative group">
                         <button
                           onClick={handleAppendTracks}
                           disabled={isInitializing || library.length === 0 || !canAppendTracks || (prefs.genres.length === 0 && playlistFilterIds.length === 0) || (playlistFilterIds.length > 0 && playlistFilterFiles === undefined)}
-                          className="w-full flex items-center justify-center gap-2 bg-[#2c2c42] hover:bg-[#363650] border border-[#363650] hover:border-[#7c3aed] disabled:opacity-40 disabled:cursor-not-allowed text-[#ccd6e2] hover:text-[#a78bfa] text-sm font-medium py-2 rounded-md transition-colors cursor-pointer"
+                          className="w-full flex items-center justify-center gap-2 bg-line hover:bg-line-2 border border-line-2 hover:border-signal disabled:opacity-40 disabled:cursor-not-allowed text-ink-2 hover:text-signal-soft text-sm font-medium py-2 rounded-md transition-colors cursor-pointer"
                         >
                           <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><line x1="12" y1="5" x2="12" y2="19" /><line x1="5" y1="12" x2="19" y2="12" /></svg>
                           Append tracks
                         </button>
-                        <div className="pointer-events-none absolute bottom-full left-1/2 -translate-x-1/2 mb-2 w-56 rounded-md bg-[#2c2c42] border border-[#363650] px-2.5 py-2 text-[11px] text-[#ccd6e2] leading-snug opacity-0 group-hover:opacity-100 transition-opacity duration-150 z-50 text-center">
+                        <div className="pointer-events-none absolute bottom-full left-1/2 -translate-x-1/2 mb-2 w-56 rounded-md bg-line border border-line-2 px-2.5 py-2 text-[11px] text-ink-2 leading-snug opacity-0 group-hover:opacity-100 transition-opacity duration-150 z-50 text-center">
                           Add more tracks to the end of the current set — your locks and reorders stay untouched
                         </div>
                       </div>
                     )}
                     {generatedSet.length >= 2 && (
-                      <div className="flex items-center gap-3 text-[10px] text-[#b6c2d0] border-t border-[#2c2c42] pt-2">
-                        <span title="Sum of all track durations">Playlist: <span className="text-[#b6c2d0] font-semibold">{fmtMin(rawPlaylistSec)}</span></span>
-                        <span className="text-[#2c2c42]">·</span>
-                        <span title="Estimated actual set length accounting for 2-min crossfades">Est. set: <span className="text-[#ccd6e2] font-semibold">{fmtMin(estSetSec)}</span></span>
-                        <span className="text-[#2c2c42]">·</span>
-                        <span className="text-[#b6c2d0]">{generatedSet.length} tracks</span>
+                      <div className="flex items-center gap-3 text-[10px] text-ink-3 border-t border-line pt-2">
+                        <span title="Sum of all track durations">Playlist: <span className="text-ink-3 font-semibold">{fmtMin(rawPlaylistSec)}</span></span>
+                        <span className="text-line">·</span>
+                        <span title="Estimated actual set length accounting for 2-min crossfades">Est. set: <span className="text-ink-2 font-semibold">{fmtMin(estSetSec)}</span></span>
+                        <span className="text-line">·</span>
+                        <span className="text-ink-3">{generatedSet.length} tracks</span>
                       </div>
                     )}
                   </div>
@@ -2736,8 +2716,8 @@ function AppInner() {
 
               {/* AI live suggestion engine */}
               {openAiSession && openAiFeatures.enhancedAnalysis && library.length > 0 && (
-                <div className="bg-[#20202e] border border-[#2c2c42] rounded-xl p-4 flex flex-col gap-3">
-                  <h3 className="text-[10px] font-semibold uppercase tracking-wider text-[#a78bfa] flex items-center gap-1.5">
+                <div className="bg-raised border border-line rounded-xl p-4 flex flex-col gap-3">
+                  <h3 className="text-[10px] font-semibold uppercase tracking-wider text-signal-soft flex items-center gap-1.5">
                     <span>✦</span> Track finder
                   </h3>
                   <form
@@ -2748,13 +2728,13 @@ function AppInner() {
                       value={aiSuggestQuery}
                       onChange={e => setAiSuggestQuery(e.target.value)}
                       placeholder="e.g. something dark and driving for 2am"
-                      className="flex-1 bg-[#26263c] border border-[#363650] rounded-md px-3 py-1.5 text-xs text-[#e2e8f0] placeholder:text-[#8d9aab] focus:outline-none focus:border-[#7c3aed]"
+                      className="flex-1 bg-raised-2 border border-line-2 rounded-md px-3 py-1.5 text-xs text-ink placeholder:text-ink-4 focus:outline-none focus:border-signal"
                       aria-label="Track search query"
                     />
                     <button
                       type="submit"
                       disabled={aiSuggestLoading || !aiSuggestQuery.trim()}
-                      className="px-3 py-1.5 rounded-md bg-[#7c3aed] text-white text-xs font-medium hover:bg-[#6d28d9] disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer flex items-center gap-1"
+                      className="px-3 py-1.5 rounded-md bg-signal text-on-signal text-xs font-medium hover:bg-signal-strong disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer flex items-center gap-1"
                     >
                       {aiSuggestLoading
                         ? <span className="w-3 h-3 rounded-full border border-white/30 border-t-white animate-spin" />
@@ -2764,12 +2744,12 @@ function AppInner() {
                   {aiSuggestResults.length > 0 && (
                     <div className="flex flex-col gap-1">
                       {aiSuggestResults.map(s => (
-                        <div key={s.file} className="flex items-center justify-between gap-2 px-2 py-1.5 rounded-md bg-[#26263c] hover:bg-[#2c2c42] transition-colors group">
+                        <div key={s.file} className="flex items-center justify-between gap-2 px-2 py-1.5 rounded-md bg-raised-2 hover:bg-line transition-colors group">
                           <div className="min-w-0">
-                            <p className="text-xs text-[#e2e8f0] truncate">{s.artist} — {s.title}</p>
-                            <p className="text-[10px] text-[#a3b0c2]">{Math.round(s.bpm)} BPM · {s.camelot ?? '—'} · {s.genres?.[0] ?? '—'}</p>
+                            <p className="text-xs text-ink truncate">{s.artist} — {s.title}</p>
+                            <p className="text-[10px] text-ink-3">{Math.round(s.bpm)} BPM · {s.camelot ?? '—'} · {s.genres?.[0] ?? '—'}</p>
                           </div>
-                          <div className="text-[10px] text-[#a78bfa] tabular-nums shrink-0">
+                          <div className="text-[10px] text-signal-soft tabular-nums shrink-0">
                             {((s.energy ?? 0) * 100).toFixed(0)}%
                           </div>
                         </div>
@@ -2784,9 +2764,9 @@ function AppInner() {
             {/* ── RIGHT: Generated Set ── */}
             <div className="flex-1 min-w-0 flex flex-col gap-4 min-h-0 overflow-hidden">
               {/* Energy Curve — pinned, does not scroll */}
-              <div className="bg-[#20202e] border border-[#2c2c42] rounded-xl p-5 flex-shrink-0">
+              <div className="bg-raised border border-line rounded-xl p-5 flex-shrink-0">
                 <div className="flex items-center gap-2 mb-4">
-                  <h2 className="text-xs font-semibold uppercase tracking-widest text-[#b6c2d0]">
+                  <h2 className="text-xs font-semibold uppercase tracking-widest text-ink-3">
                     Energy Curve
                   </h2>
                   <InfoMark text="Draw the energy arc for your set. Each point sets the target energy level at that position — 0 is low/mellow, 1 is peak intensity. The generator picks tracks that match the curve as closely as possible." />
@@ -2799,31 +2779,31 @@ function AppInner() {
                   tipConfig={tipConfig}
                 />
               </div>
-              <div className="bg-[#20202e] border border-[#2c2c42] rounded-xl p-5 flex flex-col flex-1 min-h-0 overflow-y-auto">
+              <div className="bg-raised border border-line rounded-xl p-5 flex flex-col flex-1 min-h-0 overflow-y-auto">
                 <div className="flex items-center justify-between mb-4">
-                  <h2 className="text-xs font-semibold uppercase tracking-widest text-[#b6c2d0]">
+                  <h2 className="text-xs font-semibold uppercase tracking-widest text-ink-3">
                     Generated Set
                   </h2>
                   {bulkOpError && (
-                    <span className="flex items-center gap-1 text-xs text-[#ef4444]">
+                    <span className="flex items-center gap-1 text-xs text-bad">
                       <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
                       {bulkOpError}
                     </span>
                   )}
                   {setScore !== null && (() => {
                     const scoreColor = setScore.total >= SCORE_THRESHOLDS.good
-                      ? '#22c55e' : setScore.total >= SCORE_THRESHOLDS.fair
-                      ? '#f59e0b' : '#ef4444';
+                      ? 'var(--color-good)' : setScore.total >= SCORE_THRESHOLDS.fair
+                      ? 'var(--color-warn)' : 'var(--color-bad)';
                     const tooltip = `Harmonic: ${Math.round((1 - setScore.harmonicRate) * 100)}%  ·  Energy fit: ${Math.round((1 - setScore.avgEnergyError) * 100)}%  ·  BPM flow: ${Math.round(setScore.bpmSmoothness * 100)}%`;
                     return (
                       <div
-                        className="flex items-center gap-2 px-3 py-1.5 rounded-lg border bg-[#1c1c2e] cursor-default"
+                        className="flex items-center gap-2 px-3 py-1.5 rounded-lg border bg-raised cursor-default"
                         style={{ borderColor: `${scoreColor}44` }}
                         title={tooltip}
                       >
-                        <span className="text-[10px] text-[#b6c2d0] font-medium uppercase tracking-wider">Score</span>
+                        <span className="text-[10px] text-ink-3 font-medium uppercase tracking-wider">Score</span>
                         <span className="text-xl font-bold tabular-nums leading-none" style={{ color: scoreColor }}>{setScore.total}</span>
-                        <span className="text-xs text-[#b6c2d0] font-medium">/ 100</span>
+                        <span className="text-xs text-ink-3 font-medium">/ 100</span>
                       </div>
                     );
                   })()}
@@ -2937,37 +2917,37 @@ function AppInner() {
                 )}
 
                 {generatedSet.length >= 2 && (
-                  <div className="mt-4 rounded-xl border border-[#2c2c42] bg-[#20202e] overflow-hidden">
+                  <div className="mt-4 rounded-xl border border-line bg-raised overflow-hidden">
                     <button
                       onClick={() => setEnergyCheckOpen(o => !o)}
-                      className="w-full flex items-center justify-between px-4 py-3 text-left hover:bg-[#1c1c2e] transition-colors cursor-pointer"
+                      className="w-full flex items-center justify-between px-4 py-3 text-left hover:bg-raised transition-colors cursor-pointer"
                     >
                       <div className="flex items-center gap-2">
                         {energyIssues.length > 0 ? (
-                          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#f59e0b" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke={palette['warn']} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                             <circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>
                           </svg>
                         ) : (
-                          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#22c55e" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke={palette['good']} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                             <circle cx="12" cy="12" r="10"/><polyline points="9 12 11 14 15 10"/>
                           </svg>
                         )}
-                        <span className="text-xs font-semibold text-[#e2e8f0]">Energy Check</span>
+                        <span className="text-xs font-semibold text-ink">Energy Check</span>
                         {energyIssues.length > 0 && (
-                          <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-[#f59e0b]/10 border border-[#f59e0b]/30 text-[#f59e0b] font-bold">{energyIssues.length}</span>
+                          <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-warn/10 border border-warn/30 text-warn font-bold">{energyIssues.length}</span>
                         )}
                       </div>
-                      <span className="text-[10px] text-[#b6c2d0]">{energyCheckOpen ? "▲" : "▼"}</span>
+                      <span className="text-[10px] text-ink-3">{energyCheckOpen ? "▲" : "▼"}</span>
                     </button>
                     {energyCheckOpen && (
-                      <div className="border-t border-[#2c2c42]">
+                      <div className="border-t border-line">
                         {energyIssues.length === 0 ? (
                           <div className="flex items-center gap-2 px-4 py-3.5">
-                            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#22c55e" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
-                            <span className="text-xs text-[#b6c2d0]">Energy curve followed — all tracks are within range.</span>
+                            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke={palette['good']} strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                            <span className="text-xs text-ink-3">Energy curve followed — all tracks are within range.</span>
                           </div>
                         ) : (
-                          <div className="divide-y divide-[#2c2c42]">
+                          <div className="divide-y divide-line">
                             {energyIssues.map((track) => {
                               const actual = Math.round(track.energy * 100);
                               const target = Math.round(track.targetEnergy * 100);
@@ -2975,22 +2955,22 @@ function AppInner() {
                               return (
                                 <div key={track.slot} className="px-4 py-3 flex items-center gap-3">
                                   <div className="flex-1 min-w-0">
-                                    <p className="text-xs font-medium text-[#e2e8f0] truncate">{track.artist} — {track.title}</p>
+                                    <p className="text-xs font-medium text-ink truncate">{track.artist} — {track.title}</p>
                                     <div className="flex items-center gap-2 mt-1.5">
                                       {/* Mini energy bar */}
-                                      <div className="relative rounded-full bg-[#2c2c42]" style={{ width: 64, height: 4 }}>
+                                      <div className="relative rounded-full bg-line" style={{ width: 64, height: 4 }}>
                                         <div
                                           className="absolute inset-y-0 left-0 rounded-full"
-                                          style={{ width: `${track.energy * 100}%`, backgroundColor: tooLow ? '#f59e0b' : '#ef4444' }}
+                                          style={{ width: `${track.energy * 100}%`, backgroundColor: tooLow ? 'var(--color-warn)' : 'var(--color-bad)' }}
                                         />
                                         <div
                                           className="absolute inset-y-0 w-0.5 bg-white/60 rounded-full"
                                           style={{ left: `${track.targetEnergy * 100}%` }}
                                         />
                                       </div>
-                                      <span className="text-[10px] text-[#b6c2d0] tabular-nums">
-                                        {actual}% <span className="text-[#b6c2d0]">→</span> {target}%
-                                        <span className={`ml-1 font-semibold ${tooLow ? 'text-[#f59e0b]' : 'text-[#ef4444]'}`}>
+                                      <span className="text-[10px] text-ink-3 tabular-nums">
+                                        {actual}% <span className="text-ink-3">→</span> {target}%
+                                        <span className={`ml-1 font-semibold ${tooLow ? 'text-warn' : 'text-bad'}`}>
                                           {tooLow ? '↓ too low' : '↑ too high'}
                                         </span>
                                       </span>
@@ -2998,7 +2978,7 @@ function AppInner() {
                                   </div>
                                   <button
                                     onClick={() => handleSwapTrack(track.slot)}
-                                    className="shrink-0 px-2.5 py-1 text-[10px] font-medium rounded border border-[#363650] text-[#b6c2d0] hover:border-[#7c3aed] hover:text-[#a78bfa] transition-colors cursor-pointer"
+                                    className="shrink-0 px-2.5 py-1 text-[10px] font-medium rounded border border-line-2 text-ink-3 hover:border-signal hover:text-signal-soft transition-colors cursor-pointer"
                                   >
                                     Swap
                                   </button>
@@ -3016,7 +2996,7 @@ function AppInner() {
                   <div className="mt-4">
                     <button
                       onClick={() => { setCrateGapsRequested(true); setCrateGapsOpen(true); }}
-                      className="w-full flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border border-dashed border-[#7c3aed]/30 text-[#a78bfa] text-xs hover:border-[#7c3aed]/60 hover:bg-[#7c3aed]/5 transition-colors cursor-pointer"
+                      className="w-full flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border border-dashed border-signal/30 text-signal-soft text-xs hover:border-signal/60 hover:bg-signal/5 transition-colors cursor-pointer"
                     >
                       <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                         <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
@@ -3027,36 +3007,36 @@ function AppInner() {
                 )}
 
                 {crateGaps.length > 0 && (
-                  <div className="mt-4 rounded-xl border border-[#2c2c42] bg-[#20202e] overflow-hidden">
+                  <div className="mt-4 rounded-xl border border-line bg-raised overflow-hidden">
                     <button
                       onClick={() => setCrateGapsOpen(o => !o)}
-                      className="w-full flex items-center justify-between px-4 py-3 text-left hover:bg-[#1c1c2e] transition-colors cursor-pointer"
+                      className="w-full flex items-center justify-between px-4 py-3 text-left hover:bg-raised transition-colors cursor-pointer"
                     >
                       <div className="flex items-center gap-2">
-                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#a78bfa" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke={palette['signal-soft']} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                           <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
                         </svg>
-                        <span className="text-xs font-semibold text-[#e2e8f0]">Crate Suggestions</span>
-                        <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-[#7c3aed]/10 border border-[#7c3aed]/30 text-[#a78bfa] font-bold">{crateGaps.length}</span>
+                        <span className="text-xs font-semibold text-ink">Crate Suggestions</span>
+                        <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-signal/10 border border-signal/30 text-signal-soft font-bold">{crateGaps.length}</span>
                       </div>
-                      <span className="text-[10px] text-[#b6c2d0]">{crateGapsOpen ? "▲" : "▼"}</span>
+                      <span className="text-[10px] text-ink-3">{crateGapsOpen ? "▲" : "▼"}</span>
                     </button>
                     {crateGapsOpen && (
-                      <div className="border-t border-[#2c2c42] divide-y divide-[#2c2c42]">
+                      <div className="border-t border-line divide-y divide-line">
                         {crateGaps.map((gap, idx) => (
                           <div key={idx} className="px-4 py-3 flex flex-col gap-1.5">
                             <div className="flex items-center justify-between gap-2">
-                              <span className="text-[10px] text-[#b6c2d0] tabular-nums">
+                              <span className="text-[10px] text-ink-3 tabular-nums">
                                 Slot {Math.round(gap.setPosition * (generatedSet.length - 1)) + 1} of {generatedSet.length}
                               </span>
                               <div className="flex items-center gap-1">
                                 {gap.camelotNeeded.slice(0, 4).map(k => (
-                                  <span key={k} className="text-[10px] px-1 py-0.5 rounded bg-[#2c2c42] text-[#ccd6e2] font-mono">{k}</span>
+                                  <span key={k} className="text-[10px] px-1 py-0.5 rounded bg-line text-ink-2 font-mono">{k}</span>
                                 ))}
-                                <span className="text-[10px] text-[#b6c2d0] ml-1">{gap.bpmRange.min}–{gap.bpmRange.max} BPM</span>
+                                <span className="text-[10px] text-ink-3 ml-1">{gap.bpmRange.min}–{gap.bpmRange.max} BPM</span>
                               </div>
                             </div>
-                            <p className="text-xs text-[#a78bfa] font-mono select-all">{gap.suggestedSearch}</p>
+                            <p className="text-xs text-signal-soft font-mono select-all">{gap.suggestedSearch}</p>
                           </div>
                         ))}
                       </div>
@@ -3145,13 +3125,13 @@ function AppInner() {
             <div className="flex-1 min-h-0 overflow-y-auto px-4 py-6" aria-label="Spotify imports">
             <div className="max-w-3xl mx-auto w-full">
               {/* Import input */}
-              <div className="mb-6 rounded-xl border border-[#2c2c42] bg-[#20202e] p-5">
+              <div className="mb-6 rounded-xl border border-line bg-raised p-5">
                 <div className="flex items-center gap-2 mb-3">
-                  <SpotifyIcon size={16} className="text-[#1db954] shrink-0" />
-                  <h2 className="text-sm font-semibold text-[#e2e8f0]">
+                  <SpotifyIcon size={16} className="text-spotify shrink-0" />
+                  <h2 className="text-sm font-semibold text-ink">
                     Import Spotify Playlist
                   </h2>
-                  <span className="text-[10px] font-semibold bg-[#7c3aed22] text-[#a78bfa] border border-[#7c3aed44] px-1.5 py-0.5 rounded uppercase tracking-wide">
+                  <span className="text-[10px] font-semibold bg-signal/13 text-signal-soft border border-signal/27 px-1.5 py-0.5 rounded uppercase tracking-wide">
                     Pro
                   </span>
                 </div>
@@ -3164,14 +3144,14 @@ function AppInner() {
                       if (e.key === "Enter") handleImport();
                     }}
                     placeholder="Add playlist Spotify link"
-                    className="flex-1 bg-[#1c1c2e] border border-[#363650] rounded-lg px-3 py-2 text-sm text-[#e2e8f0] placeholder-[#b6c2d0] focus:outline-none focus:border-[#7c3aed] transition-colors"
+                    className="flex-1 bg-raised border border-line-2 rounded-lg px-3 py-2 text-sm text-ink placeholder-ink-3 focus:outline-none focus:border-signal transition-colors"
                   />
                   <button
                     onClick={handleImport}
                     disabled={
                       !importUrl.trim() || importStatus?.phase === "loading"
                     }
-                    className="px-4 py-2 text-sm font-medium bg-[#7c3aed] text-white rounded-lg hover:bg-[#6d28d9] disabled:opacity-50 disabled:cursor-not-allowed transition-colors cursor-pointer"
+                    className="px-4 py-2 text-sm font-medium bg-signal text-on-signal rounded-lg hover:bg-signal-strong disabled:opacity-50 disabled:cursor-not-allowed transition-colors cursor-pointer"
                   >
                     Import
                   </button>
@@ -3182,13 +3162,13 @@ function AppInner() {
                     disabled={
                       loadingSpotifyPlaylists || importStatus?.phase === "loading"
                     }
-                    className="px-4 py-2 text-sm font-medium border border-[#363650] text-[#ccd6e2] rounded-lg hover:text-[#e2e8f0] hover:border-[#7c3aed] disabled:opacity-50 disabled:cursor-not-allowed transition-colors cursor-pointer whitespace-nowrap"
+                    className="px-4 py-2 text-sm font-medium border border-line-2 text-ink-2 rounded-lg hover:text-ink hover:border-signal disabled:opacity-50 disabled:cursor-not-allowed transition-colors cursor-pointer whitespace-nowrap"
                   >
                     {loadingSpotifyPlaylists ? "Loading…" : "Browse my playlists"}
                   </button>
                 </div>
                 {importStatus?.phase === "loading" && (
-                  <p className="mt-2 text-xs text-[#ccd6e2]">
+                  <p className="mt-2 text-xs text-ink-2">
                     {importStatus.total > 0
                       ? `Loading tracks… ${importStatus.loaded} / ${importStatus.total}`
                       : "Connecting to Spotify…"}
@@ -3197,11 +3177,11 @@ function AppInner() {
                 {importStatus?.phase === "error" && (
                   <p className="mt-2 text-xs text-red-400">
                     {importStatus.message}{" "}
-                    <span className="text-[#ccd6e2]">
+                    <span className="text-ink-2">
                       For Spotify integration support, contact us at{" "}
                       <a
                         href="mailto:obo_odedr@hotmail.com"
-                        className="text-[#a78bfa] hover:underline"
+                        className="text-signal-soft hover:underline"
                       >
                         obo_odedr@hotmail.com
                       </a>
@@ -3215,7 +3195,7 @@ function AppInner() {
               {(() => {
                 const spotifyImports = importHistory.filter(e => !e.playlistId.startsWith("local-"));
                 return spotifyImports.length === 0 ? (
-                <div className="flex flex-col items-center justify-center py-16 text-[#b6c2d0] gap-3">
+                <div className="flex flex-col items-center justify-center py-16 text-ink-3 gap-3">
                   <span className="text-4xl">🎵</span>
                   <p className="text-sm">
                     No playlists imported yet. Paste a Spotify playlist URL above.
@@ -3250,29 +3230,29 @@ function AppInner() {
                     return (
                       <div
                         key={entry.id}
-                        className="rounded-xl border border-[#2c2c42] bg-[#20202e] overflow-hidden"
+                        className="rounded-xl border border-line bg-raised overflow-hidden"
                       >
                         <div className="flex items-center">
                           <button
                             onClick={() =>
                               setExpandedImportId(isExpanded ? null : entry.id)
                             }
-                            className="flex-1 min-w-0 flex items-center gap-3 px-5 py-4 text-left hover:bg-[#1c1c2e] transition-colors cursor-pointer"
+                            className="flex-1 min-w-0 flex items-center gap-3 px-5 py-4 text-left hover:bg-raised transition-colors cursor-pointer"
                           >
                             <div className="flex-1 min-w-0">
-                              <div className="text-sm font-semibold text-[#e2e8f0] truncate">
+                              <div className="text-sm font-semibold text-ink truncate">
                                 {entry.name}
                               </div>
-                              <div className="text-xs text-[#b6c2d0] mt-0.5">
+                              <div className="text-xs text-ink-3 mt-0.5">
                                 {label}
                               </div>
                             </div>
                             <div className="shrink-0 flex items-center gap-3">
-                              <span className="text-xs text-[#ccd6e2]">
-                                <span className="text-[#7c3aed] font-medium">
+                              <span className="text-xs text-ink-2">
+                                <span className="text-signal font-medium">
                                   {inLibraryCount}
                                 </span>
-                                <span className="text-[#b6c2d0]">
+                                <span className="text-ink-3">
                                   {" "}
                                   / {entry.tracks.length} in library
                                 </span>
@@ -3285,7 +3265,7 @@ function AppInner() {
                                   </span>
                                 )}
                               </span>
-                              <span className="text-[#b6c2d0] text-xs">
+                              <span className="text-ink-3 text-xs">
                                 {isExpanded ? "▲" : "▼"}
                               </span>
                             </div>
@@ -3299,7 +3279,7 @@ function AppInner() {
                                 ? "No matched tracks to generate from"
                                 : `Generate a set from ${inLibraryCount} matched track${inLibraryCount !== 1 ? "s" : ""}`
                             }
-                            className="shrink-0 px-3 py-4 text-xs font-medium transition-colors cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed text-[#7c3aed] hover:text-[#a78bfa] disabled:hover:text-[#b6c2d0]"
+                            className="shrink-0 px-3 py-4 text-xs font-medium transition-colors cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed text-signal hover:text-signal-soft disabled:hover:text-ink-3"
                           >
                             + Set
                           </button>
@@ -3308,7 +3288,7 @@ function AppInner() {
                             disabled={entry.tracks.filter(t => !t.unavailable).length === 0 || spotifyGeneratingId === entry.id}
                             aria-label="Generate a set from full Spotify playlist (includes unmatched tracks)"
                             title={spotifyGeneratingId === entry.id ? 'Fetching audio features…' : `Generate from full playlist via Spotify (${entry.tracks.filter(t => !t.unavailable).length} tracks)`}
-                            className="shrink-0 px-3 py-4 text-xs font-medium transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed text-[#1db954] hover:text-[#4ade80] disabled:hover:text-[#1db954]"
+                            className="shrink-0 px-3 py-4 text-xs font-medium transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed text-spotify hover:text-good-soft disabled:hover:text-spotify"
                           >
                             {spotifyGeneratingId === entry.id ? '…' : '⚡ Spotify'}
                           </button>
@@ -3318,13 +3298,13 @@ function AppInner() {
                               disabled={missingExportId === entry.id}
                               aria-label={`Create a private Spotify playlist of the ${missingCount} track${missingCount !== 1 ? 's' : ''} you don't have`}
                               title={missingExportId === entry.id ? 'Creating playlist…' : `Create a private Spotify playlist of the ${missingCount} track${missingCount !== 1 ? 's' : ''} you don't have`}
-                              className="shrink-0 px-3 py-4 text-xs font-medium transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed text-[#b6c2d0] hover:text-[#1db954] flex items-center gap-1.5"
+                              className="shrink-0 px-3 py-4 text-xs font-medium transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed text-ink-3 hover:text-spotify flex items-center gap-1.5"
                             >
                               {missingExportId === entry.id ? '…' : (
                                 <>
-                                  <SpotifyIcon size={13} className="text-[#1db954]" />
+                                  <SpotifyIcon size={13} className="text-spotify" />
                                   Create non-have
-                                  <span className="text-[10px] text-[#9aa8ba] tabular-nums">{missingCount}</span>
+                                  <span className="text-[10px] text-ink-4 tabular-nums">{missingCount}</span>
                                 </>
                               )}
                             </button>
@@ -3335,7 +3315,7 @@ function AppInner() {
                             rel="noopener noreferrer"
                             aria-label="Open on Spotify"
                             title="Open on Spotify"
-                            className="shrink-0 px-2 py-4 flex items-center text-[#b6c2d0] hover:text-[#1db954] transition-colors"
+                            className="shrink-0 px-2 py-4 flex items-center text-ink-3 hover:text-spotify transition-colors"
                           >
                             <SpotifyIcon size={14} />
                           </a>
@@ -3344,7 +3324,7 @@ function AppInner() {
                             disabled={inLibraryCount === 0}
                             aria-label="Export as M3U"
                             title="Export matched tracks as M3U"
-                            className="shrink-0 px-2 py-4 flex items-center transition-colors cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed text-[#b6c2d0] hover:text-[#a78bfa] disabled:hover:text-[#b6c2d0]"
+                            className="shrink-0 px-2 py-4 flex items-center transition-colors cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed text-ink-3 hover:text-signal-soft disabled:hover:text-ink-3"
                           >
                             <M3UIcon size={14} className="opacity-70" />
                           </button>
@@ -3352,7 +3332,7 @@ function AppInner() {
                             onClick={() => void reloadEntry(entry)}
                             aria-label="Reload from Spotify"
                             title="Reload from Spotify"
-                            className="shrink-0 px-2 py-4 text-[#b6c2d0] hover:text-[#7c3aed] transition-colors cursor-pointer"
+                            className="shrink-0 px-2 py-4 text-ink-3 hover:text-signal transition-colors cursor-pointer"
                           >
                             ↻
                           </button>
@@ -3365,58 +3345,58 @@ function AppInner() {
                                 setExpandedImportId(null);
                             }}
                             aria-label="Remove playlist"
-                            className="shrink-0 px-4 py-4 text-[#b6c2d0] hover:text-red-400 transition-colors cursor-pointer"
+                            className="shrink-0 px-4 py-4 text-ink-3 hover:text-red-400 transition-colors cursor-pointer"
                           >
                             ✕
                           </button>
                         </div>
 
                         {missingExportResult?.entryId === entry.id && (
-                          <div className="px-5 py-2 text-xs flex items-center gap-2 bg-[#1a2e1e] text-green-400 border-t border-[#2c2c42]">
+                          <div className="px-5 py-2 text-xs flex items-center gap-2 bg-good/15 text-green-400 border-t border-line">
                             <span>✓ Playlist created with {missingExportResult.count} track{missingExportResult.count !== 1 ? 's' : ''}.</span>
                             <a href={missingExportResult.url} target="_blank" rel="noopener noreferrer" className="underline hover:text-green-300">Open on Spotify</a>
                             {missingExportResult.isPublic !== false && (
-                              <span className="text-[#f59e0b]">Spotify lists it as public — open it → ••• → Make private.</span>
+                              <span className="text-warn">Spotify lists it as public — open it → ••• → Make private.</span>
                             )}
                           </div>
                         )}
                         {missingExportError?.entryId === entry.id && (
-                          <div className="px-5 py-2 text-xs text-red-400 bg-red-950/20 border-t border-[#2c2c42]">
+                          <div className="px-5 py-2 text-xs text-red-400 bg-red-950/20 border-t border-line">
                             {missingExportError.message}
                           </div>
                         )}
 
                         {isExpanded && (
-                          <div className="border-t border-[#2c2c42]">
+                          <div className="border-t border-line">
                             <table className="w-full border-collapse">
                               <thead>
-                                <tr className="bg-[#1c1c2e]">
-                                  <th className="py-2 pl-5 pr-2 text-left text-[10px] font-semibold text-[#b6c2d0] uppercase tracking-wider w-10">
+                                <tr className="bg-raised">
+                                  <th className="py-2 pl-5 pr-2 text-left text-[10px] font-semibold text-ink-3 uppercase tracking-wider w-10">
                                     #
                                   </th>
-                                  <th className="py-2 px-2 text-left text-[10px] font-semibold text-[#b6c2d0] uppercase tracking-wider">
+                                  <th className="py-2 px-2 text-left text-[10px] font-semibold text-ink-3 uppercase tracking-wider">
                                     Track
                                   </th>
-                                  <th className="py-2 px-2 pr-5 text-left text-[10px] font-semibold text-[#b6c2d0] uppercase tracking-wider w-8"></th>
+                                  <th className="py-2 px-2 pr-5 text-left text-[10px] font-semibold text-ink-3 uppercase tracking-wider w-8"></th>
                                 </tr>
                               </thead>
                               <tbody>
                                 {entry.tracks.map((track, idx) => (
                                   <tr
                                     key={`${track.spotifyId}-${idx}`}
-                                    className={`group border-t border-[#2c2c42] ${
+                                    className={`group border-t border-line ${
                                       track.unavailable
                                         ? "opacity-40"
                                         : !track.inLibrary
                                           ? "bg-red-950/20 hover:bg-red-950/30"
                                           : track.matchConfidence === "partial"
                                             ? "bg-yellow-950/20 hover:bg-yellow-950/30"
-                                            : "hover:bg-[#1c1c2e]"
+                                            : "hover:bg-raised"
                                     }`}
                                   >
                                     <td className="py-2.5 pl-5 pr-2 w-10">
                                       <span
-                                        className={`group-hover:hidden text-xs tabular-nums ${!track.inLibrary ? "text-red-500/60" : track.matchConfidence === "partial" ? "text-yellow-500/60" : "text-[#b6c2d0]"}`}
+                                        className={`group-hover:hidden text-xs tabular-nums ${!track.inLibrary ? "text-red-500/60" : track.matchConfidence === "partial" ? "text-yellow-500/60" : "text-ink-3"}`}
                                       >
                                         {idx + 1}
                                       </span>
@@ -3435,7 +3415,7 @@ function AppInner() {
                                               );
                                             }
                                           }}
-                                          className="hidden group-hover:flex items-center justify-center text-[#7c3aed] hover:text-white cursor-pointer transition-colors"
+                                          className="hidden group-hover:flex items-center justify-center text-signal hover:text-ink cursor-pointer transition-colors"
                                           title={
                                             track.inLibrary
                                               ? "Play"
@@ -3456,13 +3436,13 @@ function AppInner() {
                                     </td>
                                     <td className="py-2.5 px-2">
                                       <div
-                                        className={`text-sm ${track.unavailable ? "text-[#b6c2d0] italic" : !track.inLibrary ? "text-red-400" : track.matchConfidence === "partial" ? "text-yellow-300/90" : "text-[#22c55e]/90"}`}
+                                        className={`text-sm ${track.unavailable ? "text-ink-3 italic" : !track.inLibrary ? "text-red-400" : track.matchConfidence === "partial" ? "text-yellow-300/90" : "text-good/90"}`}
                                       >
                                         {track.title}
                                       </div>
                                       {track.artist && (
                                         <div
-                                          className={`text-[11px] ${!track.inLibrary ? "text-red-500/70" : track.matchConfidence === "partial" ? "text-yellow-500/70" : "text-[#22c55e]/50"}`}
+                                          className={`text-[11px] ${!track.inLibrary ? "text-red-500/70" : track.matchConfidence === "partial" ? "text-yellow-500/70" : "text-good/50"}`}
                                         >
                                           {track.artist}
                                         </div>
@@ -3481,10 +3461,10 @@ function AppInner() {
                                               ?
                                             </button>
                                             {partialHoverKey === pKey && guessed && (
-                                              <div className="absolute left-5 top-0 z-50 w-56 bg-[#26263c] border border-yellow-500/30 rounded-lg shadow-xl p-3 text-[11px]">
+                                              <div className="absolute left-5 top-0 z-50 w-56 bg-raised-2 border border-yellow-500/30 rounded-lg shadow-xl p-3 text-[11px]">
                                                 <div className="text-yellow-400/70 uppercase tracking-widest text-[9px] font-semibold mb-1.5">Guessed match</div>
-                                                <div className="text-[#e2e8f0] font-medium leading-snug truncate">{guessed.title}</div>
-                                                <div className="text-[#ccd6e2] truncate mb-2">{guessed.artist}</div>
+                                                <div className="text-ink font-medium leading-snug truncate">{guessed.title}</div>
+                                                <div className="text-ink-2 truncate mb-2">{guessed.artist}</div>
                                                 <button
                                                   type="button"
                                                   onMouseDown={(e) => {
@@ -3581,7 +3561,7 @@ function AppInner() {
                                                           : key,
                                                       )
                                                     }
-                                                    className="text-[#b6c2d0] hover:text-[#7c3aed] transition-colors cursor-pointer"
+                                                    className="text-ink-3 hover:text-signal transition-colors cursor-pointer"
                                                     title="Find this track"
                                                   >
                                                     <svg
@@ -3631,8 +3611,8 @@ function AppInner() {
                                                     </svg>
                                                   </button>
                                                   {openStoreLinkKey === key && (
-                                                    <div className="absolute right-0 bottom-full mb-1 z-10 min-w-[160px] rounded-md border border-[#363650] bg-[#20202e] shadow-lg overflow-hidden">
-                                                      <div className="px-4 py-2 text-[10px] text-[#b6c2d0] uppercase tracking-wider border-b border-[#2c2c42]">
+                                                    <div className="absolute right-0 bottom-full mb-1 z-10 min-w-[160px] rounded-md border border-line-2 bg-raised shadow-lg overflow-hidden">
+                                                      <div className="px-4 py-2 text-[10px] text-ink-3 uppercase tracking-wider border-b border-line">
                                                         Find on…
                                                       </div>
                                                       <a
@@ -3642,7 +3622,7 @@ function AppInner() {
                                                         onClick={() =>
                                                           setOpenStoreLinkKey(null)
                                                         }
-                                                        className="flex items-center gap-2.5 px-4 py-2.5 text-xs text-[#ccd6e2] hover:bg-[#26263c] hover:text-[#e2e8f0] transition-colors cursor-pointer"
+                                                        className="flex items-center gap-2.5 px-4 py-2.5 text-xs text-ink-2 hover:bg-raised-2 hover:text-ink transition-colors cursor-pointer"
                                                       >
                                                         <img
                                                           src="https://www.google.com/s2/favicons?domain=beatport.com&sz=16"
@@ -3660,7 +3640,7 @@ function AppInner() {
                                                         onClick={() =>
                                                           setOpenStoreLinkKey(null)
                                                         }
-                                                        className="flex items-center gap-2.5 px-4 py-2.5 text-xs text-[#ccd6e2] hover:bg-[#26263c] hover:text-[#e2e8f0] transition-colors cursor-pointer border-t border-[#2c2c42]"
+                                                        className="flex items-center gap-2.5 px-4 py-2.5 text-xs text-ink-2 hover:bg-raised-2 hover:text-ink transition-colors cursor-pointer border-t border-line"
                                                       >
                                                         <img
                                                           src="https://www.google.com/s2/favicons?domain=bandcamp.com&sz=16"
@@ -3678,7 +3658,7 @@ function AppInner() {
                                                         onClick={() =>
                                                           setOpenStoreLinkKey(null)
                                                         }
-                                                        className="flex items-center gap-2.5 px-4 py-2.5 text-xs text-[#ccd6e2] hover:bg-[#26263c] hover:text-[#e2e8f0] transition-colors cursor-pointer border-t border-[#2c2c42]"
+                                                        className="flex items-center gap-2.5 px-4 py-2.5 text-xs text-ink-2 hover:bg-raised-2 hover:text-ink transition-colors cursor-pointer border-t border-line"
                                                       >
                                                         <img
                                                           src="https://www.google.com/s2/favicons?domain=traxsource.com&sz=16"
@@ -3712,7 +3692,7 @@ function AppInner() {
                                                         setOpenStoreLinkKey(null);
                                                       }
                                                     }}
-                                                    className={`transition-colors cursor-pointer ${isSearchOpen ? "text-[#7c3aed]" : "text-[#b6c2d0] hover:text-[#7c3aed]"}`}
+                                                    className={`transition-colors cursor-pointer ${isSearchOpen ? "text-signal" : "text-ink-3 hover:text-signal"}`}
                                                     title="Search in library"
                                                     aria-label="Search in library"
                                                   >
@@ -3741,7 +3721,7 @@ function AppInner() {
                                                     </svg>
                                                   </button>
                                                   {isSearchOpen && (
-                                                    <div className="absolute right-0 bottom-full mb-1 z-20 w-64 rounded-md border border-[#363650] bg-[#20202e] shadow-xl overflow-hidden">
+                                                    <div className="absolute right-0 bottom-full mb-1 z-20 w-64 rounded-md border border-line-2 bg-raised shadow-xl overflow-hidden">
                                                       <input
                                                         autoFocus
                                                         type="text"
@@ -3758,7 +3738,7 @@ function AppInner() {
                                                           }
                                                         }}
                                                         placeholder="Search library…"
-                                                        className="w-full bg-transparent px-3 py-2 text-xs text-[#e2e8f0] placeholder-[#b6c2d0] focus:outline-none border-b border-[#2c2c42]"
+                                                        className="w-full bg-transparent px-3 py-2 text-xs text-ink placeholder-ink-3 focus:outline-none border-b border-line"
                                                       />
                                                       {searchResults.length > 0 ? (
                                                         <div className="max-h-48 overflow-y-auto">
@@ -3804,12 +3784,12 @@ function AppInner() {
                                                                     "",
                                                                   );
                                                                 }}
-                                                                className="w-full text-left px-3 py-2 text-xs hover:bg-[#26263c] transition-colors border-t border-[#2c2c42] first:border-t-0 cursor-pointer"
+                                                                className="w-full text-left px-3 py-2 text-xs hover:bg-raised-2 transition-colors border-t border-line first:border-t-0 cursor-pointer"
                                                               >
-                                                                <div className="text-[#e2e8f0] truncate">
+                                                                <div className="text-ink truncate">
                                                                   {song.title}
                                                                 </div>
-                                                                <div className="text-[#b6c2d0] truncate">
+                                                                <div className="text-ink-3 truncate">
                                                                   {song.artist}
                                                                 </div>
                                                               </button>
@@ -3817,11 +3797,11 @@ function AppInner() {
                                                           )}
                                                         </div>
                                                       ) : manualMatchQuery.trim() ? (
-                                                        <div className="px-3 py-2.5 text-xs text-[#b6c2d0]">
+                                                        <div className="px-3 py-2.5 text-xs text-ink-3">
                                                           No results
                                                         </div>
                                                       ) : (
-                                                        <div className="px-3 py-2.5 text-xs text-[#b6c2d0]">
+                                                        <div className="px-3 py-2.5 text-xs text-ink-3">
                                                           Type to search your
                                                           library…
                                                         </div>
@@ -3840,12 +3820,12 @@ function AppInner() {
                                                         setTimeout(() => setCopiedLinkKey(k => k === key ? null : k), 1500);
                                                       });
                                                     }}
-                                                    className="text-[#b6c2d0] hover:text-[#1db954] transition-colors cursor-pointer flex-shrink-0"
+                                                    className="text-ink-3 hover:text-spotify transition-colors cursor-pointer flex-shrink-0"
                                                     title="Copy Spotify link"
                                                     aria-label="Copy Spotify link"
                                                   >
                                                     {copiedLinkKey === key ? (
-                                                      <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#1db954" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                                                      <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke={palette['spotify']} strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
                                                         <polyline points="20 6 9 17 4 12"/>
                                                       </svg>
                                                     ) : (
@@ -3923,6 +3903,7 @@ function AppInner() {
       {activeTab === "History" && (
         <main className="px-2 py-6 flex-1 overflow-y-auto">
           <HistoryTab
+            onGoGenerate={() => setActiveTab("Set Generator")}
             history={history}
             setHistory={setHistory}
             setImportHistory={setImportHistory}
@@ -3970,28 +3951,28 @@ function AppInner() {
           onClick={() => { setSpotifyPlaylistPicker(null); setSpotifyPickerSearch(""); }}
         >
           <div
-            className="w-full max-w-md rounded-xl border border-[#363650] bg-[#20202e] flex flex-col max-h-[70vh]"
+            className="w-full max-w-md rounded-xl border border-line-2 bg-raised flex flex-col max-h-[70vh]"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex items-center justify-between px-4 py-3 border-b border-[#2c2c42] shrink-0">
-              <h3 className="text-sm font-semibold text-[#e2e8f0]">
+            <div className="flex items-center justify-between px-4 py-3 border-b border-line shrink-0">
+              <h3 className="text-sm font-semibold text-ink">
                 Your Spotify Playlists
               </h3>
               <button
-                className="text-xs text-[#ccd6e2] hover:text-[#e2e8f0] cursor-pointer"
+                className="text-xs text-ink-2 hover:text-ink cursor-pointer"
                 onClick={() => { setSpotifyPlaylistPicker(null); setSpotifyPickerSearch(""); }}
               >
                 Close
               </button>
             </div>
-            <div className="px-3 py-2 border-b border-[#2c2c42] shrink-0">
+            <div className="px-3 py-2 border-b border-line shrink-0">
               <input
                 autoFocus
                 type="text"
                 value={spotifyPickerSearch}
                 onChange={(e) => setSpotifyPickerSearch(e.target.value)}
                 placeholder="Search playlists…"
-                className="w-full bg-[#26263c] border border-[#363650] rounded-lg px-3 py-1.5 text-sm text-[#e2e8f0] placeholder-[#9aa8ba] focus:outline-none focus:border-[#7c3aed] transition-colors"
+                className="w-full bg-raised-2 border border-line-2 rounded-lg px-3 py-1.5 text-sm text-ink placeholder-ink-4 focus:outline-none focus:border-signal transition-colors"
               />
             </div>
             <div className="overflow-y-auto flex-1">
@@ -4001,7 +3982,7 @@ function AppInner() {
                   ? spotifyPlaylistPicker.filter((pl) => pl.name.toLowerCase().includes(q))
                   : spotifyPlaylistPicker;
                 if (filtered.length === 0) return (
-                  <p className="text-sm text-[#ccd6e2] px-4 py-6 text-center">
+                  <p className="text-sm text-ink-2 px-4 py-6 text-center">
                     {q ? "No playlists match your search." : "No playlists found."}
                   </p>
                 );
@@ -4016,7 +3997,7 @@ function AppInner() {
                         library,
                       );
                     }}
-                    className="w-full flex items-center gap-3 px-4 py-3 border-b border-[#2c2c42] hover:bg-[#26263c] transition-colors cursor-pointer text-left"
+                    className="w-full flex items-center gap-3 px-4 py-3 border-b border-line hover:bg-raised-2 transition-colors cursor-pointer text-left"
                   >
                     {pl.imageUrl ? (
                       <img
@@ -4025,15 +4006,15 @@ function AppInner() {
                         className="w-9 h-9 rounded object-cover shrink-0"
                       />
                     ) : (
-                      <div className="w-9 h-9 rounded bg-[#363650] shrink-0 flex items-center justify-center text-[#b6c2d0] text-xs">
+                      <div className="w-9 h-9 rounded bg-line-2 shrink-0 flex items-center justify-center text-ink-3 text-xs">
                         ♪
                       </div>
                     )}
                     <div className="flex-1 min-w-0">
-                      <div className="text-sm text-[#e2e8f0] truncate">
+                      <div className="text-sm text-ink truncate">
                         {pl.name}
                       </div>
-                      <div className="text-[11px] text-[#b6c2d0]">
+                      <div className="text-[11px] text-ink-3">
                         {pl.trackCount} tracks
                       </div>
                     </div>
@@ -4056,18 +4037,18 @@ function AppInner() {
           }}
         >
           <div
-            className="w-full max-w-md rounded-xl border border-[#363650] bg-[#20202e] p-4"
+            className="w-full max-w-md rounded-xl border border-line-2 bg-raised p-4"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between mb-3">
-              <h3 className="text-sm font-semibold text-[#e2e8f0]">
+              <h3 className="text-sm font-semibold text-ink">
                 Select Playlists{" "}
-                <span className="text-[11px] font-normal text-[#b6c2d0]">
+                <span className="text-[11px] font-normal text-ink-3">
                   (up to {MAX_APPLE_PLAYLISTS})
                 </span>
               </h3>
               <button
-                className="text-xs text-[#ccd6e2] hover:text-[#e2e8f0] cursor-pointer"
+                className="text-xs text-ink-2 hover:text-ink cursor-pointer"
                 onClick={() => {
                   setPlaylistPicker(null);
                   setPlaylistSearch("");
@@ -4087,14 +4068,14 @@ function AppInner() {
                   runAppleMusicAnalysis(ALL_APPLE_MUSIC);
                 }}
                 disabled={analysisQueue.some((item) => item.playlistName === ALL_APPLE_MUSIC)}
-                className="w-full mb-3 flex items-center gap-3 rounded-lg border border-[#7c3aed]/50 bg-[#7c3aed]/10 px-3 py-2.5 text-left hover:bg-[#7c3aed]/20 transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                className="w-full mb-3 flex items-center gap-3 rounded-lg border border-signal/50 bg-signal/10 px-3 py-2.5 text-left hover:bg-signal/20 transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
               >
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" className="text-[#e2e8f0] flex-shrink-0" aria-hidden>
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" className="text-ink flex-shrink-0" aria-hidden>
                   <path d="M17.057 12.781c.032 2.588 2.254 3.462 2.287 3.477-.023.074-.351 1.204-1.151 2.371-.691 1.012-1.411 2.018-2.54 2.038-1.111.02-1.469-.658-2.738-.658-1.27 0-1.666.638-2.718.678-1.091.039-1.911-1.077-2.606-2.079-1.42-2.05-2.505-5.787-1.045-8.311.725-1.254 2.015-2.049 3.411-2.069 1.054-.02 2.049.71 2.693.71.643 0 1.839-.889 3.102-.759.53.021 2.017.213 2.971 1.611-.077.047-1.771 1.033-1.666 3.071zM14.7 5.124c.574-.694.962-1.66.856-2.624-.828.033-1.83.552-2.424 1.246-.532.616-.998 1.6-.873 2.544.923.072 1.866-.469 2.441-1.166z"/>
                 </svg>
                 <span className="flex-1 min-w-0">
-                  <span className="block text-sm font-medium text-[#e2e8f0]">Import entire Apple Music library</span>
-                  <span className="block text-[11px] text-[#b6c2d0]">All local tracks + all {playlistPicker.length} playlists. Already-analysed tracks are skipped.</span>
+                  <span className="block text-sm font-medium text-ink">Import entire Apple Music library</span>
+                  <span className="block text-[11px] text-ink-3">All local tracks + all {playlistPicker.length} playlists. Already-analysed tracks are skipped.</span>
                 </span>
               </button>
             )}
@@ -4105,11 +4086,11 @@ function AppInner() {
                 value={playlistSearch}
                 onChange={(e) => setPlaylistSearch(e.target.value)}
                 autoFocus
-                className="w-full mb-3 px-3 py-2 text-sm rounded-md border border-[#363650] bg-[#1c1c2e] text-[#e2e8f0] placeholder-[#b6c2d0] focus:outline-none focus:border-[#7c3aed] transition-colors"
+                className="w-full mb-3 px-3 py-2 text-sm rounded-md border border-line-2 bg-raised text-ink placeholder-ink-3 focus:outline-none focus:border-signal transition-colors"
               />
             )}
             {playlistPicker.length === 0 ? (
-              <p className="text-sm text-[#ccd6e2] py-4">
+              <p className="text-sm text-ink-2 py-4">
                 No playlists found in Apple Music.
               </p>
             ) : (
@@ -4118,7 +4099,7 @@ function AppInner() {
                   p.name.toLowerCase().includes(playlistSearch.toLowerCase()),
                 );
                 return filtered.length === 0 ? (
-                  <p className="text-sm text-[#ccd6e2] py-4 text-center">
+                  <p className="text-sm text-ink-2 py-4 text-center">
                     No playlists match "{playlistSearch}".
                   </p>
                 ) : (
@@ -4147,8 +4128,8 @@ function AppInner() {
                             style={{
                               cursor: "pointer",
                               opacity: !selected && atLimit ? 0.4 : 1,
-                              borderColor: selected ? "#7c3aed" : "#363650",
-                              backgroundColor: selected ? "#1a0d2e" : "#1c1c2e",
+                              borderColor: selected ? "var(--color-signal)" : "var(--color-line-2)",
+                              backgroundColor: selected ? "#1a0d2e" : "var(--color-raised)",
                             }}
                           >
                             <div className="flex items-center gap-2">
@@ -4156,14 +4137,14 @@ function AppInner() {
                               <span
                                 className="w-3.5 h-3.5 rounded border flex items-center justify-center flex-shrink-0"
                                 style={{
-                                  borderColor: selected ? "#7c3aed" : imported ? "#424f63" : "#363650",
-                                  backgroundColor: selected ? "#7c3aed" : imported ? "#262f3e" : "transparent",
+                                  borderColor: selected ? "var(--color-signal)" : imported ? "var(--color-line-2)" : "var(--color-line-2)",
+                                  backgroundColor: selected ? "var(--color-signal)" : imported ? "var(--color-raised-2)" : "transparent",
                                 }}
                               >
                                 {(selected || imported) && (
                                   <svg
                                     className="w-2.5 h-2.5"
-                                    style={{ color: selected ? "#fff" : "#8292a4" }}
+                                    style={{ color: selected ? "#fff" : "var(--color-ink-5)" }}
                                     fill="none"
                                     viewBox="0 0 24 24"
                                     stroke="currentColor"
@@ -4173,10 +4154,10 @@ function AppInner() {
                                   </svg>
                                 )}
                               </span>
-                              <span className="text-sm flex-1 min-w-0 truncate" style={{ color: imported ? "#8292a4" : "#e2e8f0" }}>
+                              <span className="text-sm flex-1 min-w-0 truncate" style={{ color: imported ? "var(--color-ink-5)" : "var(--color-ink)" }}>
                                 {playlist.name}
                               </span>
-                              <span className="text-[11px] flex-shrink-0" style={{ color: imported ? "#58656e" : "#8394a8" }}>
+                              <span className="text-[11px] flex-shrink-0" style={{ color: imported ? "#58656e" : "var(--color-ink-5)" }}>
                                 {`${playlist.count} track${playlist.count === 1 ? "" : "s"}`}{imported ? (selected ? " · re-sync" : " · in library") : ""}
                               </span>
                             </div>
@@ -4190,7 +4171,7 @@ function AppInner() {
                                 aria-label={`Re-sync ${playlist.name}`}
                                 disabled={syncing}
                                 onClick={() => runAppleMusicAnalysis(playlist.name, undefined, { keepPickerOpen: true })}
-                                className="flex-shrink-0 w-9 rounded-md border border-[#363650] bg-[#1c1c2e] text-sm text-[#b6c2d0] hover:text-[#a78bfa] hover:border-[#7c3aed] disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
+                                className="flex-shrink-0 w-9 rounded-md border border-line-2 bg-raised text-sm text-ink-3 hover:text-signal-soft hover:border-signal disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
                               >
                                 {syncing ? "…" : "↺"}
                               </button>
@@ -4214,7 +4195,7 @@ function AppInner() {
                                   return next;
                                 });
                               }}
-                              className="w-full rounded px-2 py-1 text-xs bg-[#1c1c2e] border border-[#363650] text-[#ccd6e2] focus:outline-none focus:border-[#7c3aed]"
+                              className="w-full rounded px-2 py-1 text-xs bg-raised border border-line-2 text-ink-2 focus:outline-none focus:border-signal"
                             >
                               <option value="">BPM range: Auto-detect</option>
                               {GENRE_BPM_RANGES.map(({ keywords, range }) => {
@@ -4235,8 +4216,8 @@ function AppInner() {
               })()
             )}
             {playlistPicker.length > 0 && (
-              <div className="mt-3 pt-3 border-t border-[#363650] flex items-center justify-between gap-2">
-                <span className="text-[11px] text-[#b6c2d0]">
+              <div className="mt-3 pt-3 border-t border-line-2 flex items-center justify-between gap-2">
+                <span className="text-[11px] text-ink-3">
                   {selectedPlaylists.length}/{MAX_APPLE_PLAYLISTS} selected
                 </span>
                 <button
@@ -4251,7 +4232,7 @@ function AppInner() {
                       runAppleMusicAnalysis(name, hintsSnapshot.get(name));
                     }
                   }}
-                  className="text-xs font-medium px-3 py-1.5 rounded-md bg-[#7c3aed] text-white hover:bg-[#9333ea] transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                  className="text-xs font-medium px-3 py-1.5 rounded-md bg-signal text-on-signal hover:bg-signal-strong transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
                 >
                   {selectedPlaylists.length > 0 && selectedPlaylists.every((n) => analyzedApplePlaylists.has(n)) ? "Re-sync" : "Analyze"}{" "}
                   {selectedPlaylists.length > 0
@@ -4270,15 +4251,15 @@ function AppInner() {
           onClick={() => setSwapModal(null)}
         >
           <div
-            className="w-full max-w-md rounded-xl border border-[#363650] bg-[#20202e] p-4"
+            className="w-full max-w-md rounded-xl border border-line-2 bg-raised p-4"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between mb-3">
-              <h3 className="text-xs font-semibold uppercase tracking-widest text-[#b6c2d0]">
+              <h3 className="text-xs font-semibold uppercase tracking-widest text-ink-3">
                 Best replacements
               </h3>
               <button
-                className="text-xs text-[#b6c2d0] hover:text-[#e2e8f0] cursor-pointer transition-colors"
+                className="text-xs text-ink-3 hover:text-ink cursor-pointer transition-colors"
                 onClick={() => setSwapModal(null)}
               >
                 ✕
@@ -4286,11 +4267,11 @@ function AppInner() {
             </div>
 
             {swapModal.suggestions.length === 0 ? (
-              <p className="text-sm text-[#b6c2d0] py-4 text-center">
+              <p className="text-sm text-ink-3 py-4 text-center">
                 No other tracks in your library fit this slot well enough.
               </p>
             ) : (
-              <div className="flex flex-col divide-y divide-[#2c2c42]">
+              <div className="flex flex-col divide-y divide-line">
                 {swapModal.suggestions.map(({ song, breakdown }) => {
                   const color = camelotColor(song.camelot);
                   const eDeltaSign = breakdown.energyDelta >= 0 ? "+" : "";
@@ -4304,14 +4285,14 @@ function AppInner() {
                     <button
                       key={song.file}
                       onClick={() => applySwapSuggestion(song)}
-                      className="w-full text-left px-2 py-3 hover:bg-[#1c1c2e] transition-colors cursor-pointer group rounded-lg"
+                      className="w-full text-left px-2 py-3 hover:bg-raised transition-colors cursor-pointer group rounded-lg"
                     >
                       <div className="flex items-start gap-2">
                         <div className="flex-1 min-w-0">
-                          <div className="text-sm font-medium text-[#e2e8f0] truncate group-hover:text-white">
+                          <div className="text-sm font-medium text-ink truncate group-hover:text-ink">
                             {song.title}
                           </div>
-                          <div className="text-xs text-[#b6c2d0] truncate mt-0.5">
+                          <div className="text-xs text-ink-3 truncate mt-0.5">
                             {song.artist}
                           </div>
                         </div>
@@ -4333,7 +4314,7 @@ function AppInner() {
                       <div className="flex items-center gap-3 mt-1.5">
                         <span
                           className="text-[10px] tabular-nums"
-                          style={{ color: bpmOk ? "#8394a8" : "#f59e0b" }}
+                          style={{ color: bpmOk ? "var(--color-ink-5)" : "var(--color-warn)" }}
                         >
                           {song.bpm > 0 ? `${Math.round(song.bpm)} BPM` : "—"}
                         </span>
@@ -4342,8 +4323,8 @@ function AppInner() {
                           style={{
                             color:
                               Math.abs(breakdown.energyDelta) <= 0.2
-                                ? "#8394a8"
-                                : "#f59e0b",
+                                ? "var(--color-ink-5)"
+                                : "var(--color-warn)",
                           }}
                         >
                           E {eDeltaSign}
@@ -4354,7 +4335,7 @@ function AppInner() {
                           <span
                             title="Harmonic fit"
                             style={{
-                              color: harmonicOk ? "#22c55e" : "#f59e0b",
+                              color: harmonicOk ? "var(--color-good)" : "var(--color-warn)",
                               fontSize: 8,
                             }}
                           >
@@ -4363,7 +4344,7 @@ function AppInner() {
                           {breakdown.venueFit && (
                             <span
                               title="Venue fit"
-                              style={{ color: "#22c55e", fontSize: 8 }}
+                              style={{ color: "var(--color-good)", fontSize: 8 }}
                             >
                               ✦
                             </span>
@@ -4371,7 +4352,7 @@ function AppInner() {
                           {breakdown.tagOverlap && (
                             <span
                               title="Shared vibe tags"
-                              style={{ color: "#a855f7", fontSize: 8 }}
+                              style={{ color: "var(--color-signal-soft)", fontSize: 8 }}
                             >
                               ●
                             </span>
@@ -4400,18 +4381,18 @@ function AppInner() {
           }}
         >
           <div
-            className={`w-full rounded-xl border border-[#363650] bg-[#20202e] p-6 ${spotifyExportStatus.phase === "review" ? "max-w-lg" : "max-w-sm"}`}
+            className={`w-full rounded-xl border border-line-2 bg-raised p-6 ${spotifyExportStatus.phase === "review" ? "max-w-lg" : "max-w-sm"}`}
             onClick={(e) => e.stopPropagation()}
           >
             {spotifyExportStatus.phase === "searching" && (
               <>
-                <h3 className="text-sm font-semibold text-[#e2e8f0] mb-4">
+                <h3 className="text-sm font-semibold text-ink mb-4">
                   Searching Spotify…
                 </h3>
                 <div className="flex flex-col gap-3">
-                  <div className="w-full h-1.5 rounded-full bg-[#262f3e] overflow-hidden">
+                  <div className="w-full h-1.5 rounded-full bg-raised-2 overflow-hidden">
                     <div
-                      className="h-full bg-[#1db954] transition-all"
+                      className="h-full bg-spotify transition-all"
                       style={{
                         width:
                           spotifyExportStatus.total > 0
@@ -4420,7 +4401,7 @@ function AppInner() {
                       }}
                     />
                   </div>
-                  <span className="text-xs text-[#ccd6e2] tabular-nums">
+                  <span className="text-xs text-ink-2 tabular-nums">
                     {spotifyExportStatus.completed} /{" "}
                     {spotifyExportStatus.total} tracks
                   </span>
@@ -4431,10 +4412,10 @@ function AppInner() {
             {spotifyExportStatus.phase === "review" && (
               <>
                 <div className="flex items-center justify-between mb-4">
-                  <h3 className="text-sm font-semibold text-[#e2e8f0]">
+                  <h3 className="text-sm font-semibold text-ink">
                     Review Spotify matches
                   </h3>
-                  <span className="text-xs text-[#b6c2d0]">
+                  <span className="text-xs text-ink-3">
                     {
                       spotifyExportStatus.matches.filter(
                         (m) => m.match && !m.excluded,
@@ -4448,16 +4429,16 @@ function AppInner() {
                     ({ track, match, confidence, excluded }, idx) => (
                       <div
                         key={track.file}
-                        className={`grid grid-cols-[20px_1fr_1fr_24px] gap-2 items-start py-1.5 border-b border-[#2c2c42] last:border-0 ${excluded ? "opacity-40" : ""}`}
+                        className={`grid grid-cols-[20px_1fr_1fr_24px] gap-2 items-start py-1.5 border-b border-line last:border-0 ${excluded ? "opacity-40" : ""}`}
                       >
-                        <span className="text-[11px] text-[#b6c2d0] tabular-nums pt-0.5">
+                        <span className="text-[11px] text-ink-3 tabular-nums pt-0.5">
                           {idx + 1}
                         </span>
                         <div className="min-w-0">
-                          <div className="text-xs text-[#e2e8f0] truncate">
+                          <div className="text-xs text-ink truncate">
                             {track.title}
                           </div>
-                          <div className="text-[11px] text-[#b6c2d0] truncate">
+                          <div className="text-[11px] text-ink-3 truncate">
                             {track.artist}
                           </div>
                         </div>
@@ -4465,16 +4446,16 @@ function AppInner() {
                           {match ? (
                             <>
                               <div
-                                className={`text-xs truncate ${confidence === "exact" ? "text-[#1db954]" : "text-[#f59e0b]"}`}
+                                className={`text-xs truncate ${confidence === "exact" ? "text-spotify" : "text-warn"}`}
                               >
                                 {match.name}
                               </div>
-                              <div className="text-[11px] text-[#b6c2d0] truncate">
+                              <div className="text-[11px] text-ink-3 truncate">
                                 {match.artists}
                               </div>
                             </>
                           ) : (
-                            <div className="text-xs text-[#ef4444]">
+                            <div className="text-xs text-bad">
                               Not found
                             </div>
                           )}
@@ -4484,7 +4465,7 @@ function AppInner() {
                           title={
                             excluded ? "Re-include" : "Remove from playlist"
                           }
-                          className="mt-0.5 text-[#b6c2d0] hover:text-[#e2e8f0] transition-colors cursor-pointer text-xs leading-none"
+                          className="mt-0.5 text-ink-3 hover:text-ink transition-colors cursor-pointer text-xs leading-none"
                         >
                           {excluded ? "↩" : "✕"}
                         </button>
@@ -4492,7 +4473,7 @@ function AppInner() {
                     ),
                   )}
                 </div>
-                <p role="note" className="mb-3 text-xs text-[#f59e0b] bg-[#f59e0b0d] border border-[#f59e0b33] rounded-md px-3 py-2">
+                <p role="note" className="mb-3 text-xs text-warn bg-warn/5 border border-warn/20 rounded-md px-3 py-2">
                   ⚠ Spotify makes playlists created by apps public. Afterwards, open it in Spotify → ••• → Make private.
                 </p>
                 <div className="flex gap-2">
@@ -4506,13 +4487,13 @@ function AppInner() {
                     disabled={spotifyExportStatus.matches.every(
                       (m) => !m.match || m.excluded,
                     )}
-                    className="flex-1 px-4 py-2 rounded-md bg-[#1db954] text-[#000] text-sm font-semibold hover:bg-[#1ed760] transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                    className="flex-1 px-4 py-2 rounded-md bg-spotify text-[#000] text-sm font-semibold hover:bg-spotify-hi transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
                   >
                     Create playlist
                   </button>
                   <button
                     onClick={() => setSpotifyExportStatus(null)}
-                    className="px-4 py-2 rounded-md border border-[#363650] text-sm text-[#ccd6e2] hover:text-[#e2e8f0] transition-colors cursor-pointer"
+                    className="px-4 py-2 rounded-md border border-line-2 text-sm text-ink-2 hover:text-ink transition-colors cursor-pointer"
                   >
                     Cancel
                   </button>
@@ -4521,20 +4502,20 @@ function AppInner() {
             )}
 
             {spotifyExportStatus.phase === "creating" && (
-              <p className="text-sm text-[#ccd6e2]">Creating playlist…</p>
+              <p className="text-sm text-ink-2">Creating playlist…</p>
             )}
 
             {spotifyExportStatus.phase === "done" && (
               <>
-                <h3 className="text-sm font-semibold text-[#e2e8f0] mb-3">
+                <h3 className="text-sm font-semibold text-ink mb-3">
                   Playlist created
                 </h3>
-                <p className="text-sm text-[#ccd6e2] mb-4">
+                <p className="text-sm text-ink-2 mb-4">
                   {spotifyExportStatus.matched} of {spotifyExportStatus.total}{" "}
                   tracks added.
                 </p>
                 {spotifyExportStatus.isPublic !== false && (
-                  <p role="note" className="mb-4 text-xs text-[#f59e0b] bg-[#f59e0b0d] border border-[#f59e0b33] rounded-md px-3 py-2">
+                  <p role="note" className="mb-4 text-xs text-warn bg-warn/5 border border-warn/20 rounded-md px-3 py-2">
                     Spotify lists this playlist as public. To hide it, open it in Spotify → ••• → Make private.
                   </p>
                 )}
@@ -4544,13 +4525,13 @@ function AppInner() {
                     target="_blank"
                     rel="noreferrer"
                     onClick={() => setSpotifyExportStatus(null)}
-                    className="flex-1 text-center px-4 py-2 rounded-md bg-[#1db954] text-[#000] text-sm font-semibold hover:bg-[#1ed760] transition-colors"
+                    className="flex-1 text-center px-4 py-2 rounded-md bg-spotify text-[#000] text-sm font-semibold hover:bg-spotify-hi transition-colors"
                   >
                     Open in Spotify
                   </a>
                   <button
                     onClick={() => setSpotifyExportStatus(null)}
-                    className="px-4 py-2 rounded-md border border-[#363650] text-sm text-[#ccd6e2] hover:text-[#e2e8f0] transition-colors cursor-pointer"
+                    className="px-4 py-2 rounded-md border border-line-2 text-sm text-ink-2 hover:text-ink transition-colors cursor-pointer"
                   >
                     Close
                   </button>
@@ -4560,15 +4541,15 @@ function AppInner() {
 
             {spotifyExportStatus.phase === "error" && (
               <>
-                <h3 className="text-sm font-semibold text-[#ef4444] mb-3">
+                <h3 className="text-sm font-semibold text-bad mb-3">
                   Export failed
                 </h3>
-                <p className="text-sm text-[#ccd6e2] mb-4">
+                <p className="text-sm text-ink-2 mb-4">
                   {spotifyExportStatus.message}
                 </p>
                 <button
                   onClick={() => setSpotifyExportStatus(null)}
-                  className="px-4 py-2 rounded-md border border-[#363650] text-sm text-[#ccd6e2] hover:text-[#e2e8f0] transition-colors cursor-pointer"
+                  className="px-4 py-2 rounded-md border border-line-2 text-sm text-ink-2 hover:text-ink transition-colors cursor-pointer"
                 >
                   Close
                 </button>

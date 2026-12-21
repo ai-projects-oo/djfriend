@@ -47,11 +47,11 @@ export default function PlayerBar({ track, audioRef, playing, onToggle, onClose 
   const progress = duration > 0 ? currentTime / duration : 0;
 
   return (
-    <div className="fixed bottom-0 left-0 right-0 z-50 bg-[#1c1c2e] border-t border-[#2c2c42] px-4 py-3 flex items-center gap-4">
+    <div className="fixed bottom-0 left-0 right-0 z-50 bg-raised border-t border-line px-4 py-3 flex items-center gap-4">
       {/* Play / Pause */}
       <button
         onClick={onToggle}
-        className="flex-shrink-0 w-9 h-9 rounded-full bg-[#7c3aed] hover:bg-[#6d28d9] flex items-center justify-center transition-colors cursor-pointer"
+        className="flex-shrink-0 w-9 h-9 rounded-full bg-signal hover:bg-signal-strong flex items-center justify-center transition-colors cursor-pointer"
         aria-label={playing ? "Pause" : "Play"}
       >
         {playing ? (
@@ -68,34 +68,34 @@ export default function PlayerBar({ track, audioRef, playing, onToggle, onClose 
 
       {/* Track info */}
       <div className="flex-shrink-0 min-w-0 w-48">
-        <div className="text-sm font-medium text-[#e2e8f0] truncate leading-tight">{track.title}</div>
-        <div className="text-[11px] text-[#9aa8ba] truncate mt-0.5">
+        <div className="text-sm font-medium text-ink truncate leading-tight">{track.title}</div>
+        <div className="text-[11px] text-ink-4 truncate mt-0.5">
           {track.artist ?? ""}
-          {track.bpm && <span className="ml-2 text-[#a3b0c2]">{Math.round(track.bpm)} BPM</span>}
-          {track.camelot && <span className="ml-2 text-[#a3b0c2]">{track.camelot}</span>}
+          {track.bpm && <span className="ml-2 text-ink-3">{Math.round(track.bpm)} BPM</span>}
+          {track.camelot && <span className="ml-2 text-ink-3">{track.camelot}</span>}
         </div>
       </div>
 
       {/* Progress */}
       <div className="flex-1 flex items-center gap-3 min-w-0">
-        <span className="flex-shrink-0 text-[11px] text-[#9aa8ba] tabular-nums w-8 text-right">{fmt(currentTime)}</span>
+        <span className="flex-shrink-0 text-[11px] text-ink-4 tabular-nums w-8 text-right">{fmt(currentTime)}</span>
         <div
           ref={barRef}
           onClick={seek}
-          className="flex-1 h-1.5 bg-[#2c2c42] rounded-full cursor-pointer relative overflow-hidden group"
+          className="flex-1 h-1.5 bg-line rounded-full cursor-pointer relative overflow-hidden group"
         >
           <div
-            className="absolute inset-y-0 left-0 bg-[#7c3aed] rounded-full transition-none"
+            className="absolute inset-y-0 left-0 bg-signal rounded-full transition-none"
             style={{ width: `${progress * 100}%` }}
           />
         </div>
-        <span className="flex-shrink-0 text-[11px] text-[#a3b0c2] tabular-nums w-8">{fmt(duration)}</span>
+        <span className="flex-shrink-0 text-[11px] text-ink-3 tabular-nums w-8">{fmt(duration)}</span>
       </div>
 
       {/* Close */}
       <button
         onClick={onClose}
-        className="flex-shrink-0 text-[#a3b0c2] hover:text-[#ccd6e2] transition-colors cursor-pointer"
+        className="flex-shrink-0 text-ink-3 hover:text-ink-2 transition-colors cursor-pointer"
         aria-label="Close player"
       >
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">

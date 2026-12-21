@@ -40,8 +40,8 @@ export default function PhonePairing({ pairing, status, onPair, onUnpair, onSync
 
   return (
     <div id="phone-sync">
-      <h3 className="text-xs font-semibold uppercase tracking-widest text-[#b6c2d0] mb-1">Phone</h3>
-      <p className="text-[11px] text-[#9aa8ba] mb-3 leading-snug">
+      <h3 className="text-xs font-semibold uppercase tracking-widest text-ink-3 mb-1">Phone</h3>
+      <p className="text-[11px] text-ink-4 mb-3 leading-snug">
         Pair the DJFriend phone app to sync your library, playlists, sets and vinyl keys. Everything is encrypted on your devices —
         the sync server only stores data it can't read. No account needed.
       </p>
@@ -49,45 +49,45 @@ export default function PhonePairing({ pairing, status, onPair, onUnpair, onSync
       {!pairing ? (
         <div className="flex flex-col gap-2">
           <div className="flex items-center gap-2">
-            <button type="button" onClick={() => { onPair(relay); setShowQr(true); }} className={`${btn} bg-[#7c3aed] hover:bg-[#6d28d9] text-white`}>
+            <button type="button" onClick={() => { onPair(relay); setShowQr(true); }} className={`${btn} bg-signal hover:bg-signal-strong text-on-signal`}>
               Pair a phone
             </button>
-            <button type="button" onClick={() => setAdvanced(a => !a)} className="text-[10px] text-[#9aa8ba] hover:text-[#ccd6e2] cursor-pointer">
+            <button type="button" onClick={() => setAdvanced(a => !a)} className="text-[10px] text-ink-4 hover:text-ink-2 cursor-pointer">
               {advanced ? "Hide" : "Advanced"}
             </button>
           </div>
           {advanced && (
-            <label className="flex flex-col gap-1 text-[10px] text-[#9aa8ba]">
+            <label className="flex flex-col gap-1 text-[10px] text-ink-4">
               Sync server
               <input value={relay} onChange={e => setRelay(e.target.value)} aria-label="Sync server URL"
-                className="bg-[#1c1c2e] border border-[#2c2c42] rounded px-2 py-1 text-[11px] text-[#e2e8f0] focus:outline-none focus:border-[#7c3aed]" />
+                className="bg-raised border border-line rounded px-2 py-1 text-[11px] text-ink focus:outline-none focus:border-signal" />
             </label>
           )}
         </div>
       ) : (
         <div className="flex flex-col gap-3">
           <div className="flex items-center gap-2 text-[11px]">
-            <span className={`w-2 h-2 rounded-full ${status.error ? "bg-[#ef4444]" : status.syncing ? "bg-[#f59e0b] animate-pulse" : "bg-[#22c55e]"}`} aria-hidden />
-            <span className="text-[#ccd6e2]">
+            <span className={`w-2 h-2 rounded-full ${status.error ? "bg-bad" : status.syncing ? "bg-warn animate-pulse" : "bg-good"}`} aria-hidden />
+            <span className="text-ink-2">
               {status.error ? `Sync error: ${status.error}` : status.syncing ? "Syncing…" : status.lastSync ? `Synced ${ago(status.lastSync)}` : "Paired — waiting for first sync"}
             </span>
           </div>
           <div className="flex flex-wrap gap-2">
-            <button type="button" onClick={() => { setShowQr(s => !s); setCopied(false); }} className={`${btn} border border-[#363650] text-[#ccd6e2] hover:text-[#e2e8f0]`}>
+            <button type="button" onClick={() => { setShowQr(s => !s); setCopied(false); }} className={`${btn} border border-line-2 text-ink-2 hover:text-ink`}>
               {showQr ? "Hide QR code" : "Show QR code"}
             </button>
-            <button type="button" onClick={onSyncNow} disabled={status.syncing} className={`${btn} border border-[#363650] text-[#ccd6e2] hover:text-[#e2e8f0] disabled:opacity-40`}>
+            <button type="button" onClick={onSyncNow} disabled={status.syncing} className={`${btn} border border-line-2 text-ink-2 hover:text-ink disabled:opacity-40`}>
               Sync now
             </button>
             {!confirmUnpair ? (
-              <button type="button" onClick={() => setConfirmUnpair(true)} className={`${btn} border border-[#ef4444]/40 text-[#ef4444]/80 hover:bg-[#ef4444]/10`}>
+              <button type="button" onClick={() => setConfirmUnpair(true)} className={`${btn} border border-bad/40 text-bad/80 hover:bg-bad/10`}>
                 Unpair
               </button>
             ) : (
-              <span className="flex items-center gap-2 text-[11px] text-[#ccd6e2]">
+              <span className="flex items-center gap-2 text-[11px] text-ink-2">
                 Unpair all phones and delete the synced copy?
-                <button type="button" onClick={() => { void onUnpair(); setConfirmUnpair(false); setShowQr(false); }} className={`${btn} bg-[#ef4444] text-white`}>Unpair</button>
-                <button type="button" onClick={() => setConfirmUnpair(false)} className={`${btn} text-[#9aa8ba]`}>Cancel</button>
+                <button type="button" onClick={() => { void onUnpair(); setConfirmUnpair(false); setShowQr(false); }} className={`${btn} bg-bad text-white`}>Unpair</button>
+                <button type="button" onClick={() => setConfirmUnpair(false)} className={`${btn} text-ink-4`}>Cancel</button>
               </span>
             )}
           </div>
@@ -95,16 +95,16 @@ export default function PhonePairing({ pairing, status, onPair, onUnpair, onSync
             <div className="flex items-start gap-3">
               {qr
                 ? <img src={qr} alt="Pairing QR code — scan with the DJFriend phone app" width={180} height={180} className="rounded-lg bg-white p-1" />
-                : <div className="w-[180px] h-[180px] rounded-lg bg-[#1c1c2e]" aria-hidden />}
-              <p className="text-[11px] text-[#9aa8ba] leading-snug max-w-[220px]">
+                : <div className="w-[180px] h-[180px] rounded-lg bg-raised" aria-hidden />}
+              <p className="text-[11px] text-ink-4 leading-snug max-w-[220px]">
                 Open DJFriend on your phone and scan this code.
                 <br />
                 <button type="button" onClick={() => { void navigator.clipboard.writeText(JSON.stringify(pairing)); setCopied(true); }}
-                  className="mt-1 text-[#a78bfa] hover:text-[#c4b5fd] cursor-pointer" aria-label="Copy pairing code">
+                  className="mt-1 text-signal-soft hover:text-signal-soft cursor-pointer" aria-label="Copy pairing code">
                   {copied ? "Copied — paste it in the phone app" : "Copy code instead"}
                 </button>
                 <br /><br />
-                <span className="text-[#f59e0b]">Treat this code like a password</span> — anyone who scans it can read your synced data.
+                <span className="text-warn">Treat this code like a password</span> — anyone who scans it can read your synced data.
               </p>
             </div>
           )}

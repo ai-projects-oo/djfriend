@@ -42,23 +42,23 @@ export default function CalendarPicker({ value, clearLabel = 'Clear', onConfirm 
 
   return (
     <div
-      className="mt-2 bg-[#0d0d14] border border-[#2a2a3a] rounded-xl p-3 shadow-xl select-none"
+      className="mt-2 bg-well border border-line rounded-xl p-3 shadow-xl select-none"
       style={{ width: '14rem' }}
     >
       {/* Month / year header */}
       <div className="flex items-center justify-between mb-2">
         <button
           type="button" onClick={prevMonth}
-          className="w-6 h-6 flex items-center justify-center rounded hover:bg-[#1e1e2e] text-[#a78bfa] cursor-pointer text-lg leading-none"
+          className="w-6 h-6 flex items-center justify-center rounded hover:bg-line text-signal-soft cursor-pointer text-lg leading-none"
         >
           ‹
         </button>
-        <span className="text-xs font-semibold text-white">
+        <span className="text-xs font-semibold text-ink">
           {MONTH_NAMES[viewMonth]} {viewYear}
         </span>
         <button
           type="button" onClick={nextMonth}
-          className="w-6 h-6 flex items-center justify-center rounded hover:bg-[#1e1e2e] text-[#a78bfa] cursor-pointer text-lg leading-none"
+          className="w-6 h-6 flex items-center justify-center rounded hover:bg-line text-signal-soft cursor-pointer text-lg leading-none"
         >
           ›
         </button>
@@ -67,7 +67,7 @@ export default function CalendarPicker({ value, clearLabel = 'Clear', onConfirm 
       {/* Day-of-week headers */}
       <div className="grid grid-cols-7 mb-1">
         {DAY_HEADERS.map(d => (
-          <span key={d} className="text-[9px] text-center text-[#8090a6] font-medium">{d}</span>
+          <span key={d} className="text-[9px] text-center text-ink-5 font-medium">{d}</span>
         ))}
       </div>
 
@@ -84,8 +84,8 @@ export default function CalendarPicker({ value, clearLabel = 'Clear', onConfirm 
               onClick={() => setSelected(iso)}
               className="h-6 rounded text-[10px] font-medium transition-all cursor-pointer"
               style={{
-                backgroundColor: isSelected ? '#7c3aed' : 'transparent',
-                color: isSelected ? '#fff' : isToday ? '#a78bfa' : '#94a3b8',
+                backgroundColor: isSelected ? 'var(--color-signal)' : 'transparent',
+                color: isSelected ? 'var(--color-on-signal)' : isToday ? 'var(--color-signal-soft)' : 'var(--color-ink-4)',
                 outline: isToday && !isSelected ? '1px solid #4c1d95' : 'none',
               }}
             >
@@ -96,18 +96,18 @@ export default function CalendarPicker({ value, clearLabel = 'Clear', onConfirm 
       </div>
 
       {/* Footer: clear + OK */}
-      <div className="flex items-center justify-between mt-3 pt-2 border-t border-[#1e1e2e]">
+      <div className="flex items-center justify-between mt-3 pt-2 border-t border-line">
         <button
           type="button"
           onClick={() => onConfirm(undefined)}
-          className="text-[10px] text-[#8090a6] hover:text-[#a78bfa] cursor-pointer transition-colors"
+          className="text-[10px] text-ink-5 hover:text-signal-soft cursor-pointer transition-colors"
         >
           {clearLabel}
         </button>
         <button
           type="button"
           onClick={() => onConfirm(selected)}
-          className="px-3 py-1 rounded text-[10px] font-semibold bg-[#7c3aed] hover:bg-[#6d28d9] text-white cursor-pointer transition-colors"
+          className="px-3 py-1 rounded text-[10px] font-semibold bg-signal hover:bg-signal-strong text-on-signal cursor-pointer transition-colors"
         >
           OK
         </button>

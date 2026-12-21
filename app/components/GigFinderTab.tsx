@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react'
+import EmptyState from './EmptyState';
 import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
 import type {
@@ -19,20 +20,20 @@ import { getAccessToken } from '../services/openAiAuth'
 function scoreColor(score: number): string {
   if (score >= 90) return 'text-green-400'
   if (score >= 80) return 'text-yellow-400'
-  return 'text-[#ccd6e2]'
+  return 'text-ink-2'
 }
 
 function scoreBg(score: number): string {
   if (score >= 90) return 'bg-green-900/40 border-green-700/50'
   if (score >= 80) return 'bg-yellow-900/40 border-yellow-700/50'
-  return 'bg-[#2c2c42] border-[#363650]'
+  return 'bg-line border-line-2'
 }
 
 function tierBadge(tier: GigOpportunityTier): { label: string; cls: string } {
   switch (tier) {
     case 'HIGH_CONFIDENCE': return { label: 'High Confidence', cls: 'bg-green-900/50 text-green-300 border-green-700/50' }
     case 'POTENTIAL': return { label: 'Potential', cls: 'bg-blue-900/50 text-blue-300 border-blue-700/50' }
-    case 'WEAK': return { label: 'Weak', cls: 'bg-[#2c2c42] text-[#ccd6e2] border-[#363650]' }
+    case 'WEAK': return { label: 'Weak', cls: 'bg-line text-ink-2 border-line-2' }
     case 'REJECT': return { label: 'Reject', cls: 'bg-red-900/50 text-red-300 border-red-700/50' }
   }
 }
@@ -124,7 +125,7 @@ function LeadCard({ lead, onUpdate }: { lead: GigLead; onUpdate: (id: string, up
       <div className="flex items-start justify-between gap-3 mb-3">
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2 flex-wrap mb-1">
-            <h3 className="text-sm font-semibold text-[#e2e8f0] truncate">{lead.venueName}</h3>
+            <h3 className="text-sm font-semibold text-ink truncate">{lead.venueName}</h3>
             <span className={`text-[10px] px-1.5 py-0.5 rounded border font-medium ${tierInfo.cls}`}>
               {tierInfo.label}
             </span>
@@ -132,10 +133,10 @@ function LeadCard({ lead, onUpdate }: { lead: GigLead; onUpdate: (id: string, up
               {locInfo.emoji} {locInfo.label}
             </span>
           </div>
-          <p className="text-xs text-[#ccd6e2]">
+          <p className="text-xs text-ink-2">
             {lead.city}, {lead.country}
             {lead.distanceKm !== undefined && (
-              <span className="ml-2 text-[#b6c2d0]">~{Math.round(lead.distanceKm)} km</span>
+              <span className="ml-2 text-ink-3">~{Math.round(lead.distanceKm)} km</span>
             )}
           </p>
           {(lead.contact.website ?? lead.evidence[0]?.sourceUrl) && (
@@ -143,7 +144,7 @@ function LeadCard({ lead, onUpdate }: { lead: GigLead; onUpdate: (id: string, up
               href={lead.contact.website ?? lead.evidence[0].sourceUrl}
               target="_blank"
               rel="noreferrer"
-              className="text-[10px] text-[#7c3aed] hover:text-[#a78bfa] truncate block max-w-[220px] mt-0.5"
+              className="text-[10px] text-signal hover:text-signal-soft truncate block max-w-[220px] mt-0.5"
               onClick={e => e.stopPropagation()}
             >
               {(() => { try { return new URL((lead.contact.website ?? lead.evidence[0].sourceUrl)!).hostname.replace(/^www\./, '') } catch { return lead.contact.website ?? lead.evidence[0].sourceUrl } })()}
@@ -162,16 +163,16 @@ function LeadCard({ lead, onUpdate }: { lead: GigLead; onUpdate: (id: string, up
       {lead.genre.genres.length > 0 && (
         <div className="flex flex-wrap gap-1 mb-3">
           {lead.genre.genres.slice(0, 6).map(g => (
-            <span key={g} className="text-[10px] bg-[#2c2c42] text-[#a78bfa] border border-[#363650] px-1.5 py-0.5 rounded">
+            <span key={g} className="text-[10px] bg-line text-signal-soft border border-line-2 px-1.5 py-0.5 rounded">
               {g}
             </span>
           ))}
-          <span className="text-[10px] text-[#b6c2d0]">{lead.genre.confidence}% confident</span>
+          <span className="text-[10px] text-ink-3">{lead.genre.confidence}% confident</span>
         </div>
       )}
 
       {/* Score breakdown */}
-      <div className="flex gap-3 text-[10px] text-[#ccd6e2] mb-3 flex-wrap">
+      <div className="flex gap-3 text-[10px] text-ink-2 mb-3 flex-wrap">
         <span>Opp <span className={scoreColor(lead.scores.opportunity)}>{Math.round(lead.scores.opportunity)}</span></span>
         <span>Contact <span className={scoreColor(lead.scores.contactability)}>{Math.round(lead.scores.contactability)}</span></span>
         <span>Value <span className={scoreColor(lead.scores.potentialValue)}>{Math.round(lead.scores.potentialValue)}</span></span>
@@ -179,12 +180,12 @@ function LeadCard({ lead, onUpdate }: { lead: GigLead; onUpdate: (id: string, up
       </div>
 
       {/* Opportunity description */}
-      <p className="text-xs text-[#ccd6e2] mb-3 leading-relaxed">{lead.opportunityDescription}</p>
+      <p className="text-xs text-ink-2 mb-3 leading-relaxed">{lead.opportunityDescription}</p>
 
       {/* Expand button */}
       <button
         onClick={() => setExpanded(e => !e)}
-        className="text-xs text-[#7c3aed] hover:text-[#a78bfa] transition-colors mb-3 cursor-pointer"
+        className="text-xs text-signal hover:text-signal-soft transition-colors mb-3 cursor-pointer"
       >
         {expanded ? '▲ Show less' : '▼ Show more'}
       </button>
@@ -196,22 +197,22 @@ function LeadCard({ lead, onUpdate }: { lead: GigLead; onUpdate: (id: string, up
             <div>
               <button
                 onClick={() => setShowWhyItFits(s => !s)}
-                className="text-xs font-medium text-[#e2e8f0] mb-1.5 cursor-pointer hover:text-[#a78bfa]"
+                className="text-xs font-medium text-ink mb-1.5 cursor-pointer hover:text-signal-soft"
               >
                 Why it fits {showWhyItFits ? '▲' : '▼'}
               </button>
               {(showWhyItFits || lead.whyItFits.length <= 3) && (
                 <ul className="space-y-1">
                   {lead.whyItFits.map((item, i) => (
-                    <li key={i} className="text-xs text-[#ccd6e2] flex gap-1.5">
-                      <span className="text-[#7c3aed] shrink-0">•</span>
+                    <li key={i} className="text-xs text-ink-2 flex gap-1.5">
+                      <span className="text-signal shrink-0">•</span>
                       {item}
                     </li>
                   ))}
                 </ul>
               )}
               {!showWhyItFits && lead.whyItFits.length > 3 && (
-                <button onClick={() => setShowWhyItFits(true)} className="text-[10px] text-[#b6c2d0] hover:text-[#ccd6e2] cursor-pointer">
+                <button onClick={() => setShowWhyItFits(true)} className="text-[10px] text-ink-3 hover:text-ink-2 cursor-pointer">
                   +{lead.whyItFits.length - 3} more…
                 </button>
               )}
@@ -219,25 +220,25 @@ function LeadCard({ lead, onUpdate }: { lead: GigLead; onUpdate: (id: string, up
           )}
 
           {/* Contact box */}
-          <div className="bg-[#1c1c2e] rounded-lg border border-[#2c2c42] p-3">
-            <div className="text-[10px] uppercase tracking-widest text-[#b6c2d0] font-semibold mb-2">Contact</div>
+          <div className="bg-raised rounded-lg border border-line p-3">
+            <div className="text-[10px] uppercase tracking-widest text-ink-3 font-semibold mb-2">Contact</div>
             {lead.contact.name ? (
-              <p className="text-sm font-medium text-[#e2e8f0] mb-0.5">{lead.contact.name}</p>
+              <p className="text-sm font-medium text-ink mb-0.5">{lead.contact.name}</p>
             ) : (
-              <p className="text-sm text-[#b6c2d0] italic mb-0.5">No contact found</p>
+              <p className="text-sm text-ink-3 italic mb-0.5">No contact found</p>
             )}
-            {lead.contact.role && <p className="text-xs text-[#ccd6e2] mb-2">{lead.contact.role}</p>}
+            {lead.contact.role && <p className="text-xs text-ink-2 mb-2">{lead.contact.role}</p>}
 
             {/* Confidence bar */}
             <div className="flex items-center gap-2 mb-2">
-              <span className="text-[10px] text-[#b6c2d0]">Confidence</span>
-              <div className="flex-1 h-1 bg-[#2c2c42] rounded-full overflow-hidden">
+              <span className="text-[10px] text-ink-3">Confidence</span>
+              <div className="flex-1 h-1 bg-line rounded-full overflow-hidden">
                 <div
-                  className="h-full bg-[#7c3aed] rounded-full"
+                  className="h-full bg-signal rounded-full"
                   style={{ width: `${lead.contact.confidence}%` }}
                 />
               </div>
-              <span className="text-[10px] text-[#ccd6e2]">{lead.contact.confidence}%</span>
+              <span className="text-[10px] text-ink-2">{lead.contact.confidence}%</span>
             </div>
 
             {/* Contact chips */}
@@ -250,26 +251,26 @@ function LeadCard({ lead, onUpdate }: { lead: GigLead; onUpdate: (id: string, up
               )}
               {lead.contact.email && (
                 <a href={`mailto:${lead.contact.email}`}
-                  className="text-[10px] bg-[#2c2c42] text-[#ccd6e2] border border-[#363650] px-2 py-0.5 rounded">
+                  className="text-[10px] bg-line text-ink-2 border border-line-2 px-2 py-0.5 rounded">
                   ✉ {lead.contact.email}
                 </a>
               )}
               {lead.contact.phone && (
-                <span className="text-[10px] bg-[#2c2c42] text-[#ccd6e2] border border-[#363650] px-2 py-0.5 rounded">
+                <span className="text-[10px] bg-line text-ink-2 border border-line-2 px-2 py-0.5 rounded">
                   📞 {lead.contact.phone}
                 </span>
               )}
               {lead.contact.website && (
                 <a href={lead.contact.website} target="_blank" rel="noreferrer"
-                  className="text-[10px] bg-[#2c2c42] text-[#ccd6e2] border border-[#363650] px-2 py-0.5 rounded truncate max-w-[160px]">
+                  className="text-[10px] bg-line text-ink-2 border border-line-2 px-2 py-0.5 rounded truncate max-w-[160px]">
                   🌐 {lead.contact.website}
                 </a>
               )}
             </div>
 
             {lead.contact.bestChannel && (
-              <p className="text-[10px] text-[#b6c2d0] mt-2">
-                Best channel: <span className="text-[#ccd6e2]">{lead.contact.bestChannel}</span>
+              <p className="text-[10px] text-ink-3 mt-2">
+                Best channel: <span className="text-ink-2">{lead.contact.bestChannel}</span>
                 {lead.contact.bestChannelReason && ` — ${lead.contact.bestChannelReason}`}
               </p>
             )}
@@ -280,7 +281,7 @@ function LeadCard({ lead, onUpdate }: { lead: GigLead; onUpdate: (id: string, up
             <div>
               <button
                 onClick={() => setShowEvidence(s => !s)}
-                className="text-[10px] uppercase tracking-widest text-[#b6c2d0] font-semibold mb-2 cursor-pointer hover:text-[#ccd6e2]"
+                className="text-[10px] uppercase tracking-widest text-ink-3 font-semibold mb-2 cursor-pointer hover:text-ink-2"
               >
                 Evidence ({lead.evidence.length}) {showEvidence ? '▲' : '▼'}
               </button>
@@ -289,17 +290,17 @@ function LeadCard({ lead, onUpdate }: { lead: GigLead; onUpdate: (id: string, up
                   {lead.evidence.map((ev, i) => {
                     const fb = freshnessBadge(ev.freshness)
                     return (
-                      <div key={i} className="bg-[#1c1c2e] rounded-lg border border-[#2c2c42] p-2.5">
+                      <div key={i} className="bg-raised rounded-lg border border-line p-2.5">
                         <div className="flex items-center justify-between gap-2 mb-1">
                           <a href={ev.sourceUrl} target="_blank" rel="noreferrer"
-                            className="text-[10px] text-[#7c3aed] hover:underline truncate flex-1">
+                            className="text-[10px] text-signal hover:underline truncate flex-1">
                             {ev.sourceUrl}
                           </a>
                           <span className={`text-[9px] px-1.5 py-0.5 rounded font-medium ${fb.cls}`}>{fb.label}</span>
                         </div>
-                        <p className="text-[10px] text-[#ccd6e2] leading-relaxed">{ev.summary}</p>
+                        <p className="text-[10px] text-ink-2 leading-relaxed">{ev.summary}</p>
                         {ev.publishedAt && (
-                          <p className="text-[9px] text-[#b6c2d0] mt-1">{new Date(ev.publishedAt).toLocaleDateString()}</p>
+                          <p className="text-[9px] text-ink-3 mt-1">{new Date(ev.publishedAt).toLocaleDateString()}</p>
                         )}
                       </div>
                     )
@@ -311,14 +312,14 @@ function LeadCard({ lead, onUpdate }: { lead: GigLead; onUpdate: (id: string, up
 
           {/* Notes */}
           <div>
-            <div className="text-[10px] uppercase tracking-widest text-[#b6c2d0] font-semibold mb-1.5">Notes</div>
+            <div className="text-[10px] uppercase tracking-widest text-ink-3 font-semibold mb-1.5">Notes</div>
             <textarea
               value={notes}
               onChange={e => setNotes(e.target.value)}
               onBlur={handleNotesSave}
               placeholder="Add notes…"
               rows={2}
-              className="w-full bg-[#1c1c2e] border border-[#2c2c42] rounded-lg px-3 py-2 text-xs text-[#e2e8f0] placeholder-[#b6c2d0] focus:outline-none focus:border-[#7c3aed] transition-colors resize-none"
+              className="w-full bg-raised border border-line rounded-lg px-3 py-2 text-xs text-ink placeholder-ink-3 focus:outline-none focus:border-signal transition-colors resize-none"
             />
           </div>
         </div>
@@ -326,7 +327,7 @@ function LeadCard({ lead, onUpdate }: { lead: GigLead; onUpdate: (id: string, up
 
       {/* AI summary */}
       {aiSummary && (
-        <div className="mt-3 px-3 py-2 rounded-lg bg-[#7c3aed1a] border border-[#7c3aed33] text-xs text-[#c4b5fd] leading-relaxed">
+        <div className="mt-3 px-3 py-2 rounded-lg bg-signal/10 border border-signal/20 text-xs text-signal-soft leading-relaxed">
           {aiSummary}
         </div>
       )}
@@ -335,22 +336,22 @@ function LeadCard({ lead, onUpdate }: { lead: GigLead; onUpdate: (id: string, up
       {aiDraft && (
         <div className="mt-3 flex flex-col gap-1.5">
           <div className="flex items-center justify-between">
-            <span className="text-[10px] uppercase tracking-widest text-[#b6c2d0] font-semibold">Booking Pitch Draft</span>
+            <span className="text-[10px] uppercase tracking-widest text-ink-3 font-semibold">Booking Pitch Draft</span>
             <button type="button" onClick={() => void navigator.clipboard.writeText(aiDraft)}
-              className="text-[10px] text-[#b6c2d0] hover:text-[#ccd6e2] transition-colors cursor-pointer">Copy</button>
+              className="text-[10px] text-ink-3 hover:text-ink-2 transition-colors cursor-pointer">Copy</button>
           </div>
-          <pre className="whitespace-pre-wrap font-sans text-xs text-[#ccd6e2] bg-[#1c1c2e] border border-[#2c2c42] rounded-lg px-3 py-2 leading-relaxed">{aiDraft}</pre>
+          <pre className="whitespace-pre-wrap font-sans text-xs text-ink-2 bg-raised border border-line rounded-lg px-3 py-2 leading-relaxed">{aiDraft}</pre>
         </div>
       )}
 
       {aiError && <p className="mt-2 text-xs text-red-400">{aiError}</p>}
 
       {/* Status row */}
-      <div className="flex items-center justify-between mt-3 pt-3 border-t border-[#2c2c42]">
+      <div className="flex items-center justify-between mt-3 pt-3 border-t border-line">
         <select
           value={lead.status}
           onChange={e => handleStatusChange(e.target.value as GigLeadStatus)}
-          className="text-xs bg-[#1c1c2e] border border-[#2c2c42] rounded-lg px-2 py-1 text-[#ccd6e2] focus:outline-none focus:border-[#7c3aed] cursor-pointer"
+          className="text-xs bg-raised border border-line rounded-lg px-2 py-1 text-ink-2 focus:outline-none focus:border-signal cursor-pointer"
         >
           {LEAD_STATUSES.map(s => (
             <option key={s} value={s}>{s.replace(/_/g, ' ')}</option>
@@ -361,17 +362,17 @@ function LeadCard({ lead, onUpdate }: { lead: GigLead; onUpdate: (id: string, up
             <>
               <button type="button" onClick={() => void handleAiSummary()} disabled={aiLoading !== null}
                 title="AI: summarize this lead in 2 sentences"
-                className="text-[10px] text-[#b6c2d0] hover:text-[#a78bfa] disabled:opacity-40 transition-colors cursor-pointer">
+                className="text-[10px] text-ink-3 hover:text-signal-soft disabled:opacity-40 transition-colors cursor-pointer">
                 {aiLoading === 'summary' ? '…' : '✦ Summarize'}
               </button>
               <button type="button" onClick={() => void handleAiDraft()} disabled={aiLoading !== null}
                 title="AI: draft a booking pitch email"
-                className="text-[10px] text-[#b6c2d0] hover:text-[#a78bfa] disabled:opacity-40 transition-colors cursor-pointer">
+                className="text-[10px] text-ink-3 hover:text-signal-soft disabled:opacity-40 transition-colors cursor-pointer">
                 {aiLoading === 'draft' ? '…' : '✍ Draft email'}
               </button>
             </>
           )}
-          <span className="text-[10px] text-[#b6c2d0]">
+          <span className="text-[10px] text-ink-3">
             Found {new Date(lead.discoveredAt).toLocaleDateString()}
           </span>
         </div>
@@ -411,14 +412,14 @@ function TagSelector({
   }
   const activeCls = variant === 'avoid'
     ? 'bg-red-900/60 border-red-700/60 text-red-300'
-    : 'bg-[#7c3aed]/20 border-[#7c3aed]/60 text-[#a78bfa]'
-  const inactiveCls = 'bg-[#1c1c2e] border-[#2c2c42] text-[#b6c2d0] hover:border-[#363650] hover:text-[#ccd6e2]'
+    : 'bg-signal/20 border-signal/60 text-signal-soft'
+  const inactiveCls = 'bg-raised border-line text-ink-3 hover:border-line-2 hover:text-ink-2'
   const customTags = selected.filter(t => !options.includes(t))
   return (
     <div>
-      <span className="text-[10px] uppercase tracking-widest text-[#b6c2d0] font-semibold block mb-2">
+      <span className="text-[10px] uppercase tracking-widest text-ink-3 font-semibold block mb-2">
         {label}
-        {allowCustom && selected.length === 0 && <span className="ml-2 normal-case tracking-normal text-[#7d8ba0]">(empty = accept all)</span>}
+        {allowCustom && selected.length === 0 && <span className="ml-2 normal-case tracking-normal text-ink-5">(empty = accept all)</span>}
       </span>
       <div className="flex flex-wrap gap-1.5">
         {options.map(tag => (
@@ -443,7 +444,7 @@ function TagSelector({
         {allowCustom && !addingCustom && (
           <button
             onClick={() => setAddingCustom(true)}
-            className="text-[11px] px-2.5 py-1 rounded-full border border-dashed border-[#424f63] text-[#b6c2d0] hover:text-[#ccd6e2] hover:border-[#8394a8] transition-colors cursor-pointer"
+            className="text-[11px] px-2.5 py-1 rounded-full border border-dashed border-line-2 text-ink-3 hover:text-ink-2 hover:border-ink-5 transition-colors cursor-pointer"
           >
             + Add custom
           </button>
@@ -459,7 +460,7 @@ function TagSelector({
               else if (e.key === 'Escape') { setCustomValue(''); setAddingCustom(false) }
             }}
             placeholder="e.g. natural wine bar"
-            className="text-[11px] px-2.5 py-1 rounded-full border border-[#7c3aed]/60 bg-[#1c1c2e] text-[#e2e8f0] placeholder-[#b6c2d0] focus:outline-none min-w-[140px]"
+            className="text-[11px] px-2.5 py-1 rounded-full border border-signal/60 bg-raised text-ink placeholder-ink-3 focus:outline-none min-w-[140px]"
           />
         )}
       </div>
@@ -542,8 +543,8 @@ function LocationMap({
     const marker = L.marker(initCoords, { icon, draggable: true }).addTo(map)
     const circle = L.circle(initCoords, {
       radius: radiusKm * 1000,
-      color: '#7c3aed',
-      fillColor: '#7c3aed',
+      color: 'var(--color-signal)',
+      fillColor: 'var(--color-signal)',
       fillOpacity: 0.08,
       weight: 1.5,
     }).addTo(map)
@@ -600,9 +601,9 @@ function LocationMap({
         style={{ height: 200, borderRadius: 10, overflow: 'hidden', border: '1px solid #2c2c42' }}
       />
       <div className="flex items-center justify-between mt-2 px-0.5">
-        <span className="text-[10px] text-[#b6c2d0] truncate max-w-[60%]">{location}</span>
+        <span className="text-[10px] text-ink-3 truncate max-w-[60%]">{location}</span>
         <div className="flex items-center gap-2">
-          <span className="text-[10px] text-[#b6c2d0]">Radius</span>
+          <span className="text-[10px] text-ink-3">Radius</span>
           <input
             type="range"
             min={0}
@@ -610,9 +611,9 @@ function LocationMap({
             step={1}
             value={sliderIdx}
             onChange={e => onRadiusChange(RADIUS_STEPS[Number(e.target.value)])}
-            className="w-24 accent-[#7c3aed]"
+            className="w-24 accent-signal"
           />
-          <span className="text-[10px] text-[#a78bfa] w-10 text-right">{radiusKm} km</span>
+          <span className="text-[10px] text-signal-soft w-10 text-right">{radiusKm} km</span>
         </div>
       </div>
     </div>
@@ -666,17 +667,17 @@ function ProfileModal({
     onClose()
   }
 
-  const labelCls = 'text-[10px] uppercase tracking-widest text-[#b6c2d0] font-semibold block mb-1'
-  const inputCls = 'w-full bg-[#1c1c2e] border border-[#2c2c42] rounded-lg px-3 py-2 text-xs text-[#e2e8f0] placeholder-[#b6c2d0] focus:outline-none focus:border-[#7c3aed] transition-colors'
+  const labelCls = 'text-[10px] uppercase tracking-widest text-ink-3 font-semibold block mb-1'
+  const inputCls = 'w-full bg-raised border border-line rounded-lg px-3 py-2 text-xs text-ink placeholder-ink-3 focus:outline-none focus:border-signal transition-colors'
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4" style={{ background: 'rgba(0,0,0,0.75)' }}>
-      <div className="bg-[#20202e] border border-[#2c2c42] rounded-xl w-full max-w-lg max-h-[92vh] overflow-y-auto p-6 space-y-5">
+      <div className="bg-raised border border-line rounded-xl w-full max-w-lg max-h-[92vh] overflow-y-auto p-6 space-y-5">
 
         {/* Header */}
         <div className="flex items-center justify-between">
-          <h2 className="text-sm font-semibold text-[#e2e8f0]">Profile</h2>
-          <button onClick={onClose} className="text-[#b6c2d0] hover:text-[#ccd6e2] cursor-pointer text-lg leading-none">✕</button>
+          <h2 className="text-sm font-semibold text-ink">Profile</h2>
+          <button onClick={onClose} className="text-ink-3 hover:text-ink-2 cursor-pointer text-lg leading-none">✕</button>
         </div>
 
         {/* DJ Name */}
@@ -746,7 +747,7 @@ function ProfileModal({
         <div>
           <div className="flex items-center justify-between mb-1">
             <label className={labelCls + ' mb-0'}>Min lead score</label>
-            <span className="text-[11px] text-[#a78bfa] font-medium">{draft.minimumLeadScore}</span>
+            <span className="text-[11px] text-signal-soft font-medium">{draft.minimumLeadScore}</span>
           </div>
           <input
             type="range"
@@ -755,9 +756,9 @@ function ProfileModal({
             step={5}
             value={draft.minimumLeadScore}
             onChange={e => setDraft(d => ({ ...d, minimumLeadScore: Number(e.target.value) }))}
-            className="w-full accent-[#7c3aed]"
+            className="w-full accent-signal"
           />
-          <div className="flex justify-between text-[9px] text-[#a3b0c2] mt-0.5">
+          <div className="flex justify-between text-[9px] text-ink-3 mt-0.5">
             <span>50 — more results</span>
             <span>95 — very strict</span>
           </div>
@@ -766,7 +767,7 @@ function ProfileModal({
         {/* Seed Instagram handles — the co-mention proxy for follower graph */}
         <div>
           <label className={labelCls}>Known Instagram handles (comma or space separated)</label>
-          <p className="text-[10px] text-[#b6c2d0] mb-1.5 leading-relaxed">
+          <p className="text-[10px] text-ink-3 mb-1.5 leading-relaxed">
             Handles of venues you already know from the scene. The finder searches pages that mention them and pulls out other handles co-mentioned nearby — the scene finds itself.
           </p>
           <input
@@ -784,7 +785,7 @@ function ProfileModal({
           {(draft.seedInstagramHandles ?? []).length > 0 && (
             <div className="flex flex-wrap gap-1 mt-1.5">
               {(draft.seedInstagramHandles ?? []).map(h => (
-                <span key={h} className="text-[10px] bg-[#7c3aed]/20 text-[#a78bfa] border border-[#7c3aed]/40 px-2 py-0.5 rounded-full">
+                <span key={h} className="text-[10px] bg-signal/20 text-signal-soft border border-signal/40 px-2 py-0.5 rounded-full">
                   @{h}
                 </span>
               ))}
@@ -796,13 +797,13 @@ function ProfileModal({
         <div className="flex gap-2 justify-end pt-1">
           <button
             onClick={onClose}
-            className="px-4 py-2 text-xs text-[#ccd6e2] border border-[#2c2c42] rounded-lg hover:border-[#363650] transition-colors cursor-pointer"
+            className="px-4 py-2 text-xs text-ink-2 border border-line rounded-lg hover:border-line-2 transition-colors cursor-pointer"
           >
             Cancel
           </button>
           <button
             onClick={handleSave}
-            className="px-4 py-2 text-xs font-medium bg-[#7c3aed] text-white rounded-lg hover:bg-[#6d28d9] transition-colors cursor-pointer"
+            className="px-4 py-2 text-xs font-medium bg-signal text-on-signal rounded-lg hover:bg-signal-strong transition-colors cursor-pointer"
           >
             Save
           </button>
@@ -822,8 +823,8 @@ function AddLeadModal({ onAdd, onClose }: { onAdd: (lead: GigLead) => void; onCl
   const [instagram, setInstagram] = useState('')
   const [notes, setNotes] = useState('')
 
-  const labelCls = 'text-[10px] uppercase tracking-widest text-[#b6c2d0] font-semibold block mb-1'
-  const inputCls = 'w-full bg-[#1c1c2e] border border-[#2c2c42] rounded-lg px-3 py-2 text-xs text-[#e2e8f0] placeholder-[#b6c2d0] focus:outline-none focus:border-[#7c3aed] transition-colors'
+  const labelCls = 'text-[10px] uppercase tracking-widest text-ink-3 font-semibold block mb-1'
+  const inputCls = 'w-full bg-raised border border-line rounded-lg px-3 py-2 text-xs text-ink placeholder-ink-3 focus:outline-none focus:border-signal transition-colors'
 
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
@@ -857,22 +858,22 @@ function AddLeadModal({ onAdd, onClose }: { onAdd: (lead: GigLead) => void; onCl
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4" style={{ background: 'rgba(0,0,0,0.75)' }}>
-      <div className="bg-[#12121a] border border-[#2c2c42] rounded-xl w-full max-w-md p-6 space-y-4">
+      <div className="bg-panel border border-line rounded-xl w-full max-w-md p-6 space-y-4">
         <div className="flex items-center justify-between">
-          <h2 className="text-sm font-semibold text-[#e2e8f0]">Add Lead</h2>
-          <button onClick={onClose} className="text-[#b6c2d0] hover:text-[#ccd6e2] cursor-pointer text-lg leading-none">✕</button>
+          <h2 className="text-sm font-semibold text-ink">Add Lead</h2>
+          <button onClick={onClose} className="text-ink-3 hover:text-ink-2 cursor-pointer text-lg leading-none">✕</button>
         </div>
         <form onSubmit={handleSubmit} className="space-y-3">
           <div>
-            <label className={labelCls}>Venue Name <span className="text-[#ef4444]">*</span></label>
+            <label className={labelCls}>Venue Name <span className="text-bad">*</span></label>
             <input className={inputCls} value={venueName} onChange={e => setVenueName(e.target.value)} placeholder="e.g. Kuli Alma" required />
           </div>
           <div>
-            <label className={labelCls}>City <span className="text-[#ef4444]">*</span></label>
+            <label className={labelCls}>City <span className="text-bad">*</span></label>
             <input className={inputCls} value={city} onChange={e => setCity(e.target.value)} placeholder="e.g. Tel Aviv" required />
           </div>
           <div>
-            <label className={labelCls}>Country <span className="text-[#ef4444]">*</span></label>
+            <label className={labelCls}>Country <span className="text-bad">*</span></label>
             <input className={inputCls} value={country} onChange={e => setCountry(e.target.value)} placeholder="e.g. Israel" required />
           </div>
           <div>
@@ -891,13 +892,13 @@ function AddLeadModal({ onAdd, onClose }: { onAdd: (lead: GigLead) => void; onCl
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-2 text-xs text-[#ccd6e2] border border-[#2c2c42] rounded-lg hover:border-[#363650] transition-colors cursor-pointer"
+              className="px-4 py-2 text-xs text-ink-2 border border-line rounded-lg hover:border-line-2 transition-colors cursor-pointer"
             >
               Cancel
             </button>
             <button
               type="submit"
-              className="px-4 py-2 text-xs font-medium bg-[#7c3aed] text-white rounded-lg hover:bg-[#6d28d9] transition-colors cursor-pointer"
+              className="px-4 py-2 text-xs font-medium bg-signal text-on-signal rounded-lg hover:bg-signal-strong transition-colors cursor-pointer"
             >
               Add Lead
             </button>
@@ -966,11 +967,11 @@ export default function GigFinderTab() {
   return (
     <div className="flex flex-col h-full overflow-hidden">
       {/* Header */}
-      <div className="px-4 py-4 border-b border-[#2c2c42] flex items-center justify-between gap-3 flex-shrink-0">
+      <div className="px-4 py-4 border-b border-line flex items-center justify-between gap-3 flex-shrink-0">
         <div className="flex items-center gap-3">
-          <h1 className="text-sm font-semibold text-[#e2e8f0]">Gig Finder</h1>
+          <h1 className="text-sm font-semibold text-ink">Gig Finder</h1>
           {leads.length > 0 && (
-            <span className="text-[10px] bg-[#363650] text-[#ccd6e2] px-1.5 py-0.5 rounded-full">
+            <span className="text-[10px] bg-line-2 text-ink-2 px-1.5 py-0.5 rounded-full">
               {leads.length} leads
             </span>
           )}
@@ -979,7 +980,7 @@ export default function GigFinderTab() {
           {profile && (
             <button
               onClick={() => setShowProfileModal(true)}
-              className="text-xs px-3 py-1.5 border border-[#2c2c42] text-[#ccd6e2] rounded-lg hover:border-[#363650] hover:text-[#e2e8f0] transition-colors cursor-pointer"
+              className="text-xs px-3 py-1.5 border border-line text-ink-2 rounded-lg hover:border-line-2 hover:text-ink transition-colors cursor-pointer"
             >
               Edit Profile
             </button>
@@ -988,7 +989,7 @@ export default function GigFinderTab() {
             <button
               onClick={handleClearLeads}
               aria-label="Clear all leads"
-              className="text-xs px-3 py-1.5 border border-[#2a1a1a] text-[#f87171] rounded-lg hover:border-[#3a2020] hover:text-[#fca5a5] transition-colors cursor-pointer"
+              className="text-xs px-3 py-1.5 border border-bad/15 text-bad-soft rounded-lg hover:border-bad/20 hover:text-bad-soft transition-colors cursor-pointer"
             >
               Clear results
             </button>
@@ -996,7 +997,7 @@ export default function GigFinderTab() {
           <button
             onClick={() => setShowAddModal(true)}
             aria-label="Add lead"
-            className="flex items-center gap-2 px-4 py-1.5 text-xs font-medium bg-[#7c3aed] text-white rounded-lg hover:bg-[#6d28d9] transition-colors cursor-pointer"
+            className="flex items-center gap-2 px-4 py-1.5 text-xs font-medium bg-signal text-on-signal rounded-lg hover:bg-signal-strong transition-colors cursor-pointer"
           >
             Add Lead
           </button>
@@ -1005,15 +1006,15 @@ export default function GigFinderTab() {
 
       {/* Profile summary strip */}
       {profile && (
-        <div className="px-4 py-2 border-b border-[#2c2c42] bg-[#1c1c2e] flex-shrink-0">
-          <div className="flex items-center gap-4 text-[10px] text-[#b6c2d0] flex-wrap">
-            <span>DJ: <span className="text-[#ccd6e2]">{profile.djName}</span></span>
-            <span>Base: <span className="text-[#ccd6e2]">{profile.baseLocation}</span></span>
-            <span>Radius: <span className="text-[#ccd6e2]">{profile.searchRadiusKm}km</span></span>
-            <span>Min score: <span className="text-[#ccd6e2]">{profile.minimumLeadScore}</span></span>
-            <span className="text-[#a3b0c2]">|</span>
+        <div className="px-4 py-2 border-b border-line bg-raised flex-shrink-0">
+          <div className="flex items-center gap-4 text-[10px] text-ink-3 flex-wrap">
+            <span>DJ: <span className="text-ink-2">{profile.djName}</span></span>
+            <span>Base: <span className="text-ink-2">{profile.baseLocation}</span></span>
+            <span>Radius: <span className="text-ink-2">{profile.searchRadiusKm}km</span></span>
+            <span>Min score: <span className="text-ink-2">{profile.minimumLeadScore}</span></span>
+            <span className="text-ink-3">|</span>
             {profile.primaryGenres.slice(0, 4).map(g => (
-              <span key={g} className="text-[#7c3aed]">{g}</span>
+              <span key={g} className="text-signal">{g}</span>
             ))}
           </div>
         </div>
@@ -1023,7 +1024,7 @@ export default function GigFinderTab() {
       <div className="flex-1 overflow-y-auto px-4 py-4">
         {/* Controls */}
         <div className="flex items-center justify-between mb-3">
-          <span className="text-[10px] text-[#b6c2d0]">
+          <span className="text-[10px] text-ink-3">
             {visibleLeads.length} lead{visibleLeads.length !== 1 ? 's' : ''}
             {!showRejected && leads.some(l => l.opportunityTier === 'REJECT' || l.status === 'REJECTED') && (
               <span> (rejected hidden)</span>
@@ -1036,16 +1037,17 @@ export default function GigFinderTab() {
               onChange={e => setShowRejected(e.target.checked)}
               className="rounded"
             />
-            <span className="text-[10px] text-[#b6c2d0]">Show rejected</span>
+            <span className="text-[10px] text-ink-3">Show rejected</span>
           </label>
         </div>
 
         {visibleLeads.length === 0 && (
-          <div className="flex flex-col items-center justify-center py-16 text-center">
-            <div className="text-4xl mb-3">🎯</div>
-            <p className="text-sm text-[#b6c2d0] mb-1">No leads yet</p>
-            <p className="text-xs text-[#a3b0c2]">Add your first lead with the "Add Lead" button above.</p>
-          </div>
+          <EmptyState
+            icon="leads"
+            title="No leads yet"
+            body="Keep track of venues and promoters you want to play for: status, notes and when to follow up."
+            action={{ label: "Add lead", onClick: () => setShowAddModal(true) }}
+          />
         )}
 
         <div className="space-y-3">

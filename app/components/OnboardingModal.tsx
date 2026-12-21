@@ -120,17 +120,17 @@ export default function OnboardingModal({
   const options = isElectron ? electronOptions : webOptions;
 
   return (
-    <div className="fixed inset-0 z-50 bg-[#1c1c2e]/95 flex items-center justify-center p-4">
+    <div className="fixed inset-0 z-50 bg-raised/95 flex items-center justify-center p-4">
       <div className="w-full max-w-md">
         {/* Header */}
         <div className="text-center mb-8">
           <div className="flex items-center justify-center gap-2 mb-3">
             <img src="/icon.png" alt="" width={32} height={32} className="rounded-md" onError={e => { (e.target as HTMLImageElement).style.display = 'none'; }} />
-            <span className="text-2xl font-bold tracking-tight text-[#e2e8f0]">DJFriend</span>
+            <span className="text-2xl font-bold tracking-tight text-ink">DJFriend</span>
           </div>
-          <p className="text-[#b6c2d0] text-sm leading-relaxed">
+          <p className="text-ink-3 text-sm leading-relaxed">
             Generate perfect DJ sets from your music library.<br/>
-            <span className="text-[#9aa8ba]">Start by loading your tracks.</span>
+            <span className="text-ink-4">Start by loading your tracks.</span>
           </p>
         </div>
 
@@ -145,32 +145,32 @@ export default function OnboardingModal({
               className="flex items-center gap-4 w-full text-left px-4 py-3.5 rounded-xl border transition-all cursor-pointer"
               style={{
                 backgroundColor: opt.primary
-                  ? hovered === opt.id ? '#7c3aed22' : '#7c3aed11'
-                  : hovered === opt.id ? '#2c2c42' : '#20202e',
+                  ? hovered === opt.id ? 'color-mix(in srgb, var(--color-signal) 13%, transparent)' : 'color-mix(in srgb, var(--color-signal) 7%, transparent)'
+                  : hovered === opt.id ? 'var(--color-line)' : 'var(--color-raised)',
                 borderColor: opt.primary
-                  ? hovered === opt.id ? '#7c3aed88' : '#7c3aed44'
-                  : hovered === opt.id ? '#363650' : '#2c2c42',
+                  ? hovered === opt.id ? 'color-mix(in srgb, var(--color-signal) 53%, transparent)' : 'color-mix(in srgb, var(--color-signal) 27%, transparent)'
+                  : hovered === opt.id ? 'var(--color-line-2)' : 'var(--color-line)',
               }}
             >
               <span
                 className="flex-shrink-0"
-                style={{ color: opt.primary ? '#a78bfa' : '#64748b' }}
+                style={{ color: opt.primary ? 'var(--color-signal-soft)' : 'var(--color-ink-6)' }}
               >
                 {opt.icon}
               </span>
               <div className="min-w-0">
                 <div
                   className="text-sm font-medium leading-snug"
-                  style={{ color: opt.primary ? '#e2e8f0' : '#94a3b8' }}
+                  style={{ color: opt.primary ? 'var(--color-ink)' : 'var(--color-ink-4)' }}
                 >
                   {opt.title}
                 </div>
-                <div className="text-[11px] text-[#a3b0c2] leading-snug mt-0.5">
+                <div className="text-[11px] text-ink-3 leading-snug mt-0.5">
                   {opt.description}
                 </div>
               </div>
               {opt.primary && (
-                <svg className="ml-auto flex-shrink-0 text-[#7c3aed]" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
+                <svg className="ml-auto flex-shrink-0 text-signal" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
                   <polyline points="9 18 15 12 9 6"/>
                 </svg>
               )}
@@ -179,12 +179,12 @@ export default function OnboardingModal({
         </div>
 
         {/* Footer */}
-        <div className="flex items-center justify-between text-[11px] text-[#a3b0c2] px-1">
+        <div className="flex items-center justify-between text-[11px] text-ink-3 px-1">
           <div className="flex items-center gap-2">
             {!hasSpotifyCredentials && (
               <button
                 onClick={() => onOpenSettings()}
-                className="hover:text-[#b6c2d0] transition-colors cursor-pointer"
+                className="hover:text-ink-3 transition-colors cursor-pointer"
               >
                 Connect Spotify →
               </button>
@@ -192,7 +192,7 @@ export default function OnboardingModal({
           </div>
           <button
             onClick={onDismiss}
-            className="hover:text-[#b6c2d0] transition-colors cursor-pointer"
+            className="hover:text-ink-3 transition-colors cursor-pointer"
           >
             Skip for now →
           </button>

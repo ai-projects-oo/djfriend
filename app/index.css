@@ -1,56 +1,77 @@
 @import "tailwindcss";
 
 /* ─── DJFriend Design Tokens ──────────────────────────────────────────────────
-   Single source of truth for all theme colors.
-   JS mirror: app/lib/theme.ts
+   Single source of truth for all theme colors, type and radii.
+   Every token below is also a Tailwind utility: bg-panel, text-ink-3,
+   border-line, bg-signal/15 …  JS mirror (canvas / SVG attributes): app/lib/theme.ts
+
+   Direction: mixer hardware. Warm graphite faceplate, cream silkscreen text,
+   one amber signal light reserved for "live" state, the primary action and
+   the energy curve. Status follows meter convention: green / yellow / red.
    ─────────────────────────────────────────────────────────────────────────── */
-:root {
-  /* Brand / accent */
-  --dj-brand:        #7c3aed;
-  --dj-brand-dark:   #6d28d9;
-  --dj-brand-light:  #a855f7;
-  --dj-brand-muted:  #a78bfa;
+@theme {
+  /* Surfaces — recessed → raised */
+  --color-well:     #100f0e;  /* inputs, waveform wells, recessed areas */
+  --color-deck:     #191816;  /* app background */
+  --color-panel:    #201f1c;  /* sidebars, cards, panels */
+  --color-raised:   #292724;  /* menus, hovered rows, elevated controls */
+  --color-raised-2: #33312d;  /* selected rows, pressed controls */
 
-  /* Backgrounds (darkest → lightest surface) */
-  --dj-bg-base:      #0a0a0f;
-  --dj-bg-surface:   #12121a;
-  --dj-bg-input:     #0d0d14;
-  --dj-bg-elevated:  #1a1a2e;
+  /* Lines */
+  --color-line:   #312e2a;    /* hairlines, dividers */
+  --color-line-2: #46423c;    /* control borders */
 
-  /* Borders */
-  --dj-border:       #1e1e2e;
-  --dj-border-muted: #2a2a3a;
+  /* Ink — brightest → dimmest. ink-5 is the dimmest that passes 4.5:1 on panel */
+  --color-ink:   #f2ece1;
+  --color-ink-2: #dbd4c7;
+  --color-ink-3: #c3bbad;
+  --color-ink-4: #aca395;
+  --color-ink-5: #958d80;
+  --color-ink-6: #6d665c;     /* disabled, decoration only */
 
-  /* Text (brightest → dimmest) */
-  --dj-text-primary:   #e2e8f0;
-  --dj-text-secondary: #b8c4d2;
-  --dj-text-muted:     #9aa8ba;
-  --dj-text-subtle:    #8090a6;
-  --dj-text-dim:       #64748b;
+  /* Signal (amber) */
+  --color-signal:        #ffa21f;
+  --color-signal-strong: #e58a06;
+  --color-signal-soft:   #ffc266;
+  --color-on-signal:     #1d1404;
 
   /* Status */
-  --dj-success: #22c55e;
-  --dj-warning: #f59e0b;
-  --dj-error:   #ef4444;
+  --color-good:        #5bcf7f;
+  --color-good-strong: #3fae62;
+  --color-good-soft:   #9ae6b0;
+  --color-good-deep:   #1f5133;
+  --color-warn:        #f0cf45;
+  --color-warn-soft:   #f7e08a;
+  --color-warn-deep:   #5e4b0c;
+  --color-bad:         #f0555a;
+  --color-bad-soft:    #f79a9c;
+  --color-bad-deep:    #7a2326;
+  --color-info:        #6cb4ea;
+  --color-info-soft:   #a8d3f5;
+  --color-info-deep:   #1f4f7a;
 
-  /* External services */
-  --dj-spotify: #1db954;
+  /* External services (brand colours, required as-is) */
+  --color-spotify:    #1db954;
+  --color-spotify-hi: #1ed760;
 
+  /* Type */
+  --font-sans: "DJ Ampersand", "Archivo Variable", ui-sans-serif, system-ui, sans-serif;
+
+  /* Radii — machined, not pillowy */
+  --radius-xs:  1px;
+  --radius-sm:  2px;
+  --radius:     3px;
+  --radius-md:  3px;
+  --radius-lg:  4px;
+  --radius-xl:  6px;
+  --radius-2xl: 8px;
+}
+
+:root {
   /* Energy gradient: hsl((1-energy)*120, 72%, 52%) — green→yellow→red */
   --dj-energy-saturation: 72%;
   --dj-energy-lightness:  52%;
-
-  /* Semantic tag chip colors */
-  --dj-tag-vibe-bg:   #7c3aed22;
-  --dj-tag-vibe-text: #a78bfa;
-  --dj-tag-mood-bg:   #1d4ed822;
-  --dj-tag-mood-text: #60a5fa;
-  --dj-tag-venue-bg:  #06522022;
-  --dj-tag-venue-text:#34d399;
-  --dj-tag-time-bg:   #92400e22;
-  --dj-tag-time-text: #fbbf24;
-  --dj-tag-vocal-bg:  #4a044e22;
-  --dj-tag-vocal-text:#e879f9;
+  color-scheme: dark;
 }
 
 * {
@@ -66,58 +87,87 @@ input, textarea {
 
 body {
   margin: 0;
-  background-color: var(--dj-bg-base);
-  color: var(--dj-text-primary);
-  font-family: "Inter", ui-sans-serif, system-ui, sans-serif;
+  background-color: var(--color-deck);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
   font-size: 13px;
   line-height: 1.5;
   min-height: 100vh;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   text-rendering: optimizeLegibility;
-  font-feature-settings: 'cv01', 'cv02', 'cv03', 'cv04', 'tnum';
+  font-feature-settings: 'tnum';
 }
 
-/* Tight tracking on bold/semibold labels */
+::selection {
+  background: color-mix(in srgb, var(--color-signal) 35%, transparent);
+  color: var(--color-ink);
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-signal);
+  outline-offset: 1px;
+}
+
+/* Bold labels set slightly narrow and tight, like panel silkscreen */
 .font-bold, .font-semibold {
-  letter-spacing: -0.01em;
+  letter-spacing: -0.005em;
 }
 
-/* Monospace only for actual codes: Camelot keys, file paths */
+/* Small caps labels: spaced out a touch, never shouting */
+.uppercase {
+  letter-spacing: 0.06em;
+}
+
+/* Readouts: keys, BPM, times, file paths — condensed tabular figures */
 .font-mono {
-  font-family: "JetBrains Mono", "Fira Code", ui-monospace, "SF Mono", Menlo, monospace;
-  font-size: 0.92em;
-  letter-spacing: 0;
+  font-family: var(--font-sans);
+  font-stretch: 82%;
+  font-weight: 560;
+  font-variant-numeric: tabular-nums slashed-zero;
+  letter-spacing: 0.01em;
 }
-
-/* ─── Text readability on dark background ─────────────────────────────────────
-   Tailwind's slate-500/600/700 were designed for light UIs — they're too dark
-   here. These overrides lift them to readable values without touching every
-   component individually.
-   ─────────────────────────────────────────────────────────────────────────── */
-.text-\[\#64748b\] { color: #9aa8ba !important; }
-.text-\[\#475569\] { color: #8090a6 !important; }
-.text-\[\#334155\] { color: #64748b !important; }
 
 ::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
+  width: 8px;
+  height: 8px;
 }
 ::-webkit-scrollbar-track {
-  background: var(--dj-bg-surface);
+  background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: var(--dj-border-muted);
-  border-radius: 3px;
+  background: var(--color-line-2);
+  border: 2px solid var(--color-deck);
+  border-radius: 4px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: var(--dj-brand);
+  background: var(--color-ink-6);
 }
 
-/* OpenStreetMap attribution (required by the OSM tile policy) — dark palette */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* OpenStreetMap attribution (required by the OSM tile policy) */
 .leaflet-container .leaflet-control-attribution {
-  background: rgba(13, 13, 20, 0.75);
-  color: #8394a8;
+  background: color-mix(in srgb, var(--color-well) 80%, transparent);
+  color: var(--color-ink-5);
   font-size: 10px;
 }
-.leaflet-container .leaflet-control-attribution a { color: #a78bfa; }
+.leaflet-container .leaflet-control-attribution a { color: var(--color-signal-soft); }
+
+/* macOS: the toolbar row doubles as the window title bar */
+.app-drag { -webkit-app-region: drag; }
+.app-drag button, .app-drag input, .app-drag select, .app-drag a,
+.app-drag [role="menu"], .app-drag [role="status"] { -webkit-app-region: no-drag; }
+
+/* Archivo's ampersand reads like an "8" in artist names — borrow the system one */
+@font-face {
+  font-family: "DJ Ampersand";
+  src: local("Helvetica Neue"), local("HelveticaNeue"), local("Segoe UI"), local("Arial");
+  unicode-range: U+0026;
+}

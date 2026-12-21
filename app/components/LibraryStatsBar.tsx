@@ -44,7 +44,7 @@ export default function LibraryStatsBar({ songs, onScrollToMissing }: Props) {
   const pct = Math.round((stats.analyzed / songs.length) * 100);
 
   return (
-    <div className="flex flex-wrap items-center gap-x-6 gap-y-1.5 px-1 pb-3 border-b border-[#2c2c42] mb-4">
+    <div className="flex flex-wrap items-center gap-x-6 gap-y-1.5 px-1 pb-3 border-b border-line mb-4">
       <Stat label="Tracks" value={songs.length.toLocaleString()} />
       <Stat label="Analyzed" value={`${pct}%`} dim={pct < 80} />
       {stats.bpmMin != null && (
@@ -59,10 +59,10 @@ export default function LibraryStatsBar({ songs, onScrollToMissing }: Props) {
           onClick={onScrollToMissing}
           className="flex items-center gap-1.5 cursor-pointer group"
         >
-          <span className="text-[10px] uppercase tracking-widest font-semibold text-[#ef4444]/70 group-hover:text-[#ef4444] transition-colors">
+          <span className="text-[10px] uppercase tracking-widest font-semibold text-bad/70 group-hover:text-bad transition-colors">
             Needs attention
           </span>
-          <span className="text-[11px] font-semibold text-[#ef4444]/80 group-hover:text-[#ef4444] transition-colors tabular-nums">
+          <span className="text-[11px] font-semibold text-bad/80 group-hover:text-bad transition-colors tabular-nums">
             {stats.missing}
           </span>
         </button>
@@ -74,8 +74,8 @@ export default function LibraryStatsBar({ songs, onScrollToMissing }: Props) {
 function Stat({ label, value, dim }: { label: string; value: string | number; dim?: boolean }) {
   return (
     <div className="flex items-baseline gap-1.5">
-      <span className="text-[10px] uppercase tracking-widest font-semibold text-[#9aa8ba]">{label}</span>
-      <span className={`text-[11px] font-semibold tabular-nums ${dim ? "text-[#f59e0b]" : "text-[#ccd6e2]"}`}>{value}</span>
+      <span className="text-[10px] uppercase tracking-widest font-semibold text-ink-4">{label}</span>
+      <span className={`text-[11px] font-semibold tabular-nums ${dim ? "text-warn" : "text-ink-2"}`}>{value}</span>
     </div>
   );
 }

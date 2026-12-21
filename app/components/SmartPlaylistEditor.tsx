@@ -26,8 +26,8 @@ interface Props {
   onClose: () => void;
 }
 
-const selectClass = "bg-[#1c1c2e] border border-[#363650] rounded px-2 py-1 text-xs text-[#e2e8f0] focus:outline-none focus:border-[#7c3aed] cursor-pointer";
-const inputClass = "bg-[#1c1c2e] border border-[#363650] rounded px-2 py-1 text-xs text-[#e2e8f0] focus:outline-none focus:border-[#7c3aed]";
+const selectClass = "bg-raised border border-line-2 rounded px-2 py-1 text-xs text-ink focus:outline-none focus:border-signal cursor-pointer";
+const inputClass = "bg-raised border border-line-2 rounded px-2 py-1 text-xs text-ink focus:outline-none focus:border-signal";
 
 export default function SmartPlaylistEditor({ initial, playlists, countMatches, onSave, onClose }: Props) {
   const [name, setName] = useState(initial?.name ?? "Smart Playlist");
@@ -57,7 +57,7 @@ export default function SmartPlaylistEditor({ initial, playlists, countMatches, 
 
   const valueInput = (r: SmartRule) => {
     const kind = fieldKind(r.field);
-    const bad = invalid.has(r.id) ? " border-[#ef4444]/70" : "";
+    const bad = invalid.has(r.id) ? " border-bad/70" : "";
     switch (kind) {
       case "number":
         return (
@@ -65,11 +65,11 @@ export default function SmartPlaylistEditor({ initial, playlists, countMatches, 
             <input aria-label="Value" type="number" value={r.value} onChange={e => updateRule(r.id, { value: e.target.value })} className={`${inputClass} w-20${bad}`} />
             {r.op === "between" && (
               <>
-                <span className="text-[10px] text-[#9aa8ba]">and</span>
+                <span className="text-[10px] text-ink-4">and</span>
                 <input aria-label="Upper value" type="number" value={r.value2 ?? ""} onChange={e => updateRule(r.id, { value2: e.target.value })} className={`${inputClass} w-20${bad}`} />
               </>
             )}
-            {SMART_FIELDS.find(f => f.field === r.field)?.unit && <span className="text-[10px] text-[#9aa8ba]">{SMART_FIELDS.find(f => f.field === r.field)!.unit}</span>}
+            {SMART_FIELDS.find(f => f.field === r.field)?.unit && <span className="text-[10px] text-ink-4">{SMART_FIELDS.find(f => f.field === r.field)!.unit}</span>}
           </span>
         );
       case "key":
@@ -105,15 +105,15 @@ export default function SmartPlaylistEditor({ initial, playlists, countMatches, 
   return (
     <div className="fixed inset-0 z-[110] bg-black/60 flex items-center justify-center p-4" onClick={onClose}>
       <div role="dialog" aria-modal="true" aria-label={initial ? "Edit smart playlist" : "New smart playlist"}
-        className="w-full max-w-2xl rounded-xl border border-[#363650] bg-[#20202e] p-5 flex flex-col gap-4 max-h-[90vh]"
+        className="w-full max-w-2xl rounded-xl border border-line-2 bg-raised p-5 flex flex-col gap-4 max-h-[90vh]"
         onClick={e => e.stopPropagation()}>
         <div className="flex items-center gap-3">
           <span className="text-lg" aria-hidden>⚙</span>
           <input aria-label="Smart playlist name" value={name} onChange={e => setName(e.target.value)} autoFocus
-            className="flex-1 bg-transparent border-b border-[#363650] focus:border-[#7c3aed] text-sm font-semibold text-[#e2e8f0] outline-none pb-1" />
+            className="flex-1 bg-transparent border-b border-line-2 focus:border-signal text-sm font-semibold text-ink outline-none pb-1" />
         </div>
 
-        <div className="flex items-center gap-2 text-xs text-[#ccd6e2]">
+        <div className="flex items-center gap-2 text-xs text-ink-2">
           Match
           <select aria-label="Match all or any" value={match} onChange={e => setMatch(e.target.value as SmartCriteria["match"])} className={selectClass}>
             <option value="all">all</option>
@@ -136,17 +136,17 @@ export default function SmartPlaylistEditor({ initial, playlists, countMatches, 
                 {valueInput(r)}
                 <span className="ml-auto flex gap-1">
                   <button type="button" aria-label="Remove rule" title="Remove rule" disabled={rules.length === 1} onClick={() => removeRule(r.id)}
-                    className="w-6 h-6 rounded border border-[#363650] text-[#b6c2d0] hover:text-[#ef4444] disabled:opacity-30 cursor-pointer disabled:cursor-not-allowed">−</button>
+                    className="w-6 h-6 rounded border border-line-2 text-ink-3 hover:text-bad disabled:opacity-30 cursor-pointer disabled:cursor-not-allowed">−</button>
                   <button type="button" aria-label="Add rule" title="Add rule" onClick={() => addRuleAfter(r.id)}
-                    className="w-6 h-6 rounded border border-[#363650] text-[#b6c2d0] hover:text-[#a78bfa] cursor-pointer">+</button>
+                    className="w-6 h-6 rounded border border-line-2 text-ink-3 hover:text-signal-soft cursor-pointer">+</button>
                 </span>
               </div>
             );
           })}
         </div>
 
-        <label className="flex items-center gap-2 text-xs text-[#ccd6e2] flex-wrap">
-          <input type="checkbox" checked={limitOn} onChange={e => setLimitOn(e.target.checked)} className="w-3.5 h-3.5 accent-[#7c3aed] cursor-pointer" />
+        <label className="flex items-center gap-2 text-xs text-ink-2 flex-wrap">
+          <input type="checkbox" checked={limitOn} onChange={e => setLimitOn(e.target.checked)} className="w-3.5 h-3.5 accent-signal cursor-pointer" />
           Limit to
           <input aria-label="Limit count" type="number" min={1} value={limitCount} disabled={!limitOn} onChange={e => setLimitCount(e.target.value)} className={`${inputClass} w-16 disabled:opacity-40`} />
           tracks, selected by
@@ -155,14 +155,14 @@ export default function SmartPlaylistEditor({ initial, playlists, countMatches, 
           </select>
         </label>
 
-        <div className="flex items-center gap-3 pt-1 border-t border-[#2c2c42]">
-          <span className="text-xs text-[#a78bfa] tabular-nums" aria-live="polite">{count} track{count === 1 ? "" : "s"} match</span>
-          {invalid.size > 0 && <span className="text-[10px] text-[#ef4444]">Fill in the highlighted rule{invalid.size === 1 ? "" : "s"}</span>}
-          <span className="text-[10px] text-[#8d9aab]">Updates automatically as your library changes.</span>
+        <div className="flex items-center gap-3 pt-1 border-t border-line">
+          <span className="text-xs text-signal-soft tabular-nums" aria-live="polite">{count} track{count === 1 ? "" : "s"} match</span>
+          {invalid.size > 0 && <span className="text-[10px] text-bad">Fill in the highlighted rule{invalid.size === 1 ? "" : "s"}</span>}
+          <span className="text-[10px] text-ink-4">Updates automatically as your library changes.</span>
           <span className="ml-auto flex gap-2">
-            <button type="button" onClick={onClose} className="px-3 py-1.5 text-xs rounded-md border border-[#363650] text-[#b6c2d0] hover:text-[#ccd6e2] cursor-pointer">Cancel</button>
+            <button type="button" onClick={onClose} className="px-3 py-1.5 text-xs rounded-md border border-line-2 text-ink-3 hover:text-ink-2 cursor-pointer">Cancel</button>
             <button type="button" disabled={!canSave} onClick={() => onSave(name.trim(), criteria)}
-              className="px-3 py-1.5 text-xs rounded-md bg-[#7c3aed] text-white hover:bg-[#6d28d9] cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed">
+              className="px-3 py-1.5 text-xs rounded-md bg-signal text-on-signal hover:bg-signal-strong cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed">
               {initial ? "Save" : "Create"}
             </button>
           </span>

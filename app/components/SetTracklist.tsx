@@ -1,4 +1,5 @@
 import { useState, useRef, useEffect } from 'react';
+import EmptyState from './EmptyState';
 import type { SetTrack, DJPreferences, CurvePoint } from '../types';
 import TrackRow from './TrackRow';
 import { downloadM3U } from '../services/downloads';
@@ -68,11 +69,11 @@ function computeTransitionHints(prev: SetTrack, next: SetTrack): TransitionHint[
   const eDelta = next.energy - prev.energy;
 
   if (eDelta > 0.2) {
-    hints.push({ icon: '↑', color: '#22c55e', tip: 'Energy build — gradually open up the highs and layer in percussion before dropping the next track' });
+    hints.push({ icon: '↑', color: 'var(--color-good)', tip: 'Energy build — gradually open up the highs and layer in percussion before dropping the next track' });
   } else if (eDelta < -0.2) {
-    hints.push({ icon: '↓', color: '#60a5fa', tip: 'Energy drop — sweep the highs with a filter and ease off the bass to soften the transition' });
+    hints.push({ icon: '↓', color: 'var(--color-info)', tip: 'Energy drop — sweep the highs with a filter and ease off the bass to soften the transition' });
   } else {
-    hints.push({ icon: '→', color: '#9aa8ba', tip: 'Smooth blend — beatmatch and crossfade gradually for a seamless transition' });
+    hints.push({ icon: '→', color: 'var(--color-ink-4)', tip: 'Smooth blend — beatmatch and crossfade gradually for a seamless transition' });
   }
 
   const prevVocal = prev.semanticTags?.vocalType;
@@ -351,21 +352,13 @@ export default function SetTracklist({ tracks, prefs, libraryLoaded, energyCheck
   if (tracks.length === 0) {
     const isFilterBlocked = libraryLoaded && hasAttemptedGenerate;
     return (
-      <div className="flex flex-col items-center justify-center py-16 text-[#9aa8ba] gap-3 text-center px-8">
-        <span className="text-4xl">{isFilterBlocked ? '🔍' : '🎵'}</span>
-        {!libraryLoaded ? (
-          <p className="text-sm">Load a library above to get started.</p>
-        ) : isFilterBlocked ? (
-          <>
-            <p className="text-sm text-[#9aa8ba]">No tracks matched your current settings.</p>
-            <p className="text-[11px] text-[#a3b0c2] max-w-xs leading-relaxed">
-              Try widening your BPM range, reducing genre filters, or switching source to Full Library.
-            </p>
-          </>
-        ) : (
-          <p className="text-sm">Hit ▶ to generate your set.</p>
-        )}
-      </div>
+      !libraryLoaded ? (
+        <EmptyState icon="set" title="No music yet" body="Use Add music (top right) to bring in your Apple Music library, a playlist or a rekordbox XML." />
+      ) : isFilterBlocked ? (
+        <EmptyState icon="search" title="No tracks match these settings" body="Widen the BPM range, pick more genres, or switch the source to Full Library." />
+      ) : (
+        <EmptyState icon="set" title="Shape the night, then generate" body="Pick genres and a duration on the left, drag the energy curve above, then press Generate." />
+      )
     );
   }
 
@@ -388,17 +381,17 @@ export default function SetTracklist({ tracks, prefs, libraryLoaded, energyCheck
   return (
     <>
     {rekordboxStatus !== 'idle' && (
-      <div className={`mx-1 mb-2 px-4 py-3 rounded-xl text-sm flex items-start gap-3 ${rekordboxStatus === 'first-time' ? 'bg-[#7c3aed]/15 border border-[#7c3aed]/40' : 'bg-[#26263c] border border-[#363650]'}`}>
-        {rekordboxStatus === 'sending' && <span className="w-4 h-4 rounded-full border-2 border-[#7c3aed]/30 border-t-[#7c3aed] animate-spin shrink-0 mt-0.5" />}
+      <div className={`mx-1 mb-2 px-4 py-3 rounded-xl text-sm flex items-start gap-3 ${rekordboxStatus === 'first-time' ? 'bg-signal/15 border border-signal/40' : 'bg-raised-2 border border-line-2'}`}>
+        {rekordboxStatus === 'sending' && <span className="w-4 h-4 rounded-full border-2 border-signal/30 border-t-signal animate-spin shrink-0 mt-0.5" />}
         {rekordboxStatus === 'done'    && <span className="text-[#00e040] shrink-0">✓</span>}
-        {rekordboxStatus === 'first-time' && <span className="text-[#a78bfa] shrink-0">↗</span>}
+        {rekordboxStatus === 'first-time' && <span className="text-signal-soft shrink-0">↗</span>}
         <div>
-          {rekordboxStatus === 'sending' && <span className="text-[#ccd6e2]">Sending to Rekordbox…</span>}
-          {rekordboxStatus === 'done'    && <span className="text-[#ccd6e2]">Sent. Open Rekordbox and import from <code className="text-[#e2e8f0]">~/Music/rekordbox/rekordbox.xml</code></span>}
+          {rekordboxStatus === 'sending' && <span className="text-ink-2">Sending to Rekordbox…</span>}
+          {rekordboxStatus === 'done'    && <span className="text-ink-2">Sent. Open Rekordbox and import from <code className="text-ink">~/Music/rekordbox/rekordbox.xml</code></span>}
           {rekordboxStatus === 'first-time' && (
-            <span className="text-[#e2e8f0]">
-              File written to <code className="text-[#a78bfa]">~/Music/rekordbox/rekordbox.xml</code>
-              <br /><span className="text-[#ccd6e2] text-xs">First time? In Rekordbox → Preferences → Advanced → set the rekordbox xml path to that file, then click the XML icon in the sidebar to import.</span>
+            <span className="text-ink">
+              File written to <code className="text-signal-soft">~/Music/rekordbox/rekordbox.xml</code>
+              <br /><span className="text-ink-2 text-xs">First time? In Rekordbox → Preferences → Advanced → set the rekordbox xml path to that file, then click the XML icon in the sidebar to import.</span>
             </span>
           )}
         </div>
@@ -407,21 +400,21 @@ export default function SetTracklist({ tracks, prefs, libraryLoaded, energyCheck
     <div className="flex flex-col gap-4">
       {/* Stats bar */}
       <div className="flex flex-wrap items-center justify-between gap-3 px-1">
-        <div className="flex flex-wrap gap-4 text-sm text-[#ccd6e2]">
+        <div className="flex flex-wrap gap-4 text-sm text-ink-2">
           <span>
-            <span className="text-[#e2e8f0] font-semibold">{tracks.length}</span> tracks
+            <span className="text-ink font-semibold">{tracks.length}</span> tracks
           </span>
           <span>
-            <span className="text-[#e2e8f0] font-semibold">~{duration}</span>
+            <span className="text-ink font-semibold">~{duration}</span>
             {prefs.setDuration != null && (
               <>
-                <span className="text-[#9aa8ba]"> / </span>
-                <span className="text-[#e2e8f0] font-semibold">{prefs.setDuration}</span>
+                <span className="text-ink-4"> / </span>
+                <span className="text-ink font-semibold">{prefs.setDuration}</span>
               </>
             )}
             {' min'}
             {prefs.setDuration != null && Math.abs(duration - prefs.setDuration) >= 1 && (
-              <span className={`ml-1.5 text-xs font-semibold ${duration > prefs.setDuration ? 'text-[#f59e0b]' : 'text-[#22c55e]'}`}>
+              <span className={`ml-1.5 text-xs font-semibold ${duration > prefs.setDuration ? 'text-warn' : 'text-good'}`}>
                 {duration > prefs.setDuration ? `+${duration - prefs.setDuration}` : `${duration - prefs.setDuration}`}
               </span>
             )}
@@ -430,10 +423,10 @@ export default function SetTracklist({ tracks, prefs, libraryLoaded, energyCheck
             <button
               onClick={scrollToFirstBadFit}
               className="flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium transition-colors cursor-pointer border"
-              style={{ color: '#ef4444', borderColor: '#ef444433', backgroundColor: '#ef444410' }}
+              style={{ color: 'var(--color-bad)', borderColor: 'color-mix(in srgb, var(--color-bad) 20%, transparent)', backgroundColor: 'color-mix(in srgb, var(--color-bad) 6%, transparent)' }}
               title="Jump to first track needing replacement"
             >
-              <span className="w-1.5 h-1.5 rounded-full bg-[#ef4444] flex-shrink-0" />
+              <span className="w-1.5 h-1.5 rounded-full bg-bad flex-shrink-0" />
               {badFitCount} {badFitCount === 1 ? 'needs replacing' : 'need replacing'}
             </button>
           )}
@@ -444,10 +437,10 @@ export default function SetTracklist({ tracks, prefs, libraryLoaded, energyCheck
                 el?.scrollIntoView({ behavior: 'smooth', block: 'center' });
               }}
               className="flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium transition-colors cursor-pointer border"
-              style={{ color: '#f59e0b', borderColor: '#f59e0b33', backgroundColor: '#f59e0b10' }}
+              style={{ color: 'var(--color-warn)', borderColor: 'color-mix(in srgb, var(--color-warn) 20%, transparent)', backgroundColor: 'color-mix(in srgb, var(--color-warn) 6%, transparent)' }}
               title="Jump to first track with fit warnings"
             >
-              <span className="w-1.5 h-1.5 rounded-full bg-[#f59e0b] flex-shrink-0" />
+              <span className="w-1.5 h-1.5 rounded-full bg-warn flex-shrink-0" />
               {warnFitCount} {warnFitCount === 1 ? 'fit issue' : 'fit issues'}
             </button>
           )}
@@ -457,11 +450,11 @@ export default function SetTracklist({ tracks, prefs, libraryLoaded, energyCheck
                 onClick={() => void generateAiTransitions()}
                 disabled={aiLoading === 'transitions'}
                 className="flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium border transition-colors cursor-pointer disabled:opacity-50"
-                style={{ color: '#a78bfa', borderColor: '#7c3aed44', backgroundColor: aiTransitions.size > 0 ? '#7c3aed22' : 'transparent' }}
+                style={{ color: 'var(--color-signal-soft)', borderColor: 'color-mix(in srgb, var(--color-signal) 27%, transparent)', backgroundColor: aiTransitions.size > 0 ? 'color-mix(in srgb, var(--color-signal) 13%, transparent)' : 'transparent' }}
                 title="Generate AI transition explanations"
               >
                 {aiLoading === 'transitions'
-                  ? <span className="w-2 h-2 rounded-full border border-[#a78bfa]/40 border-t-[#a78bfa] animate-spin" />
+                  ? <span className="w-2 h-2 rounded-full border border-signal-soft/40 border-t-signal-soft animate-spin" />
                   : <span>✦</span>}
                 {aiTransitions.size > 0 ? 'Refresh transitions' : 'AI transitions'}
               </button>
@@ -469,11 +462,11 @@ export default function SetTracklist({ tracks, prefs, libraryLoaded, energyCheck
                 onClick={() => void generateAiNarrative()}
                 disabled={aiLoading === 'narrative'}
                 className="flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium border transition-colors cursor-pointer disabled:opacity-50"
-                style={{ color: '#a78bfa', borderColor: '#7c3aed44', backgroundColor: aiNarrative ? '#7c3aed22' : 'transparent' }}
+                style={{ color: 'var(--color-signal-soft)', borderColor: 'color-mix(in srgb, var(--color-signal) 27%, transparent)', backgroundColor: aiNarrative ? 'color-mix(in srgb, var(--color-signal) 13%, transparent)' : 'transparent' }}
                 title="Generate set narrative for booking emails"
               >
                 {aiLoading === 'narrative'
-                  ? <span className="w-2 h-2 rounded-full border border-[#a78bfa]/40 border-t-[#a78bfa] animate-spin" />
+                  ? <span className="w-2 h-2 rounded-full border border-signal-soft/40 border-t-signal-soft animate-spin" />
                   : <span>✦</span>}
                 {aiNarrative ? 'Refresh narrative' : 'Set narrative'}
               </button>
@@ -488,8 +481,8 @@ export default function SetTracklist({ tracks, prefs, libraryLoaded, energyCheck
             return (
               <button
                 onClick={() => onSetAllLocked(anyUnlocked)}
-                className="flex items-center gap-1.5 px-3 py-2 rounded-md bg-[#20202e] border border-[#363650] text-xs transition-colors cursor-pointer"
-                style={{ color: anyUnlocked ? '#a6b5c8' : '#fbbf24', borderColor: anyUnlocked ? undefined : '#f59e0b44' }}
+                className="flex items-center gap-1.5 px-3 py-2 rounded-md bg-raised border border-line-2 text-xs transition-colors cursor-pointer"
+                style={{ color: anyUnlocked ? 'var(--color-ink-3)' : 'var(--color-warn-soft)', borderColor: anyUnlocked ? undefined : 'color-mix(in srgb, var(--color-warn) 27%, transparent)' }}
                 title={anyUnlocked ? 'Lock all tracks' : 'Unlock all tracks'}
                 aria-label={anyUnlocked ? 'Lock all' : 'Unlock all'}
               >
@@ -502,13 +495,13 @@ export default function SetTracklist({ tracks, prefs, libraryLoaded, energyCheck
           })()}
           {/* Set start time clock */}
           <div className="flex items-center gap-1.5">
-            <label className="text-[10px] text-[#9aa8ba] whitespace-nowrap" htmlFor="set-start-time">Starts at</label>
+            <label className="text-[10px] text-ink-4 whitespace-nowrap" htmlFor="set-start-time">Starts at</label>
             <input
               id="set-start-time"
               type="time"
               value={setStartTime}
               onChange={e => setSetStartTime(e.target.value)}
-              className="bg-[#20202e] border border-[#363650] rounded px-2 py-1 text-xs text-[#ccd6e2] focus:outline-none focus:border-[#7c3aed] cursor-pointer"
+              className="bg-raised border border-line-2 rounded px-2 py-1 text-xs text-ink-2 focus:outline-none focus:border-signal cursor-pointer"
               aria-label="Set start time"
             />
           </div>
@@ -516,7 +509,7 @@ export default function SetTracklist({ tracks, prefs, libraryLoaded, energyCheck
           <div className="relative" ref={columnsDropdownRef}>
             <button
               onClick={() => setColumnsOpen((o) => !o)}
-              className="flex items-center gap-1.5 px-3 py-2 rounded-md bg-[#20202e] border border-[#363650] text-xs text-[#ccd6e2] hover:border-[#7c3aed] hover:text-[#e2e8f0] transition-colors cursor-pointer"
+              className="flex items-center gap-1.5 px-3 py-2 rounded-md bg-raised border border-line-2 text-xs text-ink-2 hover:border-signal hover:text-ink transition-colors cursor-pointer"
               title="Show/hide columns"
             >
               <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -525,19 +518,19 @@ export default function SetTracklist({ tracks, prefs, libraryLoaded, energyCheck
               Columns
             </button>
             {columnsOpen && (
-              <div className="absolute right-0 top-full mt-1 z-20 min-w-[140px] rounded-md border border-[#363650] bg-[#20202e] shadow-lg overflow-hidden py-1">
+              <div className="absolute right-0 top-full mt-1 z-20 min-w-[140px] rounded-md border border-line-2 bg-raised shadow-lg overflow-hidden py-1">
                 {OPTIONAL_COLUMNS.map(({ key, label }) => (
                   <button
                     key={key}
                     onClick={() => toggleColumn(key)}
-                    className="w-full text-left flex items-center gap-2.5 px-3 py-2 text-sm text-[#ccd6e2] hover:bg-[#26263c] hover:text-[#e2e8f0] transition-colors cursor-pointer"
+                    className="w-full text-left flex items-center gap-2.5 px-3 py-2 text-sm text-ink-2 hover:bg-raised-2 hover:text-ink transition-colors cursor-pointer"
                   >
                     <span
                       className="w-3.5 h-3.5 rounded-sm border flex items-center justify-center flex-shrink-0 text-[9px]"
                       style={{
-                        borderColor: visibleColumns.has(key) ? '#7c3aed' : '#363650',
-                        backgroundColor: visibleColumns.has(key) ? '#7c3aed' : 'transparent',
-                        color: '#fff',
+                        borderColor: visibleColumns.has(key) ? 'var(--color-signal)' : 'var(--color-line-2)',
+                        backgroundColor: visibleColumns.has(key) ? 'var(--color-signal)' : 'transparent',
+                        color: 'var(--color-on-signal)',
                       }}
                     >
                       {visibleColumns.has(key) ? '✓' : ''}
@@ -554,7 +547,7 @@ export default function SetTracklist({ tracks, prefs, libraryLoaded, energyCheck
             <button
               onClick={() => setExportOpen((o) => !o)}
               disabled={tracks.length === 0}
-              className="flex items-center gap-2 px-4 py-2 rounded-md bg-[#20202e] border border-[#363650] text-sm text-[#ccd6e2] hover:border-[#7c3aed] hover:text-[#e2e8f0] transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:border-[#363650] disabled:hover:text-[#ccd6e2]"
+              className="flex items-center gap-2 px-4 py-2 rounded-md bg-raised border border-line-2 text-sm text-ink-2 hover:border-signal hover:text-ink transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:border-line-2 disabled:hover:text-ink-2"
             >
               <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                 <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>
@@ -562,7 +555,7 @@ export default function SetTracklist({ tracks, prefs, libraryLoaded, energyCheck
               Export
             </button>
             {exportOpen && (
-              <div className="absolute right-0 top-full mt-1 z-10 min-w-[175px] rounded-md border border-[#363650] bg-[#20202e] shadow-lg overflow-hidden">
+              <div className="absolute right-0 top-full mt-1 z-10 min-w-[175px] rounded-md border border-line-2 bg-raised shadow-lg overflow-hidden">
                 <button
                   onClick={() => {
                     const text = tracks.map((t, i) =>
@@ -571,7 +564,7 @@ export default function SetTracklist({ tracks, prefs, libraryLoaded, energyCheck
                     void navigator.clipboard.writeText(text);
                     setExportOpen(false);
                   }}
-                  className="w-full text-left flex items-center gap-2 px-3 py-2.5 text-sm text-[#ccd6e2] hover:bg-[#26263c] hover:text-[#e2e8f0] transition-colors cursor-pointer"
+                  className="w-full text-left flex items-center gap-2 px-3 py-2.5 text-sm text-ink-2 hover:bg-raised-2 hover:text-ink transition-colors cursor-pointer"
                 >
                   <CopyIcon size={14} className="shrink-0 opacity-60" />
                   Copy as text
@@ -607,7 +600,7 @@ export default function SetTracklist({ tracks, prefs, libraryLoaded, energyCheck
                     void navigator.clipboard.writeText(lines.join('\n'));
                     setExportOpen(false);
                   }}
-                  className="w-full text-left flex items-center gap-2 px-3 py-2.5 text-sm text-[#ccd6e2] hover:bg-[#26263c] hover:text-[#e2e8f0] transition-colors cursor-pointer"
+                  className="w-full text-left flex items-center gap-2 px-3 py-2.5 text-sm text-ink-2 hover:bg-raised-2 hover:text-ink transition-colors cursor-pointer"
                 >
                   <CopyIcon size={14} className="shrink-0 opacity-60" />
                   {setStartTime ? 'Copy clock times' : 'Copy timestamps'}
@@ -615,15 +608,15 @@ export default function SetTracklist({ tracks, prefs, libraryLoaded, energyCheck
                 {onSaveAsPlaylist && (
                   <button
                     onClick={() => { onSaveAsPlaylist(); setExportOpen(false); }}
-                    className="w-full text-left flex items-center gap-2 px-3 py-2.5 text-sm text-[#ccd6e2] hover:bg-[#26263c] hover:text-[#e2e8f0] transition-colors cursor-pointer"
+                    className="w-full text-left flex items-center gap-2 px-3 py-2.5 text-sm text-ink-2 hover:bg-raised-2 hover:text-ink transition-colors cursor-pointer"
                   >
-                    <span className="w-3.5 shrink-0 text-center text-[#7c3aed]" aria-hidden>♫</span>
+                    <span className="w-3.5 shrink-0 text-center text-signal" aria-hidden>♫</span>
                     Save as Playlist
                   </button>
                 )}
                 <button
                   onClick={() => { downloadM3U(tracks); onExport?.(); setExportOpen(false); }}
-                  className="w-full text-left flex items-center gap-2 px-3 py-2.5 text-sm text-[#ccd6e2] hover:bg-[#26263c] hover:text-[#e2e8f0] transition-colors cursor-pointer"
+                  className="w-full text-left flex items-center gap-2 px-3 py-2.5 text-sm text-ink-2 hover:bg-raised-2 hover:text-ink transition-colors cursor-pointer"
                 >
                   <M3UIcon size={14} className="shrink-0 opacity-60" />
                   Export as M3U
@@ -638,7 +631,7 @@ export default function SetTracklist({ tracks, prefs, libraryLoaded, energyCheck
                       else setRekordboxStatus('idle');
                       setTimeout(() => setRekordboxStatus('idle'), result?.isFirstTime ? 12000 : 3000);
                     }}
-                    className="w-full text-left flex items-center gap-2 px-3 py-2.5 text-sm text-[#ccd6e2] hover:bg-[#26263c] hover:text-[#e2e8f0] transition-colors cursor-pointer"
+                    className="w-full text-left flex items-center gap-2 px-3 py-2.5 text-sm text-ink-2 hover:bg-raised-2 hover:text-ink transition-colors cursor-pointer"
                   >
                     <RekordboxIcon size={14} className="shrink-0 opacity-60" />
                     Send to Rekordbox
@@ -647,7 +640,7 @@ export default function SetTracklist({ tracks, prefs, libraryLoaded, energyCheck
                 {showRekordboxExport && (
                   <button
                     onClick={() => { void downloadRekordboxXml(tracks); onExport?.(); setExportOpen(false); }}
-                    className="w-full text-left flex items-center gap-2 px-3 py-2.5 text-sm text-[#ccd6e2] hover:bg-[#26263c] hover:text-[#e2e8f0] transition-colors cursor-pointer"
+                    className="w-full text-left flex items-center gap-2 px-3 py-2.5 text-sm text-ink-2 hover:bg-raised-2 hover:text-ink transition-colors cursor-pointer"
                   >
                     <RekordboxIcon size={14} className="shrink-0 opacity-60 opacity-40" />
                     Download Rekordbox XML
@@ -656,9 +649,9 @@ export default function SetTracklist({ tracks, prefs, libraryLoaded, energyCheck
                 {onExportSpotify && (
                   <button
                     onClick={() => { onExportSpotify(); setExportOpen(false); }}
-                    className="w-full text-left flex items-center gap-2 px-3 py-2.5 text-sm text-[#ccd6e2] hover:bg-[#26263c] hover:text-[#e2e8f0] transition-colors cursor-pointer border-t border-[#2c2c42]"
+                    className="w-full text-left flex items-center gap-2 px-3 py-2.5 text-sm text-ink-2 hover:bg-raised-2 hover:text-ink transition-colors cursor-pointer border-t border-line"
                   >
-                    <SpotifyIcon size={14} className="shrink-0 text-[#1db954]" />
+                    <SpotifyIcon size={14} className="shrink-0 text-spotify" />
                     Export to Spotify
                   </button>
                 )}
@@ -670,16 +663,16 @@ export default function SetTracklist({ tracks, prefs, libraryLoaded, energyCheck
           <div className="relative" ref={actionsDropdownRef}>
             <button
               onClick={() => setActionsOpen((o) => !o)}
-              className={`flex items-center justify-center w-8 h-8 rounded-md border transition-colors cursor-pointer ${actionsOpen || globalEditMode ? 'border-[#7c3aed] bg-[#7c3aed22] text-[#a78bfa]' : 'bg-[#20202e] border-[#363650] text-[#ccd6e2] hover:border-[#7c3aed] hover:text-[#e2e8f0]'}`}
+              className={`flex items-center justify-center w-8 h-8 rounded-md border transition-colors cursor-pointer ${actionsOpen || globalEditMode ? 'border-signal bg-signal/13 text-signal-soft' : 'bg-raised border-line-2 text-ink-2 hover:border-signal hover:text-ink'}`}
               title="More actions"
             >
               <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="12" cy="19" r="1.5"/></svg>
             </button>
             {actionsOpen && (
-              <div className="absolute right-0 top-full mt-1 z-20 min-w-[160px] rounded-md border border-[#363650] bg-[#20202e] shadow-lg overflow-hidden py-1">
+              <div className="absolute right-0 top-full mt-1 z-20 min-w-[160px] rounded-md border border-line-2 bg-raised shadow-lg overflow-hidden py-1">
                 <button
                   onClick={openGlobalEdit}
-                  className="w-full text-left flex items-center gap-2.5 px-3 py-2 text-sm text-[#ccd6e2] hover:bg-[#26263c] hover:text-[#e2e8f0] transition-colors cursor-pointer"
+                  className="w-full text-left flex items-center gap-2.5 px-3 py-2 text-sm text-ink-2 hover:bg-raised-2 hover:text-ink transition-colors cursor-pointer"
                 >
                   <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
                   Edit
@@ -692,73 +685,73 @@ export default function SetTracklist({ tracks, prefs, libraryLoaded, energyCheck
 
       {/* Global edit form */}
       {globalEditMode && (
-        <div className="rounded-xl bg-[#1c1c2e] border border-[#7c3aed]/40 px-4 py-3 flex flex-col gap-3">
+        <div className="rounded-xl bg-raised border border-signal/40 px-4 py-3 flex flex-col gap-3">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
-              <span className="text-xs font-semibold text-[#a78bfa]">Edit selected tracks</span>
-              <span className="text-[10px] text-[#9aa8ba]">— leave fields empty to keep current values</span>
+              <span className="text-xs font-semibold text-signal-soft">Edit selected tracks</span>
+              <span className="text-[10px] text-ink-4">— leave fields empty to keep current values</span>
             </div>
             <div className="flex items-center gap-2">
-              <input type="checkbox" className="w-3.5 h-3.5 accent-[#7c3aed] cursor-pointer"
+              <input type="checkbox" className="w-3.5 h-3.5 accent-signal cursor-pointer"
                 checked={selectedIndices.size === tracks.length && tracks.length > 0}
                 onChange={e => setSelectedIndices(e.target.checked ? new Set(tracks.map((_, i) => i)) : new Set())}
                 title="Select all" />
-              <span className="text-[10px] text-[#9aa8ba]">{selectedIndices.size}/{tracks.length}</span>
+              <span className="text-[10px] text-ink-4">{selectedIndices.size}/{tracks.length}</span>
             </div>
           </div>
           <div className="flex flex-wrap items-end gap-3">
             <div className="flex flex-col gap-1 min-w-[140px]">
-              <label className="text-[10px] text-[#9aa8ba] uppercase tracking-wider">Artist</label>
+              <label className="text-[10px] text-ink-4 uppercase tracking-wider">Artist</label>
               <input value={editArtist} onChange={e => setEditArtist(e.target.value)} placeholder="Keep current"
-                className="bg-[#26263c] border border-[#363650] rounded px-2 py-1 text-xs text-[#e2e8f0] focus:outline-none focus:border-[#7c3aed] w-full placeholder:text-[#a3b0c2]" />
+                className="bg-raised-2 border border-line-2 rounded px-2 py-1 text-xs text-ink focus:outline-none focus:border-signal w-full placeholder:text-ink-3" />
             </div>
             <div className="flex flex-col gap-1 min-w-[140px]">
-              <label className="text-[10px] text-[#9aa8ba] uppercase tracking-wider">Title</label>
+              <label className="text-[10px] text-ink-4 uppercase tracking-wider">Title</label>
               <input value={editTitle} onChange={e => setEditTitle(e.target.value)} placeholder="Keep current"
-                className="bg-[#26263c] border border-[#363650] rounded px-2 py-1 text-xs text-[#e2e8f0] focus:outline-none focus:border-[#7c3aed] w-full placeholder:text-[#a3b0c2]" />
+                className="bg-raised-2 border border-line-2 rounded px-2 py-1 text-xs text-ink focus:outline-none focus:border-signal w-full placeholder:text-ink-3" />
             </div>
             <div className="flex flex-col gap-1 min-w-[160px]">
-              <label className="text-[10px] text-[#9aa8ba] uppercase tracking-wider">Genre <span className="normal-case text-[#a3b0c2]">(comma-sep)</span></label>
+              <label className="text-[10px] text-ink-4 uppercase tracking-wider">Genre <span className="normal-case text-ink-3">(comma-sep)</span></label>
               <input value={editGenre} onChange={e => setEditGenre(e.target.value)} placeholder="e.g. house, deep house"
-                className="bg-[#26263c] border border-[#363650] rounded px-2 py-1 text-xs text-[#e2e8f0] focus:outline-none focus:border-[#7c3aed] w-full placeholder:text-[#a3b0c2]" />
+                className="bg-raised-2 border border-line-2 rounded px-2 py-1 text-xs text-ink focus:outline-none focus:border-signal w-full placeholder:text-ink-3" />
             </div>
             <div className="flex flex-col gap-1">
-              <label className="text-[10px] text-[#9aa8ba] uppercase tracking-wider">BPM</label>
+              <label className="text-[10px] text-ink-4 uppercase tracking-wider">BPM</label>
               <div className="flex items-center gap-1">
                 <input type="number" value={editBpm} onChange={e => setEditBpm(e.target.value)} placeholder="Keep"
-                  className="bg-[#26263c] border border-[#363650] rounded px-2 py-1 text-xs text-[#e2e8f0] focus:outline-none focus:border-[#7c3aed] w-16 placeholder:text-[#a3b0c2]" />
+                  className="bg-raised-2 border border-line-2 rounded px-2 py-1 text-xs text-ink focus:outline-none focus:border-signal w-16 placeholder:text-ink-3" />
                 <button type="button" onClick={() => applyBpmMultiplier(2)}
-                  className="px-1.5 py-1 text-[10px] rounded border border-[#363650] text-[#ccd6e2] hover:text-[#e2e8f0] hover:border-[#7c3aed] transition-colors cursor-pointer tabular-nums">×2</button>
+                  className="px-1.5 py-1 text-[10px] rounded border border-line-2 text-ink-2 hover:text-ink hover:border-signal transition-colors cursor-pointer tabular-nums">×2</button>
                 <button type="button" onClick={() => applyBpmMultiplier(0.5)}
-                  className="px-1.5 py-1 text-[10px] rounded border border-[#363650] text-[#ccd6e2] hover:text-[#e2e8f0] hover:border-[#7c3aed] transition-colors cursor-pointer tabular-nums">÷2</button>
+                  className="px-1.5 py-1 text-[10px] rounded border border-line-2 text-ink-2 hover:text-ink hover:border-signal transition-colors cursor-pointer tabular-nums">÷2</button>
               </div>
             </div>
             <div className="flex flex-col gap-1 w-16">
-              <label className="text-[10px] text-[#9aa8ba] uppercase tracking-wider">Key</label>
+              <label className="text-[10px] text-ink-4 uppercase tracking-wider">Key</label>
               <input value={editCamelot} onChange={e => setEditCamelot(e.target.value)} placeholder="e.g. 7A"
-                className="bg-[#26263c] border border-[#363650] rounded px-2 py-1 text-xs font-mono text-[#e2e8f0] focus:outline-none focus:border-[#7c3aed] w-full placeholder:text-[#a3b0c2]" />
+                className="bg-raised-2 border border-line-2 rounded px-2 py-1 text-xs font-mono text-ink focus:outline-none focus:border-signal w-full placeholder:text-ink-3" />
             </div>
             <div className="flex flex-col gap-1 w-16">
-              <label className="text-[10px] text-[#9aa8ba] uppercase tracking-wider">Year</label>
+              <label className="text-[10px] text-ink-4 uppercase tracking-wider">Year</label>
               <input type="number" value={editYear} onChange={e => setEditYear(e.target.value)} placeholder="Keep"
-                className="bg-[#26263c] border border-[#363650] rounded px-2 py-1 text-xs text-[#e2e8f0] focus:outline-none focus:border-[#7c3aed] w-full placeholder:text-[#a3b0c2]" />
+                className="bg-raised-2 border border-line-2 rounded px-2 py-1 text-xs text-ink focus:outline-none focus:border-signal w-full placeholder:text-ink-3" />
             </div>
             <div className="flex flex-col gap-1 min-w-[160px]">
-              <label className="text-[10px] text-[#9aa8ba] uppercase tracking-wider">Comment</label>
+              <label className="text-[10px] text-ink-4 uppercase tracking-wider">Comment</label>
               <input value={editComment} onChange={e => setEditComment(e.target.value)} placeholder="Keep current"
-                className="bg-[#26263c] border border-[#363650] rounded px-2 py-1 text-xs text-[#e2e8f0] focus:outline-none focus:border-[#7c3aed] w-full placeholder:text-[#a3b0c2]" />
+                className="bg-raised-2 border border-line-2 rounded px-2 py-1 text-xs text-ink focus:outline-none focus:border-signal w-full placeholder:text-ink-3" />
             </div>
             <div className="flex items-end gap-2 pb-0.5">
               <button onClick={() => void saveGlobalEdit()} disabled={saving || selectedIndices.size === 0}
-                className="flex items-center gap-1 px-3 py-1.5 rounded-md bg-[#7c3aed] text-white text-xs font-medium hover:bg-[#6d28d9] disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer">
+                className="flex items-center gap-1 px-3 py-1.5 rounded-md bg-signal text-on-signal text-xs font-medium hover:bg-signal-strong disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer">
                 {saving ? 'Saving…' : `Save ${selectedIndices.size > 0 ? `(${selectedIndices.size})` : ''}`}
               </button>
               <button onClick={closeGlobalEdit} disabled={saving}
-                className="flex items-center gap-1 px-3 py-1.5 rounded-md border border-[#363650] text-[#ccd6e2] text-xs hover:text-[#e2e8f0] hover:border-[#64748b] disabled:opacity-50 transition-colors cursor-pointer">
+                className="flex items-center gap-1 px-3 py-1.5 rounded-md border border-line-2 text-ink-2 text-xs hover:text-ink hover:border-ink-6 disabled:opacity-50 transition-colors cursor-pointer">
                 Cancel
               </button>
               {globalEditError && (
-                <span className="text-xs text-[#ef4444] flex items-center gap-1">
+                <span className="text-xs text-bad flex items-center gap-1">
                   <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
                   {globalEditError}
                 </span>
@@ -769,52 +762,52 @@ export default function SetTracklist({ tracks, prefs, libraryLoaded, energyCheck
       )}
 
       {/* Table */}
-      <div className="rounded-lg border border-[#2c2c42] overflow-hidden" ref={tableContainerRef}>
+      <div className="rounded-lg border border-line overflow-hidden" ref={tableContainerRef}>
         <div className="overflow-x-auto">
           <table className="w-full border-collapse">
             <thead>
-              <tr className="bg-[#1c1c2e] border-b border-[#2c2c42]">
+              <tr className="bg-raised border-b border-line">
                 {globalEditMode && (
                   <th className="py-2 pl-3 pr-1 w-6">
-                    <input type="checkbox" className="w-3.5 h-3.5 accent-[#7c3aed] cursor-pointer"
+                    <input type="checkbox" className="w-3.5 h-3.5 accent-signal cursor-pointer"
                       checked={selectedIndices.size === tracks.length && tracks.length > 0}
                       onChange={e => setSelectedIndices(e.target.checked ? new Set(tracks.map((_, i) => i)) : new Set())} />
                   </th>
                 )}
-                <th className="py-2 pl-4 pr-2 text-left text-[10px] font-semibold text-[#9aa8ba] uppercase tracking-wider w-10">#</th>
-                <th className="py-2 px-2 text-left text-[10px] font-semibold text-[#9aa8ba] uppercase tracking-wider">Track</th>
+                <th className="py-2 pl-4 pr-2 text-left text-[10px] font-semibold text-ink-4 uppercase tracking-wider w-10">#</th>
+                <th className="py-2 px-2 text-left text-[10px] font-semibold text-ink-4 uppercase tracking-wider">Track</th>
                 {visibleColumns.has('time') && (
-                  <th className="py-2 px-2 text-right text-[10px] font-semibold text-[#9aa8ba] uppercase tracking-wider whitespace-nowrap">Time</th>
+                  <th className="py-2 px-2 text-right text-[10px] font-semibold text-ink-4 uppercase tracking-wider whitespace-nowrap">Time</th>
                 )}
-                <th className="py-2 px-2 text-right text-[10px] font-semibold text-[#9aa8ba] uppercase tracking-wider">BPM</th>
-                <th className="py-2 px-2 text-left text-[10px] font-semibold text-[#9aa8ba] uppercase tracking-wider">Key</th>
-                <th className="py-2 px-2 text-left text-[10px] font-semibold text-[#9aa8ba] uppercase tracking-wider">Energy</th>
+                <th className="py-2 px-2 text-right text-[10px] font-semibold text-ink-4 uppercase tracking-wider">BPM</th>
+                <th className="py-2 px-2 text-left text-[10px] font-semibold text-ink-4 uppercase tracking-wider">Key</th>
+                <th className="py-2 px-2 text-left text-[10px] font-semibold text-ink-4 uppercase tracking-wider">Energy</th>
                 {visibleColumns.has('genre') && (
-                  <th className="py-2 px-2 text-left text-[10px] font-semibold text-[#9aa8ba] uppercase tracking-wider">Genre</th>
+                  <th className="py-2 px-2 text-left text-[10px] font-semibold text-ink-4 uppercase tracking-wider">Genre</th>
                 )}
                 {visibleColumns.has('year') && (
-                  <th className="py-2 px-2 text-left text-[10px] font-semibold text-[#9aa8ba] uppercase tracking-wider">Year</th>
+                  <th className="py-2 px-2 text-left text-[10px] font-semibold text-ink-4 uppercase tracking-wider">Year</th>
                 )}
                 {visibleColumns.has('dateAdded') && (
-                  <th className="py-2 px-2 text-left text-[10px] font-semibold text-[#9aa8ba] uppercase tracking-wider whitespace-nowrap">Added</th>
+                  <th className="py-2 px-2 text-left text-[10px] font-semibold text-ink-4 uppercase tracking-wider whitespace-nowrap">Added</th>
                 )}
                 {visibleColumns.has('comment') && (
-                  <th className="py-2 px-2 text-left text-[10px] font-semibold text-[#9aa8ba] uppercase tracking-wider">Comments</th>
+                  <th className="py-2 px-2 text-left text-[10px] font-semibold text-ink-4 uppercase tracking-wider">Comments</th>
                 )}
                 {visibleColumns.has('vibeTags') && (
-                  <th className="py-2 px-2 text-left text-[10px] font-semibold text-[#9aa8ba] uppercase tracking-wider">Vibe</th>
+                  <th className="py-2 px-2 text-left text-[10px] font-semibold text-ink-4 uppercase tracking-wider">Vibe</th>
                 )}
                 {visibleColumns.has('moodTags') && (
-                  <th className="py-2 px-2 text-left text-[10px] font-semibold text-[#9aa8ba] uppercase tracking-wider">Mood</th>
+                  <th className="py-2 px-2 text-left text-[10px] font-semibold text-ink-4 uppercase tracking-wider">Mood</th>
                 )}
                 {visibleColumns.has('vocalType') && (
-                  <th className="py-2 px-2 text-left text-[10px] font-semibold text-[#9aa8ba] uppercase tracking-wider">Vocal</th>
+                  <th className="py-2 px-2 text-left text-[10px] font-semibold text-ink-4 uppercase tracking-wider">Vocal</th>
                 )}
                 {visibleColumns.has('waveform') && (
-                  <th className="py-2 px-2 text-left text-[10px] font-semibold text-[#9aa8ba] uppercase tracking-wider">Waveform</th>
+                  <th className="py-2 px-2 text-left text-[10px] font-semibold text-ink-4 uppercase tracking-wider">Waveform</th>
                 )}
-                <th className="py-2 px-2 text-left text-[10px] font-semibold text-[#9aa8ba] uppercase tracking-wider whitespace-nowrap">→ Transition</th>
-                <th className="py-2 pl-2 pr-4 text-right text-[10px] font-semibold text-[#9aa8ba] uppercase tracking-wider">Actions</th>
+                <th className="py-2 px-2 text-left text-[10px] font-semibold text-ink-4 uppercase tracking-wider whitespace-nowrap">→ Transition</th>
+                <th className="py-2 pl-2 pr-4 text-right text-[10px] font-semibold text-ink-4 uppercase tracking-wider">Actions</th>
               </tr>
             </thead>
             <tbody>
@@ -828,7 +821,7 @@ export default function SetTracklist({ tracks, prefs, libraryLoaded, energyCheck
                 const bpmDir = nextTrack && track.bpm > 0 && nextTrack.bpm > 0
                   ? (track.bpm >= nextTrack.bpm ? '▲' : '▼')
                   : '';
-                const bpmDeltaColor = bpmDelta <= 8 ? '#64748b' : bpmDelta <= 15 ? '#f59e0b' : '#ef4444';
+                const bpmDeltaColor = bpmDelta <= 8 ? 'var(--color-ink-6)' : bpmDelta <= 15 ? 'var(--color-warn)' : 'var(--color-bad)';
 
                 const transitionHints = nextTrack ? computeTransitionHints(track, nextTrack) : [];
 
@@ -873,9 +866,9 @@ export default function SetTracklist({ tracks, prefs, libraryLoaded, energyCheck
                     isMacOS={isMacOS}
                   />
                   {aiExplanation && nextTrack && (
-                    <tr key={`ai-transition-${idx}`} className="border-b border-[#1e1e2e]">
+                    <tr key={`ai-transition-${idx}`} className="border-b border-line">
                       <td colSpan={totalCols} className="px-4 py-1.5">
-                        <div className="flex items-center gap-2 text-[11px] text-[#a78bfa]">
+                        <div className="flex items-center gap-2 text-[11px] text-signal-soft">
                           <span className="opacity-60">✦</span>
                           <span>{aiExplanation}</span>
                         </div>
@@ -892,28 +885,28 @@ export default function SetTracklist({ tracks, prefs, libraryLoaded, energyCheck
 
       {/* AI narrative panel */}
       {aiNarrative && (
-        <div className="rounded-xl border border-[#7c3aed]/30 bg-[#1c1c2e] px-4 py-3 flex flex-col gap-2">
+        <div className="rounded-xl border border-signal/30 bg-raised px-4 py-3 flex flex-col gap-2">
           <div className="flex items-center justify-between">
-            <span className="text-[11px] font-semibold text-[#a78bfa] flex items-center gap-1.5">
+            <span className="text-[11px] font-semibold text-signal-soft flex items-center gap-1.5">
               <span>✦</span> Set narrative
             </span>
             <div className="flex items-center gap-2">
               <button
                 onClick={() => void navigator.clipboard.writeText(aiNarrative)}
-                className="flex items-center gap-1 px-2 py-0.5 rounded text-[10px] text-[#ccd6e2] hover:text-[#e2e8f0] border border-[#363650] hover:border-[#64748b] transition-colors cursor-pointer"
+                className="flex items-center gap-1 px-2 py-0.5 rounded text-[10px] text-ink-2 hover:text-ink border border-line-2 hover:border-ink-6 transition-colors cursor-pointer"
                 title="Copy narrative"
               >
                 <CopyIcon size={10} /> Copy
               </button>
               <button
                 onClick={() => setAiNarrative(null)}
-                className="text-[#9aa8ba] hover:text-[#ccd6e2] transition-colors cursor-pointer text-xs"
+                className="text-ink-4 hover:text-ink-2 transition-colors cursor-pointer text-xs"
                 title="Dismiss"
                 aria-label="Dismiss narrative"
               >✕</button>
             </div>
           </div>
-          <p className="text-sm text-[#e2e8f0] leading-relaxed">{aiNarrative}</p>
+          <p className="text-sm text-ink leading-relaxed">{aiNarrative}</p>
         </div>
       )}
     </div>

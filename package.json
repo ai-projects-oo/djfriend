@@ -98,6 +98,7 @@
     }
   },
   "dependencies": {
+    "@fontsource-variable/archivo": "^5.3.1",
     "@noble/ciphers": "^2.4.0",
     "@radix-ui/react-label": "^2.1.8",
     "@radix-ui/react-select": "^2.2.6",

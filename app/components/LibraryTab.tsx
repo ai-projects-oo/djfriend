@@ -1,4 +1,5 @@
 import { useState, useMemo, useRef, useCallback, useEffect } from "react";
+import { energyColor } from "../lib/theme";
 import type { PlaylistLibrary, Song } from "../types";
 import { DRAG_TRACKS, type ContainingSource, type LibraryView } from "../lib/libraryView";
 import TrackContextMenu, { type TrackMenuState } from "./TrackContextMenu";
@@ -170,13 +171,6 @@ function fmt(seconds: number): string {
 
 function fmtDate(ts: number): string {
   return new Date(ts * 1000).toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" });
-}
-
-function energyColor(e: number): string {
-  if (e >= 0.75) return "var(--color-signal-soft)";
-  if (e >= 0.5)  return "var(--color-info)";
-  if (e >= 0.25) return "var(--color-good)";
-  return "var(--color-ink-5)";
 }
 
 function hasActiveFilters(f: ColFilters): boolean {

@@ -1,4 +1,3 @@
-import { useState } from "react";
 
 interface Props {
   isElectron: boolean;
@@ -32,8 +31,6 @@ export default function OnboardingModal({
   onOpenSettings,
   onDismiss,
 }: Props) {
-  const [hovered, setHovered] = useState<string | null>(null);
-
   const electronOptions: ImportOption[] = [
     ...(isMacOS ? [{
       id: "apple",
@@ -120,57 +117,57 @@ export default function OnboardingModal({
   const options = isElectron ? electronOptions : webOptions;
 
   return (
-    <div className="fixed inset-0 z-50 bg-raised/95 flex items-center justify-center p-4">
-      <div className="w-full max-w-md">
+    <div className="fixed inset-0 z-50 bg-deck flex items-center justify-center p-6 overflow-y-auto" role="dialog" aria-modal="true" aria-labelledby="onboarding-title">
+      <div className="w-full max-w-[520px]">
         {/* Header */}
-        <div className="text-center mb-8">
-          <div className="flex items-center justify-center gap-2 mb-3">
-            <img src="/icon.png" alt="" width={32} height={32} className="rounded-md" onError={e => { (e.target as HTMLImageElement).style.display = 'none'; }} />
-            <span className="text-2xl font-bold tracking-tight text-ink">DJFriend</span>
+        <div className="flex items-center gap-3 mb-6">
+          <img src="/icon.png" alt="" width={36} height={36} className="rounded-lg" onError={e => { (e.target as HTMLImageElement).style.display = 'none'; }} />
+          <div>
+            <h1 id="onboarding-title" className="text-xl font-bold tracking-tight text-ink leading-tight">Welcome to DJFriend</h1>
+            <p className="text-[13px] text-ink-4">Sets built from your own tracks, in key and on the energy curve you draw.</p>
           </div>
-          <p className="text-ink-3 text-sm leading-relaxed">
-            Generate perfect DJ sets from your music library.<br/>
-            <span className="text-ink-4">Start by loading your tracks.</span>
-          </p>
         </div>
 
+        {/* How it works — a real sequence */}
+        <ol className="grid grid-cols-3 gap-px mb-6 rounded-lg overflow-hidden border border-line bg-line text-[11px] leading-snug">
+          {[
+            ['Bring your music in', 'Apple Music, rekordbox or a playlist file'],
+            ['DJFriend listens', 'BPM, key and energy for every track'],
+            ['Draw the night', 'Pick genres, shape the curve, generate'],
+          ].map(([title, body], i) => (
+            <li key={title} className="bg-panel px-3 py-2.5">
+              <span className="font-mono text-signal">{i + 1}</span>
+              <p className="font-semibold text-ink-2 mt-0.5">{title}</p>
+              <p className="text-ink-5">{body}</p>
+            </li>
+          ))}
+        </ol>
+
         {/* Import options */}
-        <div className="flex flex-col gap-2 mb-6">
+        <div className="flex flex-col gap-2 mb-5">
           {options.map((opt) => (
             <button
               key={opt.id}
               onClick={() => opt.action()}
-              onMouseEnter={() => setHovered(opt.id)}
-              onMouseLeave={() => setHovered(null)}
-              className="flex items-center gap-4 w-full text-left px-4 py-3.5 rounded-xl border transition-all cursor-pointer"
-              style={{
-                backgroundColor: opt.primary
-                  ? hovered === opt.id ? 'color-mix(in srgb, var(--color-signal) 13%, transparent)' : 'color-mix(in srgb, var(--color-signal) 7%, transparent)'
-                  : hovered === opt.id ? 'var(--color-line)' : 'var(--color-raised)',
-                borderColor: opt.primary
-                  ? hovered === opt.id ? 'color-mix(in srgb, var(--color-signal) 53%, transparent)' : 'color-mix(in srgb, var(--color-signal) 27%, transparent)'
-                  : hovered === opt.id ? 'var(--color-line-2)' : 'var(--color-line)',
-              }}
+              className={`group flex items-center gap-4 w-full text-left px-4 py-3.5 rounded-lg border transition-colors cursor-pointer ${
+                opt.primary
+                  ? 'bg-signal/10 border-signal/40 hover:bg-signal/15 hover:border-signal/70'
+                  : 'bg-panel border-line hover:bg-raised hover:border-line-2'
+              }`}
             >
-              <span
-                className="flex-shrink-0"
-                style={{ color: opt.primary ? 'var(--color-signal-soft)' : 'var(--color-ink-6)' }}
-              >
+              <span className={`flex-shrink-0 ${opt.primary ? 'text-signal' : 'text-ink-5 group-hover:text-ink-3'}`}>
                 {opt.icon}
               </span>
               <div className="min-w-0">
-                <div
-                  className="text-sm font-medium leading-snug"
-                  style={{ color: opt.primary ? 'var(--color-ink)' : 'var(--color-ink-4)' }}
-                >
+                <div className={`text-sm font-medium leading-snug ${opt.primary ? 'text-ink' : 'text-ink-2'}`}>
                   {opt.title}
                 </div>
-                <div className="text-[11px] text-ink-3 leading-snug mt-0.5">
+                <div className="text-[11px] text-ink-4 leading-snug mt-0.5">
                   {opt.description}
                 </div>
               </div>
               {opt.primary && (
-                <svg className="ml-auto flex-shrink-0 text-signal" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
+                <svg className="ml-auto flex-shrink-0 text-signal" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" aria-hidden="true">
                   <polyline points="9 18 15 12 9 6"/>
                 </svg>
               )}
@@ -179,22 +176,22 @@ export default function OnboardingModal({
         </div>
 
         {/* Footer */}
-        <div className="flex items-center justify-between text-[11px] text-ink-3 px-1">
+        <div className="flex items-center justify-between text-xs text-ink-4 px-1">
           <div className="flex items-center gap-2">
             {!hasSpotifyCredentials && (
               <button
                 onClick={() => onOpenSettings()}
-                className="hover:text-ink-3 transition-colors cursor-pointer"
+                className="hover:text-ink-2 transition-colors cursor-pointer"
               >
-                Connect Spotify →
+                Connect Spotify
               </button>
             )}
           </div>
           <button
             onClick={onDismiss}
-            className="hover:text-ink-3 transition-colors cursor-pointer"
+            className="hover:text-ink-2 transition-colors cursor-pointer"
           >
-            Skip for now →
+            Skip for now
           </button>
         </div>
       </div>

@@ -3,6 +3,7 @@ import type { Song } from "../types";
 import type { Player } from "../hooks/usePlayer";
 import { camelotColor } from "../lib/camelotColors";
 import WaveformSeeker from "./WaveformSeeker";
+import { fetchFullWaveforms } from "../services/waveforms";
 
 function fmt(s: number): string {
   if (!Number.isFinite(s) || s < 0) return "0:00";
@@ -137,7 +138,19 @@ export default function NowPlayingBar({ player, songsByFile, onTrackContextMenu 
 }) {
   const [queueOpen, setQueueOpen] = useState(false);
   const { scale, setScale, onPointerDown } = usePlayerScale();
-  const s = player.currentSong;
+  const current = player.currentSong;
+  // The library holds short waveforms; the seeker gets the full one for the playing track
+  const [full, setFull] = useState<{ id: string; song: Song } | null>(null);
+  const currentId = current ? current.filePath ?? current.file : null;
+  useEffect(() => {
+    if (!current?.waveformLite || !currentId) return;
+    let alive = true;
+    fetchFullWaveforms([current])
+      .then(m => { const f = m.get(currentId); if (alive && f?.waveform) setFull({ id: currentId, song: { ...current, ...f, waveformLite: false } }); })
+      .catch(() => { /* the short waveform still works */ });
+    return () => { alive = false; };
+  }, [current, currentId]);
+  const s = current && full?.id === currentId ? { ...current, waveform: full.song.waveform, frequencyWaveform: full.song.frequencyWaveform } : current;
   if (!s && player.queue.items.length === 0) return null;
   const cc = s ? camelotColor(s.camelot) : "#64748b";
   const dur = player.duration || s?.duration || 0;

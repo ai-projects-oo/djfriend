@@ -31,6 +31,7 @@ import {
   findPartialMatchSong,
 } from "./lib/spotifyImport";
 import { downloadM3U, downloadRekordboxXml } from "./services/downloads";
+import { withFullWaveforms } from "./services/waveforms";
 import { SpotifyIcon, M3UIcon } from "./components/Icons";
 import { useLibrary, ALL_APPLE_MUSIC } from "./hooks/useLibrary";
 import { useSetGenerator } from "./hooks/useSetGenerator";
@@ -753,7 +754,7 @@ function AppInner() {
 
   const exportPlaylistFile = useCallback((name: string, songs: Song[], format: "M3U" | "XML") => {
     if (format === "M3U") downloadM3U(songs.map((s, i) => ({ ...s, slot: i, targetEnergy: s.energy, harmonicWarning: false })), name);
-    else downloadRekordboxXml(songs, name, `${name}.xml`);
+    else void downloadRekordboxXml(songs, name, `${name}.xml`);
   }, []);
 
   const playlistTotalMinutes = useMemo<number>(() => {
@@ -2869,7 +2870,7 @@ function AppInner() {
                   onSendToRekordbox={hasRekordboxFolder ? async () => {
                     try {
                       const { generateRekordboxXml } = await import('./lib/rekordboxExport');
-                      const xml = generateRekordboxXml(generatedSet);
+                      const xml = generateRekordboxXml(await withFullWaveforms(generatedSet));
                       const res = await apiFetch('/api/send-to-rekordbox', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ xml }) });
                       if (!res.ok) return null;
                       return await res.json() as { isFirstTime: boolean };

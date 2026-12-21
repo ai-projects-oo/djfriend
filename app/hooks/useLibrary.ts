@@ -99,15 +99,36 @@ export function useLibrary({ onNewAnalysis }: UseLibraryOptions = {}) {
   });
   const [error, setError] = useState<string | null>(null);
 
+  // After "Import entire library" the playlists live on disk (server) — a few hundred playlists
+  // don't fit in localStorage, and a failed save lost them on the next launch.
+  const [appleFromServer, setAppleFromServer] = useState(false);
   useEffect(() => {
-    localStorage.setItem("djfriend-analyzed-apple-playlists", JSON.stringify([...analyzedApplePlaylists]));
+    try { localStorage.setItem("djfriend-analyzed-apple-playlists", JSON.stringify([...analyzedApplePlaylists])); } catch { /* storage full */ }
   }, [analyzedApplePlaylists]);
   useEffect(() => {
-    localStorage.setItem("djfriend-apple-playlist-files", JSON.stringify(applePlaylistFiles));
-  }, [applePlaylistFiles]);
+    try {
+      if (appleFromServer) { localStorage.removeItem("djfriend-apple-playlist-files"); localStorage.removeItem("djfriend-apple-playlist-folders"); return; }
+      localStorage.setItem("djfriend-apple-playlist-files", JSON.stringify(applePlaylistFiles));
+      localStorage.setItem("djfriend-apple-playlist-folders", JSON.stringify(applePlaylistFolders));
+    } catch { /* storage full */ }
+  }, [applePlaylistFiles, applePlaylistFolders, appleFromServer]);
+
+  // Whole-library import done before: Music's playlists replace the Apple Music sources on launch
+  const applyApplePlaylistMap = useCallback((map: { playlists: Record<string, string[]>; folders: Record<string, string> }) => {
+    setApplePlaylistFiles(map.playlists);
+    setApplePlaylistFolders(map.folders);
+    setAnalyzedApplePlaylists(new Set(Object.keys(map.playlists)));
+    setAppleFromServer(true);
+  }, []);
   useEffect(() => {
-    localStorage.setItem("djfriend-apple-playlist-folders", JSON.stringify(applePlaylistFolders));
-  }, [applePlaylistFolders]);
+    let alive = true;
+    const get = (q: string) => apiFetch(`/api/apple-music-library-playlists${q}`)
+      .then(r => (r.ok ? r.json() : null) as Promise<{ playlists: Record<string, string[]>; folders: Record<string, string> } | null>)
+      .then(map => { if (alive && map?.playlists) applyApplePlaylistMap(map); });
+    // Saved copy first (instant), then a fresh read from Music
+    void get("").then(() => get("?refresh=1")).catch(() => { /* keep what we have */ });
+    return () => { alive = false; };
+  }, [applyApplePlaylistMap]);
 
   // Background patches (backfill, tag re-derive, waveform upgrade) are queued and applied to the
   // library at most once per PATCH_FLUSH_MS — each setLibrary re-renders the whole app.
@@ -164,7 +185,7 @@ export function useLibrary({ onNewAnalysis }: UseLibraryOptions = {}) {
 
   // Silently re-analyze tracks that have low-resolution waveforms (< 1000 pts = old 400-pt data)
   const runWaveformUpgrade = useCallback((loaded: Song[]) => {
-    const stale = loaded.filter(s => s.filePath && (!s.waveform || s.waveform.length < 1000));
+    const stale = loaded.filter(s => s.filePath && (!s.waveform || (!s.waveformLite && s.waveform.length < 1000)));
     if (stale.length === 0) return;
     const CONCURRENCY = 3;
     let idx = 0;
@@ -176,7 +197,7 @@ export function useLibrary({ onNewAnalysis }: UseLibraryOptions = {}) {
         if (!res.ok) return next();
         const d = await res.json() as { ok?: boolean; waveform?: number[]; frequencyWaveform?: { bass: number[]; mid: number[]; high: number[] }; vocalTimeline?: number[] };
         if (d.ok && (d.waveform || d.frequencyWaveform)) {
-          queueSongPatch(song.filePath ?? song.file, { ...(d.waveform ? { waveform: d.waveform } : {}), ...(d.frequencyWaveform ? { frequencyWaveform: d.frequencyWaveform } : {}), ...(d.vocalTimeline ? { vocalTimeline: d.vocalTimeline } : {}) });
+          queueSongPatch(song.filePath ?? song.file, { ...(d.waveform ? { waveform: d.waveform, waveformLite: false } : {}), ...(d.frequencyWaveform ? { frequencyWaveform: d.frequencyWaveform } : {}), ...(d.vocalTimeline ? { vocalTimeline: d.vocalTimeline } : {}) });
         }
       } catch { /* non-fatal */ }
       return next();
@@ -340,10 +361,8 @@ export function useLibrary({ onNewAnalysis }: UseLibraryOptions = {}) {
           setLibraryName(`${event.libraryName} (analyzed)`);
           if (isAll && event.allPlaylists && typeof event.allPlaylists === "object") {
             // Whole library: every Music playlist becomes an Apple Music source
-            const all = event.allPlaylists as Record<string, string[]>;
-            setApplePlaylistFiles(prev => ({ ...prev, ...all }));
-            if (event.allPlaylistFolders) setApplePlaylistFolders(prev => ({ ...prev, ...event.allPlaylistFolders }));
-            setAnalyzedApplePlaylists(prev => new Set([...prev, ...Object.keys(all)]));
+            // Replaces the Apple Music playlists: ones deleted or renamed in Music disappear
+            applyApplePlaylistMap({ playlists: event.allPlaylists as Record<string, string[]>, folders: event.allPlaylistFolders ?? {} });
           } else {
             setAnalyzedApplePlaylists(prev => new Set([...prev, playlistName]));
             // Store which files belong to this playlist (from server response)
@@ -378,7 +397,7 @@ export function useLibrary({ onNewAnalysis }: UseLibraryOptions = {}) {
         setIsAnalyzing(false);
       }
     }
-  }, []);
+  }, [applyApplePlaylistMap]);
 
   // Keep ref up to date so drain loop always calls the latest closure
   useEffect(() => {

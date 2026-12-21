@@ -336,7 +336,7 @@ export default function HistoryTab({
                     {showRekordboxExport && (
                     <button
                       onClick={() => {
-                        downloadRekordboxXml(entry.tracks, entry.name, `${entry.name}.xml`);
+                        void downloadRekordboxXml(entry.tracks, entry.name, `${entry.name}.xml`);
                         setOpenHistoryExportId(null);
                       }}
                       className="w-full text-left flex items-center gap-2 px-3 py-2.5 text-xs text-[#ccd6e2] hover:bg-[#26263c] hover:text-[#e2e8f0] transition-colors cursor-pointer border-t border-[#2c2c42]"

@@ -26,7 +26,8 @@ import { normalizeBpm } from './normalize-bpm.js'
 import type { IncomingMessage, ServerResponse } from 'http'
 import { readProfile, writeProfile, readLeads, writeLeads, upsertLead, updateLead, deleteLead } from './gigfinder/store.js'
 import type { GigLead } from './gigfinder/types.js'
-import { loadResults, saveResults, flushResults, forgetResults, resolveResultKeys } from './results-store.js'
+import { loadResults, saveResults, forgetResults, resolveResultKeys } from './results-store.js'
+import { liteResults, liteSong } from './waveformLite.js'
 import { validateExportJob, runMusicExport } from './apple-music-export.js'
 import { readMusicLibrary } from './apple-music-library.js'
 
@@ -255,6 +256,12 @@ function discogsAuthHeader(opts: {
   if (opts.verifier)    parts.oauth_verifier = opts.verifier
   const header = Object.entries(parts).map(([k, v]) => `${k}="${encodeURIComponent(v)}"`).join(', ')
   return `OAuth ${header}`
+}
+
+/** Songs for the window (array or results-shaped object) with short waveforms. */
+function liteSongs(songs: unknown): unknown {
+  if (Array.isArray(songs)) return songs.map(x => (x && typeof x === 'object' ? liteSong(x as object) : x))
+  return songs && typeof songs === 'object' ? liteResults(songs as Record<string, unknown>) : songs
 }
 
 type NextFn = (err?: unknown) => void
@@ -644,13 +651,27 @@ async function analyzeEntireAppleMusic(writeEvent: (e: Record<string, unknown>) 
   writeEvent({ type: 'reading-library' })
   const { tracks: amTracks, playlists } = await readMusicLibrary(AUDIO_EXTENSIONS)
   const analysis = await analyzeAppleMusicTracks(amTracks, 'Apple Music library', writeEvent)
-  const allPlaylists: Record<string, string[]> = {}
-  const allPlaylistFolders: Record<string, string> = {}
+  const map = applePlaylistMap(playlists)
+  saveApplePlaylistMap(map)
+  return { ...analysis, allPlaylists: map.playlists, allPlaylistFolders: map.folders }
+}
+
+// Every Music playlist after "Import entire library", kept on disk (too big for the window's
+// localStorage with a few hundred playlists). Replaced as a whole on each import / refresh.
+const APPLE_PLAYLISTS_PATH = path.join(os.homedir(), 'Music', 'djfriend-apple-playlists.json')
+interface ApplePlaylistMap { playlists: Record<string, string[]>; folders: Record<string, string> }
+
+function applePlaylistMap(playlists: Array<{ name: string; files: string[]; folder?: string }>): ApplePlaylistMap {
+  const map: ApplePlaylistMap = { playlists: {}, folders: {} }
   for (const p of playlists) {
-    allPlaylists[p.name] = p.files
-    if (p.folder) allPlaylistFolders[p.name] = p.folder
+    map.playlists[p.name] = p.files
+    if (p.folder) map.folders[p.name] = p.folder
   }
-  return { ...analysis, allPlaylists, allPlaylistFolders }
+  return map
+}
+
+function saveApplePlaylistMap(map: ApplePlaylistMap): void {
+  try { fs.writeFileSync(APPLE_PLAYLISTS_PATH, JSON.stringify(map), 'utf-8') } catch (err) { console.warn('[apple-music] could not save playlists:', err) }
 }
 
 async function analyzeAppleMusicTracks(amTracks: AppleMusicTrack[], label: string, writeEvent: (e: Record<string, unknown>) => void, bpmHint?: { min: number; max: number }) {
@@ -741,9 +762,8 @@ export function setupMiddlewares(middlewares: MiddlewareApp, songsFolder?: strin
       const filePath = path.join(songsFolder, 'results.json')
       if (!fs.existsSync(filePath)) { next(); return }
       res.setHeader('Content-Type', 'application/json')
-      flushResults(filePath)
-      res.setHeader('Content-Length', fs.statSync(filePath).size)
-      fs.createReadStream(filePath).pipe(res)
+      // Short waveforms only — full ones come from /api/waveforms
+      res.end(JSON.stringify(liteResults(loadResults<unknown>(filePath))))
     })
   }
 
@@ -864,9 +884,31 @@ export function setupMiddlewares(middlewares: MiddlewareApp, songsFolder?: strin
       return
     }
     res.setHeader('Content-Type', 'application/json')
-    flushResults(APPLE_RESULTS_PATH)
-    res.setHeader('Content-Length', fs.statSync(APPLE_RESULTS_PATH).size)
-    fs.createReadStream(APPLE_RESULTS_PATH).pipe(res)
+    res.end(JSON.stringify(liteResults(loadResults<unknown>(APPLE_RESULTS_PATH))))
+  })
+
+  // Full waveforms for the given tracks (the library is sent with short ones). Body: { files: string[] }
+  // (file keys or absolute paths). Returns { [id]: { waveform, frequencyWaveform } } for the ones found.
+  middlewares.use('/api/waveforms', async (req, res, next) => {
+    if (req.method !== 'POST') { next(); return }
+    res.setHeader('Content-Type', 'application/json')
+    try {
+      const body = await readJsonBody(req) as { files?: unknown }
+      const ids = Array.isArray(body.files) ? body.files.filter((f): f is string => typeof f === 'string').slice(0, 10000) : []
+      const out: Record<string, { waveform?: number[]; frequencyWaveform?: unknown }> = {}
+      const paths = [APPLE_RESULTS_PATH, ...(songsFolder ? [path.join(songsFolder, 'results.json')] : [])]
+      for (const rp of paths) {
+        if (!fs.existsSync(rp)) continue
+        const data = loadResults<AppSong>(rp)
+        for (const id of ids) {
+          if (out[id]) continue
+          const [key] = resolveResultKeys(data, [id])
+          const song = key ? data[key] : undefined
+          if (song?.waveform) out[id] = { waveform: song.waveform, frequencyWaveform: song.frequencyWaveform }
+        }
+      }
+      res.end(JSON.stringify(out))
+    } catch (err) { res.statusCode = 500; res.end(JSON.stringify({ error: err instanceof Error ? err.message : 'Failed' })) }
   })
 
   // Stream comment/year back-fill for already-loaded library entries that are missing them.
@@ -1437,6 +1479,10 @@ export function setupMiddlewares(middlewares: MiddlewareApp, songsFolder?: strin
       fs.unlinkSync(APPLE_RESULTS_PATH)
       deleted.push(APPLE_RESULTS_PATH)
     }
+    if (fs.existsSync(APPLE_PLAYLISTS_PATH)) {
+      fs.unlinkSync(APPLE_PLAYLISTS_PATH)
+      deleted.push(APPLE_PLAYLISTS_PATH)
+    }
     // Clear folder results.json if music folder is configured
     const { musicFolder } = readSettings()
     if (musicFolder) {
@@ -1462,7 +1508,7 @@ export function setupMiddlewares(middlewares: MiddlewareApp, songsFolder?: strin
       if (!folderPath) { writeEvent({ type: 'error', message: 'Missing folderPath.' }); res.end(); return }
       if (!fs.existsSync(folderPath) || !fs.statSync(folderPath).isDirectory()) { writeEvent({ type: 'error', message: 'Folder not found.' }); res.end(); return }
       const analysis = await analyzeLibrary(folderPath, path.basename(folderPath), writeEvent)
-      writeEvent({ type: 'done', total: analysis.total, analyzed: analysis.analyzed, libraryName: path.basename(folderPath), songs: analysis.songs, resultsJson: analysis.resultsJson })
+      writeEvent({ type: 'done', total: analysis.total, analyzed: analysis.analyzed, libraryName: path.basename(folderPath), songs: liteSongs(analysis.songs) })
       res.end()
     } catch (err) { writeEvent({ type: 'error', message: err instanceof Error ? err.message : 'Analysis failed.' }); res.end() }
   })
@@ -1757,7 +1803,7 @@ export function setupMiddlewares(middlewares: MiddlewareApp, songsFolder?: strin
       const parsed = await parseUploadedFolder(req as NodeJS.ReadableStream & { headers: Record<string, string | string[] | undefined> })
       tempRoot = parsed.tempRoot
       const analysis = await analyzeLibrary(parsed.rootPath, parsed.rootLabel, writeEvent)
-      writeEvent({ type: 'done', total: analysis.total, analyzed: analysis.analyzed, libraryName: parsed.rootLabel, songs: analysis.songs, resultsJson: analysis.resultsJson })
+      writeEvent({ type: 'done', total: analysis.total, analyzed: analysis.analyzed, libraryName: parsed.rootLabel, songs: liteSongs(analysis.songs) })
       res.end()
     } catch (err) { writeEvent({ type: 'error', message: err instanceof Error ? err.message : 'Upload failed.' }); res.end() }
     finally { if (tempRoot && fs.existsSync(tempRoot)) fs.rmSync(tempRoot, { recursive: true, force: true }) }
@@ -1867,6 +1913,24 @@ export function setupMiddlewares(middlewares: MiddlewareApp, songsFolder?: strin
     } catch (err) { res.statusCode = 500; res.end(JSON.stringify({ error: err instanceof Error ? err.message : 'Failed to list playlists.' })) }
   })
 
+  // Playlists from the last "Import entire library". ?refresh=1 re-reads them from Music first
+  // (so playlists added, changed or deleted in Music show up). null = never imported.
+  middlewares.use('/api/apple-music-library-playlists', async (req, res, next) => {
+    if (req.method !== 'GET') { next(); return }
+    res.setHeader('Content-Type', 'application/json')
+    try {
+      if (!fs.existsSync(APPLE_PLAYLISTS_PATH)) { res.end('null'); return }
+      if (process.platform === 'darwin' && new URL(req.url ?? '', 'http://x').searchParams.get('refresh') === '1') {
+        const { playlists } = await readMusicLibrary(AUDIO_EXTENSIONS)
+        const map = applePlaylistMap(playlists)
+        saveApplePlaylistMap(map)
+        res.end(JSON.stringify(map))
+        return
+      }
+      res.end(fs.readFileSync(APPLE_PLAYLISTS_PATH, 'utf-8'))
+    } catch (err) { res.statusCode = 500; res.end(JSON.stringify({ error: err instanceof Error ? err.message : 'Failed to read playlists.' })) }
+  })
+
   middlewares.use('/api/analyze-apple-music', async (req, res, next) => {
     if (req.method !== 'POST') { next(); return }
     res.setHeader('Content-Type', 'application/x-ndjson; charset=utf-8')
@@ -1877,7 +1941,7 @@ export function setupMiddlewares(middlewares: MiddlewareApp, songsFolder?: strin
       const body = await readJsonBody(req) as Record<string, unknown>
       if (body?.all === true) {
         const analysis = await analyzeEntireAppleMusic(writeEvent)
-        writeEvent({ type: 'done', total: analysis.total, analyzed: analysis.analyzed, libraryName: 'Apple Music library', songs: analysis.songs, resultsJson: analysis.resultsJson, allPlaylists: analysis.allPlaylists, allPlaylistFolders: analysis.allPlaylistFolders })
+        writeEvent({ type: 'done', total: analysis.total, analyzed: analysis.analyzed, libraryName: 'Apple Music library', songs: liteSongs(analysis.songs), allPlaylists: analysis.allPlaylists, allPlaylistFolders: analysis.allPlaylistFolders })
         res.end()
         return
       }
@@ -1888,7 +1952,7 @@ export function setupMiddlewares(middlewares: MiddlewareApp, songsFolder?: strin
         ? { min: rawHint.min, max: rawHint.max }
         : undefined
       const analysis = await analyzeAppleMusicLibrary(playlistName, writeEvent, bpmHint)
-      writeEvent({ type: 'done', total: analysis.total, analyzed: analysis.analyzed, libraryName: 'Apple Music', songs: analysis.songs, resultsJson: analysis.resultsJson, playlistFiles: analysis.playlistFiles })
+      writeEvent({ type: 'done', total: analysis.total, analyzed: analysis.analyzed, libraryName: 'Apple Music', songs: liteSongs(analysis.songs), playlistFiles: analysis.playlistFiles })
       res.end()
     } catch (err) {
       console.error('[analyze-apple-music] fatal error:', err instanceof Error ? err.stack ?? err.message : err)

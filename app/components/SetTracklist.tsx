@@ -646,7 +646,7 @@ export default function SetTracklist({ tracks, prefs, libraryLoaded, energyCheck
                 )}
                 {showRekordboxExport && (
                   <button
-                    onClick={() => { downloadRekordboxXml(tracks); onExport?.(); setExportOpen(false); }}
+                    onClick={() => { void downloadRekordboxXml(tracks); onExport?.(); setExportOpen(false); }}
                     className="w-full text-left flex items-center gap-2 px-3 py-2.5 text-sm text-[#ccd6e2] hover:bg-[#26263c] hover:text-[#e2e8f0] transition-colors cursor-pointer"
                   >
                     <RekordboxIcon size={14} className="shrink-0 opacity-60 opacity-40" />

@@ -60,6 +60,7 @@ export interface Song {
   semanticTags?: SemanticTags;
   energyProfile?: EnergyProfile;
   waveform?: number[];
+  waveformLite?: boolean;      // true = short waveform sent with the library; full one via /api/waveforms
   frequencyWaveform?: FrequencyWaveform;
   vocalTimeline?: number[]; // per-patch vocal probability (~1 value per 3 s of audio)
   discogsReleaseId?: number;

@@ -71,6 +71,7 @@ export default function DuplicatesPanel({ groups, whereIs, onDelete }: Props) {
   const [selections, setSelections] = useState<Record<string, Set<string>>>({});
   const [busy, setBusy] = useState<string | null>(null);
   const [infos, setInfos] = useState<Map<string, AudioFileInfo>>(new Map());
+  const [infosFailed, setInfosFailed] = useState(false);
 
   // File details for every copy, loaded when the list is opened
   const allFiles = useMemo(() => groups.flat(), [groups]);
@@ -84,11 +85,12 @@ export default function DuplicatesPanel({ groups, whereIs, onDelete }: Props) {
         if (!alive) return;
         setInfos(prev => { const m = new Map(prev); list.forEach((info, i) => { if (missing[i]) m.set(missing[i].file, info); }); return m; });
       })
-      .catch(() => { /* details are optional */ });
+      .catch(() => { if (alive) setInfosFailed(true); /* details are optional */ });
     return () => { alive = false; };
   }, [open, allFiles, infos]);
 
   if (groups.length === 0) return null;
+  const infosLoading = !infosFailed && allFiles.some(s => !infos.has(s.file));
 
   const playlistCount = (s: Song) => whereIs(s).length;
   // Every group with a selection, as one delete: files + where their playlist entries move
@@ -121,7 +123,8 @@ export default function DuplicatesPanel({ groups, whereIs, onDelete }: Props) {
       {open && (
         <div className="border-t border-[#ef4444]/20 divide-y divide-[#2c2c42] max-h-[55vh] overflow-y-auto">
           <div className="px-4 py-2 flex items-center gap-3 flex-wrap">
-            <button type="button" disabled={busy != null} aria-label="Auto-select duplicates"
+            <button type="button" disabled={busy != null || infosLoading} aria-label="Auto-select duplicates"
+              title={infosLoading ? "Checking files…" : undefined}
               onClick={() => setSelections(autoSelectDuplicates(groups, infos, playlistCount))}
               className="text-[10px] px-2.5 py-1 rounded-md border border-[#2c2c42] text-[#e2e8f0] hover:bg-white/5 transition-colors cursor-pointer disabled:opacity-50">
               Auto-select duplicates
@@ -136,7 +139,7 @@ export default function DuplicatesPanel({ groups, whereIs, onDelete }: Props) {
                   className="text-[10px] text-[#9aa8ba] hover:text-[#e2e8f0] cursor-pointer">Clear</button>
               </>
             )}
-            <span className="text-[10px] text-[#9aa8ba]">Keeps the copy in the most playlists, then the best-tagged, then the best quality.</span>
+            <span className="text-[10px] text-[#9aa8ba]">Keeps the copy whose file exists and is in the most playlists, then the best-tagged, then the best quality.</span>
           </div>
           {groups.map(group => {
             const gk = group[0].file;

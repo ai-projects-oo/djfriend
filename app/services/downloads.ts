@@ -1,6 +1,7 @@
 import type { SetTrack, Song } from '../types';
 import { generateM3U } from '../lib/m3uExport';
 import { generateRekordboxXml } from '../lib/rekordboxExport';
+import { withFullWaveforms } from './waveforms';
 
 function triggerDownload(content: string, filename: string, type: string): void {
   const blob = new Blob([content], { type });
@@ -22,11 +23,12 @@ export function downloadRekordboxXml(
   tracks: Song[],
   playlistName = 'DJFriend Set',
   filename = 'djfriend-set.xml',
-): void {
-  triggerDownload(generateRekordboxXml(tracks, playlistName), filename, 'application/xml');
+): Promise<void> {
+  // Cue points need the full waveforms (the library holds short ones)
+  return withFullWaveforms(tracks).then(full => triggerDownload(generateRekordboxXml(full, playlistName), filename, 'application/xml'));
 }
 
-export function downloadLibraryRekordboxXml(library: Song[]): void {
+export async function downloadLibraryRekordboxXml(library: Song[]): Promise<void> {
   const today = new Date().toISOString().slice(0, 10);
-  triggerDownload(generateRekordboxXml(library, 'DJFriend Library'), `djfriend-library-${today}.xml`, 'application/xml');
+  triggerDownload(generateRekordboxXml(await withFullWaveforms(library), 'DJFriend Library'), `djfriend-library-${today}.xml`, 'application/xml');
 }

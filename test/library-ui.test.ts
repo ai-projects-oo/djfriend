@@ -259,7 +259,7 @@ describe('LibrarySidebar', () => {
     }
     act(() => root.render(h(Imports)))
     await flush()
-    const entry = byLabel('Spotify imports')!
+    const entry = byLabel('Import a Spotify playlist')!
     expect(entry.getAttribute('aria-current')).toBe('true')
     click(entry)
     expect(onImport).toHaveBeenCalledOnce()

@@ -1,7 +1,8 @@
 /**
  * GetSongBPM (getsongbpm.com) search results → BPM + Camelot key for one track. Pure.
  * The API answers /search/?type=both&lookup=song:<title> artist:<artist> with
- * { search: [{ title, artist: { name }, tempo: "124", key_of: "F♯m" }, …] }.
+ * { search: [{ title, artist: { name }, tempo: "124", key_of: "F♯m", open_key: "11m" }, …] }
+ * (format per the API docs, v1.3).
  * Field shapes are parsed defensively — anything unexpected is treated as "no match".
  */
 import { textSimilarity } from './autoTag';
@@ -26,6 +27,16 @@ export function keyNameToCamelot(raw: unknown): string | null {
   return (minor ? MINOR : MAJOR)[pc];
 }
 
+/** Traktor Open Key ("1m" = A minor = 8A, "1d" = C major = 8B) → Camelot; null if unparsable. */
+export function openKeyToCamelot(raw: unknown): string | null {
+  if (typeof raw !== 'string') return null;
+  const m = raw.trim().match(/^(\d{1,2})\s*([md])$/i);
+  if (!m) return null;
+  const n = parseInt(m[1], 10);
+  if (n < 1 || n > 12) return null;
+  return `${((n + 6) % 12) + 1}${m[2].toLowerCase() === 'm' ? 'A' : 'B'}`;
+}
+
 function str(v: unknown): string { return typeof v === 'string' ? v : typeof v === 'number' ? String(v) : ''; }
 
 /**
@@ -48,7 +59,7 @@ export function pickGetSongBpmHit(response: unknown, query: { title: string; art
     if (artistSim < 0.6) continue;
     const tempo = parseFloat(str(o.tempo));
     const bpm = tempo >= 60 && tempo <= 200 ? Math.round(tempo * 10) / 10 : undefined;
-    const camelot = keyNameToCamelot(o.key_of) ?? undefined;
+    const camelot = keyNameToCamelot(o.key_of) ?? openKeyToCamelot(o.open_key) ?? undefined;
     if (bpm == null && !camelot) continue;
     const confidence = titleSim * 0.6 + artistSim * 0.4;
     if (!best || confidence > best.confidence) best = { bpm, camelot, title, artist, confidence };

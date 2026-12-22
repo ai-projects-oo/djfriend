@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi } from 'vitest'
-import { keyNameToCamelot, pickGetSongBpmHit } from '../app/lib/getSongBpm'
+import { keyNameToCamelot, openKeyToCamelot, pickGetSongBpmHit, stripMixName, isVariousArtist } from '../app/lib/getSongBpm'
 import { mergeLookedUpTracks, vinylValueSource, applyVinylDetection, editVinylTrack, mergeAiTracks } from '../app/lib/vinylTracks'
 import { buildVinylSongs } from '../app/lib/vinylSongs'
 import { generateSet, ESTIMATED_KEY_NEUTRAL } from '../app/lib/setGenerator'
@@ -23,7 +23,37 @@ describe('keyNameToCamelot', () => {
   })
 })
 
+describe('openKeyToCamelot', () => {
+  it.each([['1m', '8A'], ['2m', '9A'], ['1d', '8B'], ['12m', '7A'], ['6d', '1B']])('%s → %s', (ok, c) => {
+    expect(openKeyToCamelot(ok)).toBe(c)
+  })
+  it('rejects junk', () => {
+    expect(openKeyToCamelot('13m')).toBeNull()
+    expect(openKeyToCamelot('0d')).toBeNull()
+    expect(openKeyToCamelot('Em')).toBeNull()
+  })
+})
+
+describe('title helpers', () => {
+  it('strips mix names', () => {
+    expect(stripMixName('Your Mind (Dub Mix)')).toBe('Your Mind')
+    expect(stripMixName('Track [Remix] (Edit)')).toBe('Track')
+  })
+  it('spots compilations', () => {
+    expect(isVariousArtist('Various')).toBe(true)
+    expect(isVariousArtist('Various Artists')).toBe(true)
+    expect(isVariousArtist('Variousness')).toBe(false)
+  })
+})
+
 describe('pickGetSongBpmHit', () => {
+  it('matches the documented API example (key from key_of, falls back to open_key)', () => {
+    const doc = { search: [{ id: 'o2r0L', title: 'Master of Puppets', tempo: '220', time_sig: '4/4', key_of: 'Em', open_key: '2m', artist: { id: 'nZR', name: 'Metallica' } }] }
+    expect(pickGetSongBpmHit(doc, { title: 'Master of Puppets', artist: 'Metallica' })).toMatchObject({ camelot: '9A' })
+    const noKeyOf = { search: [{ title: 'Master of Puppets', tempo: '120', open_key: '2m', artist: { name: 'Metallica' } }] }
+    expect(pickGetSongBpmHit(noKeyOf, { title: 'Master of Puppets', artist: 'Metallica' })).toMatchObject({ bpm: 120, camelot: '9A' })
+  })
+
   const res = {
     search: [
       { id: '1', title: 'Your Mind', artist: { name: 'Adam Beyer' }, tempo: '128', key_of: 'Am' },

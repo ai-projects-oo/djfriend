@@ -283,8 +283,21 @@ export default function LibraryTab({
   const lastClickedIdx = useRef<number>(-1);
 
   const colMenuRef      = useRef<HTMLDivElement>(null);
-  const missingRowRef   = useRef<HTMLTableRowElement>(null);
-  const tableScrollRef  = useRef<HTMLDivElement>(null);
+  const missingRowRef   = useRef<HTMLTableRowElement | null>(null);
+  const [rowH, setRowH] = useState(45);
+  const measureRow = useCallback((el: HTMLTableRowElement | null) => {
+    if (!el) return;
+    const h = el.getBoundingClientRect().height;
+    if (h > 20 && Math.abs(h - rowH) > 0.25) setRowH(h);
+  }, [rowH]);
+  const tableScrollRef  = useRef<HTMLDivElement | null>(null);
+  // The scroll container can mount after this component (e.g. while the library loads), so the
+  // size/scroll watchers attach whenever the element appears — not once on first render.
+  const [tableScrollEl, setTableScrollEl] = useState<HTMLDivElement | null>(null);
+  const tableScrollCallbackRef = useCallback((el: HTMLDivElement | null) => {
+    tableScrollRef.current = el;
+    setTableScrollEl(el);
+  }, []);
   const [tableScrollTop, setTableScrollTop] = useState(0);
   const [tableViewH, setTableViewH]         = useState(600);
 
@@ -303,14 +316,15 @@ export default function LibraryTab({
   }, []);
 
   useEffect(() => {
-    const el = tableScrollRef.current;
+    const el = tableScrollEl;
     if (!el) return;
-    const ro = new ResizeObserver(() => setTableViewH(el.clientHeight));
+    // ResizeObserver reports once on observe, so height and scroll position sync immediately
+    const ro = new ResizeObserver(() => { setTableViewH(el.clientHeight); setTableScrollTop(el.scrollTop); });
     ro.observe(el);
     const onScroll = () => setTableScrollTop(el.scrollTop);
     el.addEventListener('scroll', onScroll, { passive: true });
     return () => { ro.disconnect(); el.removeEventListener('scroll', onScroll); };
-  }, []);
+  }, [tableScrollEl]);
 
   const toggleCol = (key: OptionalCol) => {
     setVisibleCols(prev => { const n = new Set(prev); if (n.has(key)) { n.delete(key); } else { n.add(key); } return n; });
@@ -369,7 +383,10 @@ export default function LibraryTab({
   const handleSort = (key: SortKey) => { if (sortKey === key) setSortAsc(a => !a); else { setSortKey(key); setSortAsc(true); } };
 
   // ── Virtual scrolling ─────────────────────────────────────────────────────
-  const ROW_H  = 44; // px — album art (32) + cell py-1.5 (12)
+  // Real row height (art 32 + padding 12 + the 1px divider ≈ 45). Measured from a rendered row:
+  // a fixed guess drifts by the error × row count, so deep in a big library the window
+  // showed the wrong rows or blank space.
+  const ROW_H = rowH;
   const OVERSCAN = 8;
   const vStart  = Math.max(0, Math.floor(tableScrollTop / ROW_H) - OVERSCAN);
   const vEnd    = Math.min(rows.length, Math.ceil((tableScrollTop + tableViewH) / ROW_H) + OVERSCAN);
@@ -450,7 +467,7 @@ export default function LibraryTab({
     if (idx < 0) return;
     scrolledReveal.current = reveal.nonce;
     tableScrollRef.current?.scrollTo({ top: Math.max(0, idx * ROW_H - tableViewH / 2), behavior: "smooth" });
-  }, [reveal, rows, tableViewH]);
+  }, [reveal, rows, tableViewH, ROW_H]);
 
   const handleSave = useCallback(async (file: string, patch: TrackMetaPatch) => {
     await patchTrackMeta(file, patch);
@@ -907,7 +924,7 @@ export default function LibraryTab({
       )}
 
       {/* ── Scrollable table ───────────────────────────────────────────────── */}
-      <div ref={tableScrollRef} tabIndex={0} onKeyDown={handleTableKeyDown} aria-label={viewTitle ? `${viewTitle} tracks` : "Tracks"}
+      <div ref={tableScrollCallbackRef} tabIndex={0} onKeyDown={handleTableKeyDown} aria-label={viewTitle ? `${viewTitle} tracks` : "Tracks"}
         className="flex-1 min-h-0 overflow-y-auto mt-2 focus:outline-none"
         onDragLeave={e => { if (!e.currentTarget.contains(e.relatedTarget as Node)) setDropIndex(null); }}>
         <table className="w-full border-collapse">
@@ -947,7 +964,7 @@ export default function LibraryTab({
               return (
                 <tr
                   key={song.file}
-                  ref={isFirst ? missingRowRef : undefined}
+                  ref={el => { if (isFirst) missingRowRef.current = el; if (relIdx === 0) measureRow(el); }}
                   className={`group transition-colors cursor-default select-none ${isSelected ? "bg-signal/10" : isPlaying ? "bg-signal/5" : "hover:bg-raised"}`}
                   style={dropIndex === idx ? { boxShadow: "inset 0 2px 0 var(--color-signal)" } : dropIndex === idx + 1 && idx === rows.length - 1 ? { boxShadow: "inset 0 -2px 0 var(--color-signal)" } : undefined}
                   draggable={!inlineEdit}
@@ -981,12 +998,10 @@ export default function LibraryTab({
                     {inlineEdit?.file === song.file && inlineEdit.field === 'title' ? (
                       <input autoFocus defaultValue={song.title} onBlur={e => { void handleSave(song.file, { title: e.target.value.trim() || song.title }); setInlineEdit(null); }} onKeyDown={e => { if (e.key === 'Enter') e.currentTarget.blur(); if (e.key === 'Escape') setInlineEdit(null); }} className="w-full bg-transparent border-b border-signal text-sm text-ink outline-none pb-0.5" />
                     ) : (
-                      <span className="text-sm text-ink block truncate cursor-text hover:text-ink transition-colors" title={song.title} onClick={() => setInlineEdit({ file: song.file, field: 'title' })}>{displayTitle(song.title) || "—"}</span>
-                    )}
-                    {isMissing && (
-                      <div className="flex gap-1 mt-0.5 flex-wrap">
-                        {missingFields.map(f => <span key={f} className="text-[10px] px-1 py-0.5 rounded bg-bad/15 text-bad border border-bad/30 leading-none font-medium">No {f}</span>)}
-                      </div>
+                      <span className="flex items-center gap-1.5 min-w-0">
+                        <span className="text-sm text-ink truncate min-w-0 cursor-text hover:text-ink transition-colors" title={song.title} onClick={() => setInlineEdit({ file: song.file, field: 'title' })}>{displayTitle(song.title) || "—"}</span>
+                        {isMissing && missingFields.map(f => <span key={f} className="flex-shrink-0 text-[10px] px-1 py-0.5 rounded bg-bad/15 text-bad border border-bad/30 leading-none font-medium whitespace-nowrap">No {f}</span>)}
+                      </span>
                     )}
                   </td>
                   {visibleCols.has("waveform") && (

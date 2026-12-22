@@ -915,16 +915,16 @@ export default function LibraryTab({
               {ordered && <SortHeader col="order" label="#" {...sh} />}
               <th className="px-2 py-2 w-10" />
               <SortHeader col="title"     label="Title"    {...sh} />
-              {visibleCols.has("waveform")  && <th className="px-2 py-2 text-left text-[11px] font-semibold text-ink-4 w-[140px]">Waveform</th>}
+              {visibleCols.has("waveform")  && <th className="hidden xl:table-cell px-2 py-2 text-left text-[11px] font-semibold text-ink-4 w-[140px]">Waveform</th>}
               <SortHeader col="artist"    label="Artist"   {...sh} />
               <SortHeader col="bpm"       label="BPM"      {...sh} />
               <SortHeader col="key"       label="Key"      {...sh} />
               <SortHeader col="energy"    label="Energy"   {...sh} />
               <SortHeader col="genres"    label="Genres"   {...sh} />
               {visibleCols.has("duration")  && <SortHeader col="duration"  label="Duration"   {...sh} />}
-              {visibleCols.has("year")      && <SortHeader col="year"      label="Year"       {...sh} />}
+              {visibleCols.has("year")      && <SortHeader col="year"      label="Year"       {...sh} className="hidden xl:table-cell" />}
               {visibleCols.has("comment")   && <SortHeader col="comment"   label="Comment"    {...sh} className="hidden 2xl:table-cell" />}
-              {visibleCols.has("dateAdded") && <SortHeader col="dateAdded" label="Date added" {...sh} />}
+              {visibleCols.has("dateAdded") && <SortHeader col="dateAdded" label="Date added" {...sh} className="hidden xl:table-cell" />}
               {visibleCols.has("vibeTags")  && <th className="px-3 py-2 text-left text-[11px] font-semibold text-ink-4"><span className="flex items-center gap-1">Vibe <AiBadge /></span></th>}
               {visibleCols.has("moodTags")  && <th className="px-3 py-2 text-left text-[11px] font-semibold text-ink-4"><span className="flex items-center gap-1">Mood <AiBadge /></span></th>}
               {visibleCols.has("vocalType") && <th className="px-3 py-2 text-left text-[11px] font-semibold text-ink-4"><span className="flex items-center gap-1">Vocal <AiBadge /></span></th>}
@@ -976,7 +976,7 @@ export default function LibraryTab({
                     )}
                   </td>
                   {/* Title + waveform + missing chips */}
-                  <td className="px-3 py-1.5 min-w-[180px] max-w-[300px]" onClick={e => e.stopPropagation()}>
+                  <td className="px-3 py-1.5 min-w-[160px] max-w-[220px] xl:max-w-[300px]" onClick={e => e.stopPropagation()}>
                     {inlineEdit?.file === song.file && inlineEdit.field === 'title' ? (
                       <input autoFocus defaultValue={song.title} onBlur={e => { void handleSave(song.file, { title: e.target.value.trim() || song.title }); setInlineEdit(null); }} onKeyDown={e => { if (e.key === 'Enter') e.currentTarget.blur(); if (e.key === 'Escape') setInlineEdit(null); }} className="w-full bg-transparent border-b border-signal text-sm text-ink outline-none pb-0.5" />
                     ) : (
@@ -989,13 +989,13 @@ export default function LibraryTab({
                     )}
                   </td>
                   {visibleCols.has("waveform") && (
-                    <td className="px-2 py-1.5 w-[140px]">
+                    <td className="hidden xl:table-cell px-2 py-1.5 w-[140px]">
                       {song.waveform && song.waveform.length > 0 && (
                         <WaveformBar waveform={song.waveform} frequencyWaveform={song.frequencyWaveform} vocalTimeline={song.vocalTimeline} height={20} className="opacity-70 group-hover:opacity-100 transition-opacity" />
                       )}
                     </td>
                   )}
-                  <td className="px-3 py-1.5 max-w-[160px]" onClick={e => e.stopPropagation()}>
+                  <td className="px-3 py-1.5 max-w-[130px] xl:max-w-[160px]" onClick={e => e.stopPropagation()}>
                     {inlineEdit?.file === song.file && inlineEdit.field === 'artist' ? (
                       <input autoFocus defaultValue={song.artist} onBlur={e => { void handleSave(song.file, { artist: e.target.value.trim() || song.artist }); setInlineEdit(null); }} onKeyDown={e => { if (e.key === 'Enter') e.currentTarget.blur(); if (e.key === 'Escape') setInlineEdit(null); }} className="w-full bg-transparent border-b border-signal text-sm text-ink-2 outline-none pb-0.5" />
                     ) : (
@@ -1021,7 +1021,7 @@ export default function LibraryTab({
                   <td className="px-3 py-1.5 max-w-[150px]"><span className="text-xs text-ink-3 block truncate">{song.genres.join(", ") || "—"}</span></td>
                   {visibleCols.has("duration")  && <td className="px-3 py-1.5 whitespace-nowrap"><span className="text-xs text-ink-4 tabular-nums">{song.duration != null ? fmt(song.duration) : "—"}</span></td>}
                   {visibleCols.has("year") && (
-                    <td className="px-3 py-1.5 whitespace-nowrap" onClick={e => e.stopPropagation()}>
+                    <td className="hidden xl:table-cell px-3 py-1.5 whitespace-nowrap" onClick={e => e.stopPropagation()}>
                       {inlineEdit?.file === song.file && inlineEdit.field === 'year' ? (
                         <input autoFocus type="number" defaultValue={song.year ?? ''} onBlur={e => { const y = parseInt(e.target.value); void handleSave(song.file, { year: y > 0 ? y : undefined }); setInlineEdit(null); }} onKeyDown={e => { if (e.key === 'Enter') e.currentTarget.blur(); if (e.key === 'Escape') setInlineEdit(null); }} className="w-16 bg-transparent border-b border-signal text-xs text-ink-4 outline-none tabular-nums pb-0.5" />
                       ) : (
@@ -1038,7 +1038,7 @@ export default function LibraryTab({
                       )}
                     </td>
                   )}
-                  {visibleCols.has("dateAdded") && <td className="px-3 py-1.5 whitespace-nowrap"><span className="text-xs text-ink-4 tabular-nums">{song.dateAdded != null ? fmtDate(song.dateAdded) : "—"}</span></td>}
+                  {visibleCols.has("dateAdded") && <td className="hidden xl:table-cell px-3 py-1.5 whitespace-nowrap"><span className="text-xs text-ink-4 tabular-nums">{song.dateAdded != null ? fmtDate(song.dateAdded) : "—"}</span></td>}
                   {visibleCols.has("vibeTags")  && <td className="px-3 py-1.5 max-w-[140px]"><span className="text-[10px] text-ink-3 block truncate">{song.semanticTags?.vibeTags.join(", ") || "—"}</span></td>}
                   {visibleCols.has("moodTags")  && <td className="px-3 py-1.5 max-w-[140px]"><span className="text-[10px] text-ink-3 block truncate">{song.semanticTags?.moodTags.join(", ") || "—"}</span></td>}
                   {visibleCols.has("vocalType") && <td className="px-3 py-1.5 whitespace-nowrap"><span className="text-[10px] text-ink-3">{song.semanticTags?.vocalType ?? "—"}</span></td>}

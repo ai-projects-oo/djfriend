@@ -121,7 +121,7 @@ export default function OnboardingModal({
       <div className="w-full max-w-[520px]">
         {/* Header */}
         <div className="flex items-center gap-3 mb-6">
-          <img src="/icon.png" alt="" width={36} height={36} className="rounded-lg" onError={e => { (e.target as HTMLImageElement).style.display = 'none'; }} />
+          <img src="/icon-mark.png" alt="" width={36} height={36} className="rounded-lg" onError={e => { (e.target as HTMLImageElement).style.display = 'none'; }} />
           <div>
             <h1 id="onboarding-title" className="text-xl font-bold tracking-tight text-ink leading-tight">Welcome to DJFriend</h1>
             <p className="text-[13px] text-ink-4">Sets built from your own tracks, in key and on the energy curve you draw.</p>

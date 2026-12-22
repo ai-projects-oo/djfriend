@@ -42,28 +42,22 @@ export default function LibraryStatsBar({ songs, onScrollToMissing }: Props) {
   if (!stats) return null;
 
   const pct = Math.round((stats.analyzed / songs.length) * 100);
+  // Only speak up when something needs doing — the track count is already in the view header
+  if (pct >= 100 && stats.missing === 0) return null;
 
   return (
-    <div className="flex flex-wrap items-center gap-x-6 gap-y-1.5 px-1 pb-3 border-b border-line mb-4">
-      <Stat label="Tracks" value={songs.length.toLocaleString()} />
-      <Stat label="Analyzed" value={`${pct}%`} dim={pct < 80} />
-      {stats.bpmMin != null && (
-        <Stat label="BPM range" value={`${stats.bpmMin}–${stats.bpmMax}`} />
-      )}
-      {stats.topGenres.length > 0 && (
-        <Stat label="Top genres" value={stats.topGenres.join(" · ")} />
-      )}
+    <div className="flex flex-wrap items-center gap-x-5 gap-y-1 px-1 pb-2 mb-2 border-b border-line text-[11px]" role="status">
+      {pct < 100 && <Stat label="Analyzed" value={`${pct}%`} dim={pct < 80} />}
       {stats.missing > 0 && (
         <button
           type="button"
           onClick={onScrollToMissing}
           className="flex items-center gap-1.5 cursor-pointer group"
+          title="Show the first track missing BPM or key"
         >
-          <span className="text-[11px] font-semibold text-bad/70 group-hover:text-bad transition-colors">
-            Needs attention
-          </span>
-          <span className="text-[11px] font-semibold text-bad/80 group-hover:text-bad transition-colors tabular-nums">
-            {stats.missing}
+          <span className="w-1.5 h-1.5 rounded-full bg-bad" aria-hidden="true" />
+          <span className="font-semibold text-bad-soft group-hover:text-bad transition-colors">
+            {stats.missing} track{stats.missing === 1 ? "" : "s"} missing BPM or key
           </span>
         </button>
       )}

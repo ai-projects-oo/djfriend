@@ -56,19 +56,6 @@ const SECTION_PRESETS: Record<SectionLabel, Record<string, number[]>> = {
   },
 };
 
-function getSectionPointCount(points: CurvePoint[], xStart: number, xEnd: number): number {
-  return points.filter(p => p.x >= xStart - EPS && p.x <= xEnd + EPS).length;
-}
-
-function resampleSection(allPoints: CurvePoint[], xStart: number, xEnd: number, count: number): CurvePoint[] {
-  const outside = allPoints.filter(p => p.x < xStart - EPS || p.x > xEnd + EPS);
-  const inside: CurvePoint[] = Array.from({ length: count }, (_, i) => {
-    const x = count === 1 ? (xStart + xEnd) / 2 : xStart + (i / (count - 1)) * (xEnd - xStart);
-    return { x, y: sampleCurve(allPoints, x) };
-  });
-  return [...outside, ...inside].sort((a, b) => a.x - b.x);
-}
-
 function applySectionPreset(allPoints: CurvePoint[], xStart: number, xEnd: number, yValues: number[]): CurvePoint[] {
   const count = yValues.length;
   const outside = allPoints.filter(p => p.x < xStart - EPS || p.x > xEnd + EPS);
@@ -226,15 +213,6 @@ export default function EnergyCurveEditor({ points, onChange, setTracks, library
     (section: typeof sections[number], presetName: string, yValues: number[]) => {
       const next = applySectionPreset(points, section.xStart, section.xEnd, yValues);
       setActiveSectionPresets(prev => ({ ...prev, [section.label]: presetName }));
-      onChange(next);
-    },
-    [points, onChange, sections],
-  );
-
-  const handleSectionCount = useCallback(
-    (section: typeof sections[number], count: number) => {
-      const next = resampleSection(points, section.xStart, section.xEnd, count);
-      setActiveSectionPresets(prev => ({ ...prev, [section.label]: null }));
       onChange(next);
     },
     [points, onChange, sections],
@@ -415,7 +393,6 @@ export default function EnergyCurveEditor({ points, onChange, setTracks, library
         {sections.map((section) => {
           const presets = SECTION_PRESETS[section.label];
           const activePreset = activeSectionPresets[section.label];
-          const count = getSectionPointCount(points, section.xStart, section.xEnd);
           const pctStart = Math.round(section.xStart * 100);
           const pctEnd = Math.round(section.xEnd * 100);
           return (
@@ -455,23 +432,6 @@ export default function EnergyCurveEditor({ points, onChange, setTracks, library
                 ))}
               </div>
 
-              {/* Point count */}
-              <div className="flex items-center gap-1">
-                <span className="text-[10px] text-ink-5 flex-shrink-0 mr-1">Points</span>
-                {[2, 3, 4, 5, 6].map(n => (
-                  <button
-                    key={n}
-                    onClick={() => { if (count !== n) handleSectionCount(section, n); }}
-                    className={`w-6 h-5 text-[10px] rounded border transition-colors flex-shrink-0 ${
-                      count === n
-                        ? 'border-signal bg-signal text-on-signal cursor-default'
-                        : 'border-line-2 text-ink-4 hover:border-ink-6 hover:text-ink cursor-pointer'
-                    }`}
-                  >
-                    {n}
-                  </button>
-                ))}
-              </div>
             </div>
           );
         })}

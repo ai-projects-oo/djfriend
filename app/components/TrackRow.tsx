@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
+import { displayTitle } from '../lib/displayTitle';
 import { RefreshCcw, Trash2, Pencil, Check, X, MoreVertical, RotateCcw, FolderOpen, Play, Pause, ExternalLink } from 'lucide-react';
 import type { SetTrack } from '../types';
 import { parseCamelot } from '../lib/camelot';
@@ -346,7 +347,7 @@ async function handleReanalyze() {
               onMouseLeave={() => setShowReasonTooltip(false)}
             >
               <div className="flex items-center gap-1.5 min-w-0">
-                <div className="text-sm font-medium text-ink truncate">{track.title}</div>
+                <div className="text-sm font-medium text-ink truncate" title={track.title}>{displayTitle(track.title)}</div>
                 {track.spotifyOnly && (
                   <span className="shrink-0 text-[9px] px-1 py-0 rounded leading-4 font-medium" style={{ backgroundColor: 'color-mix(in srgb, var(--color-spotify) 13%, transparent)', color: 'var(--color-spotify)' }} title="Streaming via Spotify">
                     ▶ Spotify
@@ -359,25 +360,7 @@ async function handleReanalyze() {
                 )}
               </div>
               <div className="text-xs text-ink-3 truncate">{track.artist}</div>
-              {tc.ai && track.selectionReason && track.selectionReason.length > 0 && (() => {
-                const qualityOrder = { good: 0, bonus: 1, ok: 2, info: 3, bad: 4 };
-                const top2 = [...track.selectionReason]
-                  .sort((a, b) => (qualityOrder[a.quality] ?? 5) - (qualityOrder[b.quality] ?? 5))
-                  .slice(0, 2);
-                return (
-                  <div className="flex items-center gap-1 mt-0.5 flex-wrap">
-                    {top2.map((r, i) => {
-                      const bg = r.quality === 'good' ? 'color-mix(in srgb, var(--color-good-deep) 25%, transparent)' : r.quality === 'bonus' ? 'color-mix(in srgb, var(--color-signal-strong) 25%, transparent)' : r.quality === 'ok' ? 'color-mix(in srgb, var(--color-warn-deep) 25%, transparent)' : r.quality === 'bad' ? 'color-mix(in srgb, var(--color-bad-deep) 25%, transparent)' : 'var(--color-raised-2)';
-                      const color = r.quality === 'good' ? 'var(--color-good-soft)' : r.quality === 'bonus' ? 'var(--color-signal-soft)' : r.quality === 'ok' ? 'var(--color-warn-soft)' : r.quality === 'bad' ? 'var(--color-bad-soft)' : 'var(--color-ink-3)';
-                      return (
-                        <span key={i} className="text-[10px] px-1.5 py-0 rounded-full leading-4 whitespace-nowrap" style={{ backgroundColor: bg, color }}>
-                          {r.text}
-                        </span>
-                      );
-                    })}
-                  </div>
-                );
-              })()}
+              {/* Why this track: shown on hover only (the tooltip below) — inline pills made every row noisy */}
               {tc.ai && showReasonTooltip && track.selectionReason && track.selectionReason.length > 0 && (
                 <div className={`absolute left-0 ${openDown ? 'top-full mt-1' : 'bottom-full mb-1'} z-50 min-w-[220px] max-w-[300px] rounded-lg bg-line border border-line-2 px-3 py-2.5 shadow-xl pointer-events-none`}>
                   <div className="text-[10px] text-ink-3 mb-2">Why this track</div>

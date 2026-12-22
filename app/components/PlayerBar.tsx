@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { displayTitle } from "../lib/displayTitle";
 import type { SetTrack } from "../types";
 
 interface Props {
@@ -68,7 +69,7 @@ export default function PlayerBar({ track, audioRef, playing, onToggle, onClose 
 
       {/* Track info */}
       <div className="flex-shrink-0 min-w-0 w-48">
-        <div className="text-sm font-medium text-ink truncate leading-tight">{track.title}</div>
+        <div className="text-sm font-medium text-ink truncate leading-tight" title={track.title}>{displayTitle(track.title)}</div>
         <div className="text-[11px] text-ink-4 truncate mt-0.5">
           {track.artist ?? ""}
           {track.bpm && <span className="ml-2 text-ink-3">{Math.round(track.bpm)} BPM</span>}

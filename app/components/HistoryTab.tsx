@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { displayTitle } from "../lib/displayTitle";
 import EmptyState from "./EmptyState";
 import type { HistoryEntry, SetTrack, CurvePoint } from "../types";
 import { camelotColor } from "../lib/camelotColors";
@@ -421,7 +422,7 @@ export default function HistoryTab({
                         </td>
                         <td className="py-2.5 px-2">
                           <div className="text-sm text-ink truncate max-w-xs">
-                            {track.title}
+                            {displayTitle(track.title)}
                           </div>
                           <div className="text-[11px] text-ink-3 truncate">
                             {track.artist}

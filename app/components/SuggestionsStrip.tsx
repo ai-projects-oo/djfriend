@@ -30,7 +30,7 @@ export default function SuggestionsStrip({ suggestions, setDuration, actualDurat
         aria-expanded={expanded}
       >
         <div className="flex items-center gap-2">
-          <span className="text-[10px] text-ink-4">{expanded ? '▾' : '▸'}</span>
+          <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true" className={`text-ink-4 transition-transform ${expanded ? 'rotate-90' : ''}`}><path d="M3.5 2 6.5 5 3.5 8" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" /></svg>
           <span className="text-xs font-medium text-ink-3">
             {isEmpty
               ? setDuration === null

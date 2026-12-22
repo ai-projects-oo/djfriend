@@ -371,6 +371,7 @@ export default function LibrarySidebar({
                   {groups.map(g => {
                     const items = appleSources.filter(s => s.group === g);
                     const open = openAppleGroups.has(g) || items.some(s => sameView(view, s.view));
+                    const trackTotal = items.reduce((n, s) => n + s.count, 0);
                     return (
                       <div key={`apple-group-${g}`}>
                         <button type="button" onClick={() => toggleAppleGroup(g)} aria-expanded={open} aria-label={`Apple Music folder ${g}`}
@@ -378,7 +379,7 @@ export default function LibrarySidebar({
                           <span className="text-ink-5"><Chevron open={open} /></span>
                           <span className="text-ink-5"><FolderIcon /></span>
                           <span className="flex-1 min-w-0 truncate text-left">{g}</span>
-                          <span className="text-[10px] text-ink-4 tabular-nums">{items.length}</span>
+                          <span className="text-[10px] text-ink-4 tabular-nums" title={`${trackTotal} tracks in ${items.length} playlist${items.length === 1 ? "" : "s"}`}>{trackTotal}</span>
                         </button>
                         {open && <div className="pl-4">{items.map(renderSource)}</div>}
                       </div>
@@ -390,19 +391,20 @@ export default function LibrarySidebar({
           : <p className="px-2 text-[10px] text-ink-5">No playlists imported</p>
       )}
 
-      {sectionHeader("spotify", "Spotify", onImportSpotify && iconBtn("Import from Spotify", <DownloadIcon />, onImportSpotify))}
+      {sectionHeader("spotify", "Spotify")}
       {!collapsedSections.has("spotify") && (
         <>
           {onImportSpotify && (
             <div
               onClick={onImportSpotify}
               role="button"
-              aria-label="Spotify imports"
+              aria-label="Import a Spotify playlist"
+              title="Import a Spotify playlist and match it to your library"
               aria-current={view.kind === "imports" ? "true" : undefined}
               className={`${itemBase} ${view.kind === "imports" ? "bg-signal/15 text-ink" : "text-ink-3 hover:bg-raised"}`}
             >
-              <span className="text-spotify" aria-hidden>＋</span>
-              <span className="flex-1">Import &amp; match…</span>
+              <span className={view.kind === "imports" ? "text-signal" : "text-ink-5"}><PlusIcon /></span>
+              <span className="flex-1">Import a playlist…</span>
             </div>
           )}
           {spotifySources.length > 0

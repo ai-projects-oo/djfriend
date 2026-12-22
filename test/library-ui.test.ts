@@ -259,7 +259,7 @@ describe('LibrarySidebar', () => {
     }
     act(() => root.render(h(Imports)))
     await flush()
-    const entry = byLabel('Spotify imports')!
+    const entry = byLabel('Import a Spotify playlist')!
     expect(entry.getAttribute('aria-current')).toBe('true')
     click(entry)
     expect(onImport).toHaveBeenCalledOnce()
@@ -434,7 +434,7 @@ describe('LibraryTab playlist view', () => {
     const onGen = vi.fn(), onRules = vi.fn()
     renderTable({ viewKey: 'pl:p1', viewTitle: 'Warmup', viewSongs: songs, ordered: true, onGenerateSet: onGen, onEditRules: onRules })
     click([...container.querySelectorAll('button')].find(b => b.textContent === 'Generate set')!)
-    click([...container.querySelectorAll('button')].find(b => b.textContent === '⚙ Edit Rules')!)
+    click([...container.querySelectorAll('button')].find(b => b.textContent === 'Edit rules')!)
     expect(onGen).toHaveBeenCalledOnce()
     expect(onRules).toHaveBeenCalledOnce()
   })
@@ -511,7 +511,7 @@ describe('Apple Music export', () => {
   it('shows what will be exported and what can’t be', () => {
     renderDialog()
     expect(container.textContent).toContain('1 playlist · 1 tracks')
-    click(button('1 track can’t be exported ▾'))
+    click(button('1 track can’t be exported'))
     expect(container.textContent).toContain('Warmup: Artist – Record (vinyl only)')
   })
 

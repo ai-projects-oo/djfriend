@@ -94,7 +94,9 @@ export default function GenrePicker({ labels, selected, countFor, onToggle, onCl
               <div key={f.family}>
                 <div className="flex items-center gap-1.5">
                   <button type="button" onClick={() => toggleOpen(f.family)} aria-expanded={isOpen} aria-label={`${isOpen ? "Collapse" : "Expand"} ${f.family}`}
-                    className="w-4 text-[9px] text-ink-4 hover:text-ink cursor-pointer">{isOpen ? "▾" : "▸"}</button>
+                    className="w-4 h-4 flex items-center justify-center text-ink-4 hover:text-ink cursor-pointer">
+                    <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true" className={`transition-transform ${isOpen ? "rotate-90" : ""}`}><path d="M3.5 2 6.5 5 3.5 8" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" /></svg>
+                  </button>
                   <button type="button" onClick={() => toggleFamily(f.labels)} aria-pressed={allOn}
                     title={allOn ? `Deselect all ${f.family}` : `Select all ${f.family}`}
                     className={`text-xs font-semibold cursor-pointer transition-colors ${allOn ? "text-ink" : someOn ? "text-signal-soft" : "text-ink-2 hover:text-ink"}`}>

@@ -1,4 +1,5 @@
 import { useState, useMemo, useRef, useCallback, useEffect } from "react";
+import { formatTotalDuration } from "../lib/formatTotal";
 import { displayTitle } from "../lib/displayTitle";
 import { parseSavedColumns } from "../lib/columnPrefs";
 import { energyColor } from "../lib/theme";
@@ -780,7 +781,7 @@ export default function LibraryTab({
           <h2 className="text-lg font-semibold text-ink truncate">{viewTitle}</h2>
           <span className="text-xs text-ink-4 whitespace-nowrap">
             {songs.length} track{songs.length === 1 ? "" : "s"}
-            {songs.length > 0 && ` · ${fmt(songs.reduce((t, s) => t + (s.duration ?? 0), 0))}`}
+            {songs.length > 0 && ` · ${formatTotalDuration(songs.reduce((t, s) => t + (s.duration ?? 0), 0))}`}
           </span>
           {missingCount > 0 && (
             <span className="text-[10px] text-warn" title="These tracks are in the playlist but no longer in your library">
@@ -804,15 +805,15 @@ export default function LibraryTab({
             {onEditRules && (
               <button type="button" onClick={onEditRules}
                 className="px-2.5 py-1 text-xs rounded-md border border-line-2 text-ink-2 hover:text-ink hover:border-signal cursor-pointer">
-                ⚙ Edit Rules
+                Edit rules
               </button>
             )}
             {onPlay && songs.length > 0 && (
               <>
                 <button type="button" onClick={() => onPlay(rows.map(r => r.file), 0)} aria-label={`Play ${viewTitle ?? "all"}`}
-                  className="px-2.5 py-1 text-xs rounded-md border border-line-2 text-ink hover:border-signal cursor-pointer">▶ Play</button>
+                  className="flex items-center gap-1.5 h-7 px-2.5 text-xs font-medium rounded-md bg-signal text-on-signal hover:bg-signal-soft cursor-pointer"><svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M2 1.2v7.6L8.6 5z" fill="currentColor" /></svg>Play</button>
                 <button type="button" onClick={() => onPlay(shuffleOrder(rows.map(r => r.file)), 0)} aria-label={`Shuffle ${viewTitle ?? "all"}`}
-                  className="px-2.5 py-1 text-xs rounded-md border border-line-2 text-ink-2 hover:border-signal cursor-pointer">⤮ Shuffle</button>
+                  className="flex items-center gap-1.5 h-7 px-2.5 text-xs font-medium rounded-md border border-line-2 text-ink-2 hover:border-ink-6 hover:text-ink cursor-pointer"><svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M2 4h2.5c1.5 0 2.5.8 3.3 2l1.4 2.2c.8 1.2 1.8 1.8 3.3 1.8H14M2 12h2.5c1.5 0 2.5-.8 3.3-2M10.5 6c.7-1 1.6-2 2.5-2H14M12.5 2.5 14 4l-1.5 1.5M12.5 8.5 14 10l-1.5 1.5"/></svg>Shuffle</button>
               </>
             )}
             {onGenerateSet && songs.length > 0 && (

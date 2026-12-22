@@ -53,7 +53,8 @@ export function pickGetSongBpmHit(response: unknown, query: { title: string; art
     const title = str(o.title ?? o.song_title);
     const artistObj = o.artist as Record<string, unknown> | string | undefined;
     const artist = typeof artistObj === 'string' ? artistObj : str(artistObj?.name);
-    const titleSim = textSimilarity(query.title, title);
+    // Databases often add "(feat. …)" or a mix name the Discogs title lacks (or the reverse)
+    const titleSim = Math.max(textSimilarity(query.title, title), textSimilarity(stripMixName(query.title), stripMixName(title)));
     if (titleSim < 0.8) continue;
     const artistSim = query.artist?.trim() ? textSimilarity(query.artist, artist) : 1;
     if (artistSim < 0.6) continue;

@@ -327,7 +327,7 @@ export default function HistoryTab({
                   disabled={entry.tracks.length === 0}
                   className="flex items-center gap-1.5 px-4 py-3 text-xs text-ink-2 hover:text-ink hover:bg-raised transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
                 >
-                  Export <span className="text-[9px]">▾</span>
+                  Export <svg width="9" height="9" viewBox="0 0 10 10" aria-hidden="true"><path d="M2 3.5 5 6.5 8 3.5" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" /></svg>
                 </button>
                 {openHistoryExportId === entry.id && (
                   <div className="absolute right-0 bottom-full mb-1 z-10 min-w-[175px] rounded-md border border-line-2 bg-raised shadow-lg overflow-hidden">

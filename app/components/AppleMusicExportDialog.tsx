@@ -140,7 +140,7 @@ export default function AppleMusicExportDialog({ title, prepare, playlistNames, 
             {skippedTotal > 0 && (
               <div className="text-[11px] text-warn">
                 <button type="button" onClick={() => setShowSkipped(s => !s)} className="cursor-pointer hover:underline">
-                  {skippedTotal} track{skippedTotal === 1 ? "" : "s"} can’t be exported {showSkipped ? "▴" : "▾"}
+                  {skippedTotal} track{skippedTotal === 1 ? "" : "s"} can’t be exported <svg width="9" height="9" viewBox="0 0 10 10" aria-hidden="true" className={`inline ml-0.5 transition-transform ${showSkipped ? "rotate-180" : ""}`}><path d="M2 3.5 5 6.5 8 3.5" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" /></svg>
                 </button>
                 {showSkipped && (
                   <ul className="mt-1.5 max-h-32 overflow-y-auto flex flex-col gap-0.5 text-[10px] text-ink-3">

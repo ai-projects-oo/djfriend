@@ -46,6 +46,27 @@ describe('title helpers', () => {
   })
 })
 
+describe('pickGetSongBpmHit — real API responses (2026-12-22)', () => {
+  it('Sandstorm: numeric tempo, skips the keyless remix', () => {
+    const res = { search: [
+      { title: 'Sandstorm', artist: { name: 'Darude' }, tempo: 136, key_of: 'Em', open_key: '2m' },
+      { title: 'Sandstorm (JS16 remix)', artist: { name: 'Darude' }, tempo: null, key_of: 'm', open_key: null },
+    ] }
+    expect(pickGetSongBpmHit(res, { title: 'Sandstorm', artist: 'Darude' })).toMatchObject({ bpm: 136, camelot: '9A' })
+  })
+  it('One More Time: major key', () => {
+    const res = { search: [{ title: 'One More Time', artist: { name: 'Daft Punk' }, tempo: 122, key_of: 'D', open_key: '3d' }] }
+    expect(pickGetSongBpmHit(res, { title: 'One More Time', artist: 'Daft Punk' })).toMatchObject({ bpm: 122, camelot: '10B' })
+  })
+  it('Superman: result title carries "(feat. …)"', () => {
+    const res = { search: [{ title: 'Superman (feat. Bucie)', artist: { name: 'Black Coffee' }, tempo: 124, key_of: 'Fm', open_key: '9m' }] }
+    expect(pickGetSongBpmHit(res, { title: 'Superman', artist: 'Black Coffee' })).toMatchObject({ bpm: 124, camelot: '4A' })
+  })
+  it('no result', () => {
+    expect(pickGetSongBpmHit({ search: { error: 'no result' } }, { title: 'Windowlicker', artist: 'Aphex Twin' })).toBeNull()
+  })
+})
+
 describe('pickGetSongBpmHit', () => {
   it('matches the documented API example (key from key_of, falls back to open_key)', () => {
     const doc = { search: [{ id: 'o2r0L', title: 'Master of Puppets', tempo: '220', time_sig: '4/4', key_of: 'Em', open_key: '2m', artist: { id: 'nZR', name: 'Metallica' } }] }

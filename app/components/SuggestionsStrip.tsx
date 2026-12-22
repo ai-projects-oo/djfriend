@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { displayTitle } from '../lib/displayTitle';
 import type { SetTrack } from '../types';
 import { camelotColor } from '../lib/camelotColors';
 
@@ -91,7 +92,7 @@ export default function SuggestionsStrip({ suggestions, setDuration, actualDurat
 
                 {/* Track info */}
                 <div className="flex-1 min-w-0">
-                  <p className="text-xs text-ink truncate leading-tight">{track.title}</p>
+                  <p className="text-xs text-ink truncate leading-tight" title={track.title}>{displayTitle(track.title)}</p>
                   <p className="text-[10px] text-ink-3 truncate leading-tight">{track.artist}</p>
                 </div>
 

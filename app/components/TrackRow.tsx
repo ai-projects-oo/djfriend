@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
+import { displayTitle } from '../lib/displayTitle';
 import { RefreshCcw, Trash2, Pencil, Check, X, MoreVertical, RotateCcw, FolderOpen, Play, Pause, ExternalLink } from 'lucide-react';
 import type { SetTrack } from '../types';
 import { parseCamelot } from '../lib/camelot';
@@ -346,7 +347,7 @@ async function handleReanalyze() {
               onMouseLeave={() => setShowReasonTooltip(false)}
             >
               <div className="flex items-center gap-1.5 min-w-0">
-                <div className="text-sm font-medium text-ink truncate">{track.title}</div>
+                <div className="text-sm font-medium text-ink truncate" title={track.title}>{displayTitle(track.title)}</div>
                 {track.spotifyOnly && (
                   <span className="shrink-0 text-[9px] px-1 py-0 rounded leading-4 font-medium" style={{ backgroundColor: 'color-mix(in srgb, var(--color-spotify) 13%, transparent)', color: 'var(--color-spotify)' }} title="Streaming via Spotify">
                     ▶ Spotify

@@ -1,4 +1,5 @@
 import { useState, useMemo, useRef, useCallback, useEffect } from "react";
+import { displayTitle } from "../lib/displayTitle";
 import { parseSavedColumns } from "../lib/columnPrefs";
 import { energyColor } from "../lib/theme";
 import type { PlaylistLibrary, Song } from "../types";
@@ -82,12 +83,13 @@ function shuffleOrder(files: string[]): string[] {
 // ─── Types ────────────────────────────────────────────────────────────────────
 
 type SortKey = "order" | "title" | "artist" | "bpm" | "key" | "energy" | "duration" | "year" | "dateAdded" | "genres" | "comment";
-type OptionalCol = "duration" | "year" | "comment" | "dateAdded" | "vibeTags" | "moodTags" | "vocalType" | "playlists";
+type OptionalCol = "waveform" | "duration" | "year" | "comment" | "dateAdded" | "vibeTags" | "moodTags" | "vocalType" | "playlists";
 
 const OPTIONAL_COLS: { key: OptionalCol; label: string; ai?: boolean }[] = [
+  { key: "waveform",  label: "Waveform" },
   { key: "duration",  label: "Duration" },
   { key: "year",      label: "Year" },
-  { key: "comment",   label: "Comment" },
+  { key: "comment",   label: "Comment (wide windows)" },
   { key: "dateAdded", label: "Date added" },
   { key: "vibeTags",  label: "Vibe (guessed)",  ai: true },
   { key: "moodTags",  label: "Mood (guessed)",  ai: true },
@@ -202,9 +204,9 @@ function AlbumArt({ filePath }: { filePath?: string }) {
 
 // ─── Sort header ─────────────────────────────────────────────────────────────
 
-function SortHeader({ col, label, sortKey, sortAsc, onSort }: { col: SortKey; label: string; sortKey: SortKey; sortAsc: boolean; onSort: (k: SortKey) => void }) {
+function SortHeader({ col, label, sortKey, sortAsc, onSort, className = "" }: { col: SortKey; label: string; sortKey: SortKey; sortAsc: boolean; onSort: (k: SortKey) => void; className?: string }) {
   return (
-    <th className="px-3 py-2 text-left text-[11px] font-semibold text-ink-4 cursor-pointer hover:text-ink-2 select-none transition-colors whitespace-nowrap" onClick={() => onSort(col)}>
+    <th className={`px-3 py-2 text-left text-[11px] font-semibold text-ink-4 cursor-pointer hover:text-ink-2 select-none transition-colors whitespace-nowrap ${className}`} onClick={() => onSort(col)}>
       {label}{sortKey === col ? (sortAsc ? " ↑" : " ↓") : ""}
     </th>
   );
@@ -241,11 +243,13 @@ export default function LibraryTab({
   }
   const [search, setSearch]     = useState("");
   const [visibleCols, setVisibleCols] = useState<Set<OptionalCol>>(() => {
-    const defaults: OptionalCol[] = ["duration", "comment"];
+    const defaults: OptionalCol[] = ["waveform", "duration", "comment"];
     try {
       const migratedKey = `${LS_KEY}:guessedTagsHidden`;
       const migrated = localStorage.getItem(migratedKey) === "1";
-      const cols = parseSavedColumns<OptionalCol>(localStorage.getItem(LS_KEY), defaults, migrated);
+      let cols = parseSavedColumns<OptionalCol>(localStorage.getItem(LS_KEY), defaults, migrated);
+      // Sprint 63 moved the waveform out of the title cell into its own column — keep it on for everyone
+      if (!migrated && !cols.includes("waveform")) cols = ["waveform", ...cols];
       if (!migrated) { localStorage.setItem(LS_KEY, JSON.stringify(cols)); localStorage.setItem(migratedKey, "1"); }
       return new Set(cols);
     } catch { return new Set(defaults); }
@@ -342,7 +346,7 @@ export default function LibraryTab({
       let cmp = 0;
       switch (sortKey) {
         case "order":     cmp = (orderIndex.get(a.file) ?? 0) - (orderIndex.get(b.file) ?? 0); break;
-        case "title":     cmp = a.title.localeCompare(b.title); break;
+        case "title":     cmp = displayTitle(a.title).localeCompare(displayTitle(b.title)); break;
         case "artist":    cmp = a.artist.localeCompare(b.artist); break;
         case "bpm":       cmp = a.bpm - b.bpm; break;
         case "key":       cmp = a.camelot.localeCompare(b.camelot); break;
@@ -911,6 +915,7 @@ export default function LibraryTab({
               {ordered && <SortHeader col="order" label="#" {...sh} />}
               <th className="px-2 py-2 w-10" />
               <SortHeader col="title"     label="Title"    {...sh} />
+              {visibleCols.has("waveform")  && <th className="px-2 py-2 text-left text-[11px] font-semibold text-ink-4 w-[140px]">Waveform</th>}
               <SortHeader col="artist"    label="Artist"   {...sh} />
               <SortHeader col="bpm"       label="BPM"      {...sh} />
               <SortHeader col="key"       label="Key"      {...sh} />
@@ -918,8 +923,8 @@ export default function LibraryTab({
               <SortHeader col="genres"    label="Genres"   {...sh} />
               {visibleCols.has("duration")  && <SortHeader col="duration"  label="Duration"   {...sh} />}
               {visibleCols.has("year")      && <SortHeader col="year"      label="Year"       {...sh} />}
-              {visibleCols.has("comment")   && <SortHeader col="comment"   label="Comment"    {...sh} />}
-              {visibleCols.has("dateAdded") && <SortHeader col="dateAdded" label="Date Added" {...sh} />}
+              {visibleCols.has("comment")   && <SortHeader col="comment"   label="Comment"    {...sh} className="hidden 2xl:table-cell" />}
+              {visibleCols.has("dateAdded") && <SortHeader col="dateAdded" label="Date added" {...sh} />}
               {visibleCols.has("vibeTags")  && <th className="px-3 py-2 text-left text-[11px] font-semibold text-ink-4"><span className="flex items-center gap-1">Vibe <AiBadge /></span></th>}
               {visibleCols.has("moodTags")  && <th className="px-3 py-2 text-left text-[11px] font-semibold text-ink-4"><span className="flex items-center gap-1">Mood <AiBadge /></span></th>}
               {visibleCols.has("vocalType") && <th className="px-3 py-2 text-left text-[11px] font-semibold text-ink-4"><span className="flex items-center gap-1">Vocal <AiBadge /></span></th>}
@@ -971,14 +976,11 @@ export default function LibraryTab({
                     )}
                   </td>
                   {/* Title + waveform + missing chips */}
-                  <td className="px-3 py-1.5 max-w-[200px]" onClick={e => e.stopPropagation()}>
+                  <td className="px-3 py-1.5 min-w-[180px] max-w-[300px]" onClick={e => e.stopPropagation()}>
                     {inlineEdit?.file === song.file && inlineEdit.field === 'title' ? (
                       <input autoFocus defaultValue={song.title} onBlur={e => { void handleSave(song.file, { title: e.target.value.trim() || song.title }); setInlineEdit(null); }} onKeyDown={e => { if (e.key === 'Enter') e.currentTarget.blur(); if (e.key === 'Escape') setInlineEdit(null); }} className="w-full bg-transparent border-b border-signal text-sm text-ink outline-none pb-0.5" />
                     ) : (
-                      <span className="text-sm text-ink block truncate cursor-text hover:text-ink transition-colors" onClick={() => setInlineEdit({ file: song.file, field: 'title' })}>{song.title || "—"}</span>
-                    )}
-                    {song.waveform && song.waveform.length > 0 && (
-                      <WaveformBar waveform={song.waveform} frequencyWaveform={song.frequencyWaveform} vocalTimeline={song.vocalTimeline} height={18} className="mt-0.5 opacity-60 group-hover:opacity-90 transition-opacity" />
+                      <span className="text-sm text-ink block truncate cursor-text hover:text-ink transition-colors" title={song.title} onClick={() => setInlineEdit({ file: song.file, field: 'title' })}>{displayTitle(song.title) || "—"}</span>
                     )}
                     {isMissing && (
                       <div className="flex gap-1 mt-0.5 flex-wrap">
@@ -986,6 +988,13 @@ export default function LibraryTab({
                       </div>
                     )}
                   </td>
+                  {visibleCols.has("waveform") && (
+                    <td className="px-2 py-1.5 w-[140px]">
+                      {song.waveform && song.waveform.length > 0 && (
+                        <WaveformBar waveform={song.waveform} frequencyWaveform={song.frequencyWaveform} vocalTimeline={song.vocalTimeline} height={20} className="opacity-70 group-hover:opacity-100 transition-opacity" />
+                      )}
+                    </td>
+                  )}
                   <td className="px-3 py-1.5 max-w-[160px]" onClick={e => e.stopPropagation()}>
                     {inlineEdit?.file === song.file && inlineEdit.field === 'artist' ? (
                       <input autoFocus defaultValue={song.artist} onBlur={e => { void handleSave(song.file, { artist: e.target.value.trim() || song.artist }); setInlineEdit(null); }} onKeyDown={e => { if (e.key === 'Enter') e.currentTarget.blur(); if (e.key === 'Escape') setInlineEdit(null); }} className="w-full bg-transparent border-b border-signal text-sm text-ink-2 outline-none pb-0.5" />
@@ -1009,7 +1018,7 @@ export default function LibraryTab({
                       <span className="text-[10px] text-ink-4 tabular-nums w-6">{Math.round(song.energy * 100)}</span>
                     </div>
                   </td>
-                  <td className="px-3 py-1.5 max-w-[180px]"><span className="text-xs text-ink-3 block truncate">{song.genres.join(", ") || "—"}</span></td>
+                  <td className="px-3 py-1.5 max-w-[150px]"><span className="text-xs text-ink-3 block truncate">{song.genres.join(", ") || "—"}</span></td>
                   {visibleCols.has("duration")  && <td className="px-3 py-1.5 whitespace-nowrap"><span className="text-xs text-ink-4 tabular-nums">{song.duration != null ? fmt(song.duration) : "—"}</span></td>}
                   {visibleCols.has("year") && (
                     <td className="px-3 py-1.5 whitespace-nowrap" onClick={e => e.stopPropagation()}>
@@ -1021,7 +1030,7 @@ export default function LibraryTab({
                     </td>
                   )}
                   {visibleCols.has("comment") && (
-                    <td className="px-3 py-1.5 max-w-[200px]" onClick={e => e.stopPropagation()}>
+                    <td className="hidden 2xl:table-cell px-3 py-1.5 max-w-[200px]" onClick={e => e.stopPropagation()}>
                       {inlineEdit?.file === song.file && inlineEdit.field === 'comment' ? (
                         <input autoFocus defaultValue={song.comment ?? ''} onBlur={e => { void handleSave(song.file, { comment: e.target.value.trim() || undefined }); setInlineEdit(null); }} onKeyDown={e => { if (e.key === 'Enter') e.currentTarget.blur(); if (e.key === 'Escape') setInlineEdit(null); }} className="w-full bg-transparent border-b border-signal text-xs text-ink-4 outline-none pb-0.5" />
                       ) : (

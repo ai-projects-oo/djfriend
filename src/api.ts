@@ -8,6 +8,8 @@ import Busboy from 'busboy'
 import * as mm from 'music-metadata'
 import { checkAudioQuality } from './audioQuality.js'
 import { autoTagLookup } from './autoTag.js'
+import { readSecret, writeSecret, hasSecret } from './secrets.js'
+import { getSongBpmSearch, lookupVinylTracks } from './getSongBpm.js'
 import { writeFlacTags } from './flacTags.js'
 import NodeID3 from 'node-id3'
 import { scanFolder } from './scanner.js'
@@ -24,9 +26,8 @@ import { upstashStorage } from './relayUpstash.js'
 import type { SemanticTags } from './ai.js'
 import { normalizeBpm } from './normalize-bpm.js'
 import type { IncomingMessage, ServerResponse } from 'http'
-import { readProfile, writeProfile, readLeads, writeLeads, upsertLead, updateLead, deleteLead } from './gigfinder/store.js'
-import type { GigLead } from './gigfinder/types.js'
-import { loadResults, saveResults, flushResults, forgetResults, resolveResultKeys } from './results-store.js'
+import { loadResults, saveResults, forgetResults, resolveResultKeys } from './results-store.js'
+import { liteResults, liteSong } from './waveformLite.js'
 import { validateExportJob, runMusicExport } from './apple-music-export.js'
 import { readMusicLibrary } from './apple-music-library.js'
 
@@ -255,6 +256,12 @@ function discogsAuthHeader(opts: {
   if (opts.verifier)    parts.oauth_verifier = opts.verifier
   const header = Object.entries(parts).map(([k, v]) => `${k}="${encodeURIComponent(v)}"`).join(', ')
   return `OAuth ${header}`
+}
+
+/** Songs for the window (array or results-shaped object) with short waveforms. */
+function liteSongs(songs: unknown): unknown {
+  if (Array.isArray(songs)) return songs.map(x => (x && typeof x === 'object' ? liteSong(x as object) : x))
+  return songs && typeof songs === 'object' ? liteResults(songs as Record<string, unknown>) : songs
 }
 
 type NextFn = (err?: unknown) => void
@@ -644,13 +651,27 @@ async function analyzeEntireAppleMusic(writeEvent: (e: Record<string, unknown>) 
   writeEvent({ type: 'reading-library' })
   const { tracks: amTracks, playlists } = await readMusicLibrary(AUDIO_EXTENSIONS)
   const analysis = await analyzeAppleMusicTracks(amTracks, 'Apple Music library', writeEvent)
-  const allPlaylists: Record<string, string[]> = {}
-  const allPlaylistFolders: Record<string, string> = {}
+  const map = applePlaylistMap(playlists)
+  saveApplePlaylistMap(map)
+  return { ...analysis, allPlaylists: map.playlists, allPlaylistFolders: map.folders }
+}
+
+// Every Music playlist after "Import entire library", kept on disk (too big for the window's
+// localStorage with a few hundred playlists). Replaced as a whole on each import / refresh.
+const APPLE_PLAYLISTS_PATH = path.join(os.homedir(), 'Music', 'djfriend-apple-playlists.json')
+interface ApplePlaylistMap { playlists: Record<string, string[]>; folders: Record<string, string> }
+
+function applePlaylistMap(playlists: Array<{ name: string; files: string[]; folder?: string }>): ApplePlaylistMap {
+  const map: ApplePlaylistMap = { playlists: {}, folders: {} }
   for (const p of playlists) {
-    allPlaylists[p.name] = p.files
-    if (p.folder) allPlaylistFolders[p.name] = p.folder
+    map.playlists[p.name] = p.files
+    if (p.folder) map.folders[p.name] = p.folder
   }
-  return { ...analysis, allPlaylists, allPlaylistFolders }
+  return map
+}
+
+function saveApplePlaylistMap(map: ApplePlaylistMap): void {
+  try { fs.writeFileSync(APPLE_PLAYLISTS_PATH, JSON.stringify(map), 'utf-8') } catch (err) { console.warn('[apple-music] could not save playlists:', err) }
 }
 
 async function analyzeAppleMusicTracks(amTracks: AppleMusicTrack[], label: string, writeEvent: (e: Record<string, unknown>) => void, bpmHint?: { min: number; max: number }) {
@@ -741,9 +762,8 @@ export function setupMiddlewares(middlewares: MiddlewareApp, songsFolder?: strin
       const filePath = path.join(songsFolder, 'results.json')
       if (!fs.existsSync(filePath)) { next(); return }
       res.setHeader('Content-Type', 'application/json')
-      flushResults(filePath)
-      res.setHeader('Content-Length', fs.statSync(filePath).size)
-      fs.createReadStream(filePath).pipe(res)
+      // Short waveforms only — full ones come from /api/waveforms
+      res.end(JSON.stringify(liteResults(loadResults<unknown>(filePath))))
     })
   }
 
@@ -864,9 +884,31 @@ export function setupMiddlewares(middlewares: MiddlewareApp, songsFolder?: strin
       return
     }
     res.setHeader('Content-Type', 'application/json')
-    flushResults(APPLE_RESULTS_PATH)
-    res.setHeader('Content-Length', fs.statSync(APPLE_RESULTS_PATH).size)
-    fs.createReadStream(APPLE_RESULTS_PATH).pipe(res)
+    res.end(JSON.stringify(liteResults(loadResults<unknown>(APPLE_RESULTS_PATH))))
+  })
+
+  // Full waveforms for the given tracks (the library is sent with short ones). Body: { files: string[] }
+  // (file keys or absolute paths). Returns { [id]: { waveform, frequencyWaveform } } for the ones found.
+  middlewares.use('/api/waveforms', async (req, res, next) => {
+    if (req.method !== 'POST') { next(); return }
+    res.setHeader('Content-Type', 'application/json')
+    try {
+      const body = await readJsonBody(req) as { files?: unknown }
+      const ids = Array.isArray(body.files) ? body.files.filter((f): f is string => typeof f === 'string').slice(0, 10000) : []
+      const out: Record<string, { waveform?: number[]; frequencyWaveform?: unknown }> = {}
+      const paths = [APPLE_RESULTS_PATH, ...(songsFolder ? [path.join(songsFolder, 'results.json')] : [])]
+      for (const rp of paths) {
+        if (!fs.existsSync(rp)) continue
+        const data = loadResults<AppSong>(rp)
+        for (const id of ids) {
+          if (out[id]) continue
+          const [key] = resolveResultKeys(data, [id])
+          const song = key ? data[key] : undefined
+          if (song?.waveform) out[id] = { waveform: song.waveform, frequencyWaveform: song.frequencyWaveform }
+        }
+      }
+      res.end(JSON.stringify(out))
+    } catch (err) { res.statusCode = 500; res.end(JSON.stringify({ error: err instanceof Error ? err.message : 'Failed' })) }
   })
 
   // Stream comment/year back-fill for already-loaded library entries that are missing them.
@@ -1437,6 +1479,10 @@ export function setupMiddlewares(middlewares: MiddlewareApp, songsFolder?: strin
       fs.unlinkSync(APPLE_RESULTS_PATH)
       deleted.push(APPLE_RESULTS_PATH)
     }
+    if (fs.existsSync(APPLE_PLAYLISTS_PATH)) {
+      fs.unlinkSync(APPLE_PLAYLISTS_PATH)
+      deleted.push(APPLE_PLAYLISTS_PATH)
+    }
     // Clear folder results.json if music folder is configured
     const { musicFolder } = readSettings()
     if (musicFolder) {
@@ -1462,7 +1508,7 @@ export function setupMiddlewares(middlewares: MiddlewareApp, songsFolder?: strin
       if (!folderPath) { writeEvent({ type: 'error', message: 'Missing folderPath.' }); res.end(); return }
       if (!fs.existsSync(folderPath) || !fs.statSync(folderPath).isDirectory()) { writeEvent({ type: 'error', message: 'Folder not found.' }); res.end(); return }
       const analysis = await analyzeLibrary(folderPath, path.basename(folderPath), writeEvent)
-      writeEvent({ type: 'done', total: analysis.total, analyzed: analysis.analyzed, libraryName: path.basename(folderPath), songs: analysis.songs, resultsJson: analysis.resultsJson })
+      writeEvent({ type: 'done', total: analysis.total, analyzed: analysis.analyzed, libraryName: path.basename(folderPath), songs: liteSongs(analysis.songs) })
       res.end()
     } catch (err) { writeEvent({ type: 'error', message: err instanceof Error ? err.message : 'Analysis failed.' }); res.end() }
   })
@@ -1757,7 +1803,7 @@ export function setupMiddlewares(middlewares: MiddlewareApp, songsFolder?: strin
       const parsed = await parseUploadedFolder(req as NodeJS.ReadableStream & { headers: Record<string, string | string[] | undefined> })
       tempRoot = parsed.tempRoot
       const analysis = await analyzeLibrary(parsed.rootPath, parsed.rootLabel, writeEvent)
-      writeEvent({ type: 'done', total: analysis.total, analyzed: analysis.analyzed, libraryName: parsed.rootLabel, songs: analysis.songs, resultsJson: analysis.resultsJson })
+      writeEvent({ type: 'done', total: analysis.total, analyzed: analysis.analyzed, libraryName: parsed.rootLabel, songs: liteSongs(analysis.songs) })
       res.end()
     } catch (err) { writeEvent({ type: 'error', message: err instanceof Error ? err.message : 'Upload failed.' }); res.end() }
     finally { if (tempRoot && fs.existsSync(tempRoot)) fs.rmSync(tempRoot, { recursive: true, force: true }) }
@@ -1867,6 +1913,24 @@ export function setupMiddlewares(middlewares: MiddlewareApp, songsFolder?: strin
     } catch (err) { res.statusCode = 500; res.end(JSON.stringify({ error: err instanceof Error ? err.message : 'Failed to list playlists.' })) }
   })
 
+  // Playlists from the last "Import entire library". ?refresh=1 re-reads them from Music first
+  // (so playlists added, changed or deleted in Music show up). null = never imported.
+  middlewares.use('/api/apple-music-library-playlists', async (req, res, next) => {
+    if (req.method !== 'GET') { next(); return }
+    res.setHeader('Content-Type', 'application/json')
+    try {
+      if (!fs.existsSync(APPLE_PLAYLISTS_PATH)) { res.end('null'); return }
+      if (process.platform === 'darwin' && new URL(req.url ?? '', 'http://x').searchParams.get('refresh') === '1') {
+        const { playlists } = await readMusicLibrary(AUDIO_EXTENSIONS)
+        const map = applePlaylistMap(playlists)
+        saveApplePlaylistMap(map)
+        res.end(JSON.stringify(map))
+        return
+      }
+      res.end(fs.readFileSync(APPLE_PLAYLISTS_PATH, 'utf-8'))
+    } catch (err) { res.statusCode = 500; res.end(JSON.stringify({ error: err instanceof Error ? err.message : 'Failed to read playlists.' })) }
+  })
+
   middlewares.use('/api/analyze-apple-music', async (req, res, next) => {
     if (req.method !== 'POST') { next(); return }
     res.setHeader('Content-Type', 'application/x-ndjson; charset=utf-8')
@@ -1877,7 +1941,7 @@ export function setupMiddlewares(middlewares: MiddlewareApp, songsFolder?: strin
       const body = await readJsonBody(req) as Record<string, unknown>
       if (body?.all === true) {
         const analysis = await analyzeEntireAppleMusic(writeEvent)
-        writeEvent({ type: 'done', total: analysis.total, analyzed: analysis.analyzed, libraryName: 'Apple Music library', songs: analysis.songs, resultsJson: analysis.resultsJson, allPlaylists: analysis.allPlaylists, allPlaylistFolders: analysis.allPlaylistFolders })
+        writeEvent({ type: 'done', total: analysis.total, analyzed: analysis.analyzed, libraryName: 'Apple Music library', songs: liteSongs(analysis.songs), allPlaylists: analysis.allPlaylists, allPlaylistFolders: analysis.allPlaylistFolders })
         res.end()
         return
       }
@@ -1888,7 +1952,7 @@ export function setupMiddlewares(middlewares: MiddlewareApp, songsFolder?: strin
         ? { min: rawHint.min, max: rawHint.max }
         : undefined
       const analysis = await analyzeAppleMusicLibrary(playlistName, writeEvent, bpmHint)
-      writeEvent({ type: 'done', total: analysis.total, analyzed: analysis.analyzed, libraryName: 'Apple Music', songs: analysis.songs, resultsJson: analysis.resultsJson, playlistFiles: analysis.playlistFiles })
+      writeEvent({ type: 'done', total: analysis.total, analyzed: analysis.analyzed, libraryName: 'Apple Music', songs: liteSongs(analysis.songs), playlistFiles: analysis.playlistFiles })
       res.end()
     } catch (err) {
       console.error('[analyze-apple-music] fatal error:', err instanceof Error ? err.stack ?? err.message : err)
@@ -2034,6 +2098,32 @@ export function setupMiddlewares(middlewares: MiddlewareApp, songsFolder?: strin
 
       res.end(JSON.stringify({ ok: true, bpm, key: keyInfo.keyName, camelot: keyInfo.camelot, ...keyMeta(features), energy: features.energy, waveform: features.waveform, frequencyWaveform: features.frequencyWaveform, vocalTimeline: features.vocalTimeline }))
     } catch (err) { res.statusCode = 500; res.end(JSON.stringify({ error: err instanceof Error ? err.message : 'Reanalysis failed' })) }
+  })
+
+  // File details for library tracks (duplicates finder): size, dates, format, bitrate. Read-only.
+  // Body: { paths: string[] } — library file keys or absolute paths (max 200).
+  middlewares.use('/api/file-info', async (req, res, next) => {
+    if (req.method !== 'POST') { next(); return }
+    res.setHeader('Content-Type', 'application/json')
+    try {
+      const body = await readJsonBody(req) as { paths?: unknown }
+      const paths = Array.isArray(body.paths) ? body.paths.filter((p): p is string => typeof p === 'string').slice(0, 200) : []
+      const out = []
+      for (const p of paths) {
+        const abs = !path.isAbsolute(p) && songsFolder ? path.join(songsFolder, p) : p
+        if (!path.isAbsolute(abs) || !isPathAllowed(abs, songsFolder, path.dirname(APPLE_RESULTS_PATH)) || !fs.existsSync(abs)) { out.push({ path: p, exists: false }); continue }
+        const st = fs.statSync(abs)
+        let f: mm.IFormat | undefined
+        try { f = (await mm.parseFile(abs, { skipCovers: true, duration: false })).format } catch { /* unreadable tags — size/date still useful */ }
+        out.push({
+          path: p, exists: true, sizeBytes: st.size, modifiedMs: Math.round(st.mtimeMs),
+          codec: f?.codec, container: f?.container, lossless: f?.lossless,
+          bitrateKbps: f?.bitrate ? Math.round(f.bitrate / 1000) : undefined,
+          sampleRate: f?.sampleRate, bitsPerSample: f?.bitsPerSample, channels: f?.numberOfChannels, durationSec: f?.duration,
+        })
+      }
+      res.end(JSON.stringify({ ok: true, files: out }))
+    } catch (err) { res.statusCode = 500; res.end(JSON.stringify({ error: err instanceof Error ? err.message : 'File info failed' })) }
   })
 
   // Audio quality checker: measures one library file (frequency range, bitrate, clipping, stereo, damage).
@@ -2307,134 +2397,73 @@ export function setupMiddlewares(middlewares: MiddlewareApp, songsFolder?: strin
     res.end(JSON.stringify({ ok: true }))
   })
 
-  // ─── GigFinder routes ─────────────────────────────────────────────────────
-
-  middlewares.use('/api/gigfinder/profile', async (req, res, next) => {
+  // ─── User API keys (OpenAI, GetSongBPM) ─────────────────────────────────────
+  // The renderer only learns whether a key is set; the key itself never leaves the server.
+  middlewares.use('/api/secrets', async (req, res, next) => {
     res.setHeader('Content-Type', 'application/json')
     if (req.method === 'GET') {
-      res.end(JSON.stringify(readProfile()))
+      res.end(JSON.stringify({ openAiKey: hasSecret('openAiKey'), getSongBpmKey: hasSecret('getSongBpmKey') }))
       return
-    }
-    if (req.method === 'PUT') {
-      try {
-        const body = await readJsonBody(req)
-        writeProfile(body as Parameters<typeof writeProfile>[0])
-        res.end(JSON.stringify(readProfile()))
-      } catch (err) { res.statusCode = 400; res.end(JSON.stringify({ error: err instanceof Error ? err.message : 'Bad request' })) }
-      return
-    }
-    next()
-  })
-
-  middlewares.use('/api/gigfinder/leads', async (req, res, next) => {
-    res.setHeader('Content-Type', 'application/json')
-    if (req.method === 'GET') {
-      res.end(JSON.stringify(readLeads()))
-      return
-    }
-    if (req.method === 'POST') {
-      try {
-        const body = await readJsonBody(req) as { venueName?: string; city?: string; country?: string; contact?: Partial<GigLead['contact']>; notes?: string }
-        if (!body.venueName || !body.city || !body.country) {
-          res.statusCode = 400; res.end(JSON.stringify({ error: 'venueName, city, and country are required' })); return
-        }
-        const newLead: GigLead = {
-          id: crypto.randomUUID(),
-          venueName: body.venueName,
-          city: body.city,
-          country: body.country,
-          locationClass: 'LOCAL',
-          opportunityDescription: '',
-          opportunityTier: 'POTENTIAL',
-          genre: { genres: [], confidence: 0, level: 'UNKNOWN', evidenceBullets: [], why: '' },
-          scores: { opportunity: 0, contactability: 0, potentialValue: 0, locationFit: 0, overall: 0 },
-          contact: {
-            confidence: 0,
-            whyThisContact: '',
-            bestChannel: '',
-            bestChannelReason: '',
-            ...(body.contact ?? {}),
-          },
-          whyItFits: [],
-          evidence: [],
-          status: 'NEW',
-          discoveredAt: new Date().toISOString(),
-          ...(body.notes !== undefined ? { notes: body.notes } : {}),
-        }
-        upsertLead(newLead)
-        res.statusCode = 201
-        res.end(JSON.stringify(newLead))
-      } catch (err) { res.statusCode = 400; res.end(JSON.stringify({ error: err instanceof Error ? err.message : 'Bad request' })) }
-      return
-    }
-    if (req.method === 'DELETE') {
-      writeLeads([])
-      res.end(JSON.stringify({ ok: true }))
-      return
-    }
-    next()
-  })
-
-  middlewares.use('/api/gigfinder/leads/', async (req, res, next) => {
-    const urlParts = (req.url ?? '').split('?')[0].split('/')
-    const id = urlParts[urlParts.length - 1]
-    if (!id) { next(); return }
-
-    res.setHeader('Content-Type', 'application/json')
-    if (req.method === 'PUT') {
-      try {
-        const body = await readJsonBody(req)
-        const updated = updateLead(id, body as Partial<Parameters<typeof updateLead>[1]>)
-        if (!updated) { res.statusCode = 404; res.end(JSON.stringify({ error: 'Lead not found' })); return }
-        res.end(JSON.stringify(updated))
-      } catch (err) { res.statusCode = 400; res.end(JSON.stringify({ error: err instanceof Error ? err.message : 'Bad request' })) }
-      return
-    }
-    if (req.method === 'DELETE') {
-      const ok = deleteLead(id)
-      if (!ok) { res.statusCode = 404; res.end(JSON.stringify({ error: 'Lead not found' })); return }
-      res.end(JSON.stringify({ ok: true }))
-      return
-    }
-    next()
-  })
-
-  middlewares.use('/api/ai/completions', async (req, res, next) => {
-    if (req.method === 'OPTIONS') {
-      res.setHeader('Access-Control-Allow-Origin', '*')
-      res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS')
-      res.setHeader('Access-Control-Allow-Headers', 'Content-Type')
-      res.writeHead(204); res.end(); return
     }
     if (req.method !== 'POST') { next(); return }
-    let body = ''
-    req.on('data', (chunk: Buffer) => { body += chunk.toString() })
-    req.on('end', async () => {
-      try {
-        const { messages, model, maxTokens, apiKey } = JSON.parse(body) as {
-          messages: unknown[]; model?: string; maxTokens?: number; apiKey: string
-        }
-        if (!apiKey) {
-          res.writeHead(400, { 'Content-Type': 'application/json' })
-          res.end(JSON.stringify({ error: { message: 'No API key provided' } })); return
-        }
-        const r = await fetch('https://api.openai.com/v1/chat/completions', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${apiKey}` },
-          body: JSON.stringify({ model: model ?? 'gpt-4o-mini', messages, max_tokens: maxTokens ?? 400 }),
-        })
-        const data = await r.json()
-        if (!r.ok) {
-          console.error('[AI proxy] OpenAI error', r.status, JSON.stringify(data))
-        }
-        res.writeHead(r.status, { 'Content-Type': 'application/json' })
-        res.end(JSON.stringify(data))
-      } catch (err) {
-        console.error('[AI proxy] error', err)
-        res.writeHead(500, { 'Content-Type': 'application/json' })
-        res.end(JSON.stringify({ error: { message: String(err) } }))
+    try {
+      const body = await readJsonBody(req) as { name?: string; value?: string | null }
+      if (body.name !== 'openAiKey' && body.name !== 'getSongBpmKey') { res.statusCode = 400; res.end(JSON.stringify({ error: 'Unknown key' })); return }
+      const value = typeof body.value === 'string' ? body.value.trim() : ''
+      if (value && body.name === 'openAiKey') {
+        const r = await fetch('https://api.openai.com/v1/models', { headers: { Authorization: `Bearer ${value}` } })
+        if (r.status === 401) { res.statusCode = 400; res.end(JSON.stringify({ error: 'Invalid API key — check you copied it correctly.' })); return }
+        if (!r.ok) { res.statusCode = 502; res.end(JSON.stringify({ error: `OpenAI returned ${r.status}. Check your key and try again.` })); return }
       }
-    })
+      if (value && body.name === 'getSongBpmKey') {
+        const check = await getSongBpmSearch(value, 'Windowlicker', 'Aphex Twin')
+        if (check.status === 401 || check.status === 403) { res.statusCode = 400; res.end(JSON.stringify({ error: 'GetSongBPM rejected this key.' })); return }
+      }
+      writeSecret(body.name, value || null)
+      res.end(JSON.stringify({ ok: true }))
+    } catch (err) { res.statusCode = 500; res.end(JSON.stringify({ error: err instanceof Error ? err.message : 'Could not save key' })) }
+  })
+
+  // Vinyl BPM/key from GetSongBPM (read-only). Body: { artist, tracks: [{ position, title }] }
+  middlewares.use('/api/vinyl/getsongbpm', async (req, res, next) => {
+    if (req.method !== 'POST') { next(); return }
+    res.setHeader('Content-Type', 'application/json')
+    const key = readSecret('getSongBpmKey')
+    if (!key) { res.statusCode = 400; res.end(JSON.stringify({ error: 'No GetSongBPM key set. Add one in Settings → Vinyl data.' })); return }
+    try {
+      const body = await readJsonBody(req) as { artist?: unknown; tracks?: unknown }
+      const artist = typeof body.artist === 'string' ? body.artist : ''
+      const tracks = Array.isArray(body.tracks)
+        ? body.tracks.filter((t): t is { position: string; title: string } =>
+            !!t && typeof (t as { title?: unknown }).title === 'string' && typeof (t as { position?: unknown }).position === 'string')
+        : []
+      res.end(JSON.stringify(await lookupVinylTracks(key, artist, tracks)))
+    } catch (err) { res.statusCode = 500; res.end(JSON.stringify({ error: err instanceof Error ? err.message : 'Lookup failed' })) }
+  })
+
+  // OpenAI proxy. Same-origin only (no CORS): the stored key must not be usable by other web pages.
+  middlewares.use('/api/ai/completions', async (req, res, next) => {
+    if (req.method !== 'POST') { next(); return }
+    res.setHeader('Content-Type', 'application/json')
+    try {
+      const { messages, model, maxTokens } = await readJsonBody(req) as { messages?: unknown[]; model?: string; maxTokens?: number }
+      const apiKey = readSecret('openAiKey')
+      if (!apiKey) { res.statusCode = 400; res.end(JSON.stringify({ error: { message: 'No OpenAI key set. Add one in Settings → OpenAI.' } })); return }
+      if (!Array.isArray(messages)) { res.statusCode = 400; res.end(JSON.stringify({ error: { message: 'Missing messages' } })); return }
+      const r = await fetch('https://api.openai.com/v1/chat/completions', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${apiKey}` },
+        body: JSON.stringify({ model: model ?? 'gpt-4o-mini', messages, max_tokens: Math.min(maxTokens ?? 400, 4000) }),
+      })
+      const data = await r.json()
+      if (!r.ok) console.error('[AI proxy] OpenAI error', r.status, JSON.stringify(data))
+      res.statusCode = r.status
+      res.end(JSON.stringify(data))
+    } catch (err) {
+      console.error('[AI proxy] error', err)
+      res.statusCode = 500
+      res.end(JSON.stringify({ error: { message: String(err) } }))
+    }
   })
 
   // BPM lookup: searches MusicBrainz for each track individually.

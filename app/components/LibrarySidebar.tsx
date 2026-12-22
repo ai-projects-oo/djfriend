@@ -59,7 +59,7 @@ function RenameInput({ initial, onCommit, onCancel }: { initial: string; onCommi
         if (e.key === "Escape") onCancel();
       }}
       onClick={e => e.stopPropagation()}
-      className="flex-1 min-w-0 bg-[#0d0d14] border border-[#7c3aed] rounded px-1.5 py-0.5 text-xs text-[#e2e8f0] outline-none"
+      className="flex-1 min-w-0 bg-well border border-signal rounded px-1.5 py-0.5 text-xs text-ink outline-none"
     />
   );
 }
@@ -76,7 +76,7 @@ function SidebarMenu({ menu, folders, onClose, children }: { menu: NonNullable<M
     return () => { document.removeEventListener("mousedown", h); document.removeEventListener("keydown", k); };
   }, [onClose]);
   return (
-    <div ref={ref} role="menu" className="fixed z-[100] bg-[#20202e] border border-[#363650] rounded-xl shadow-2xl py-1 min-w-[180px] max-h-[70vh] overflow-y-auto" style={{ top: menu.y, left: menu.x }}>
+    <div ref={ref} role="menu" className="fixed z-[100] bg-raised border border-line-2 rounded-xl shadow-2xl py-1 min-w-[180px] max-h-[70vh] overflow-y-auto" style={{ top: menu.y, left: menu.x }}>
       {children(folders)}
     </div>
   );
@@ -85,15 +85,29 @@ function SidebarMenu({ menu, folders, onClose, children }: { menu: NonNullable<M
 function MenuItem({ label, onClick, danger }: { label: string; onClick: () => void; danger?: boolean }) {
   return (
     <button type="button" role="menuitem" onClick={onClick}
-      className={`w-full text-left px-3 py-1.5 text-xs transition-colors cursor-pointer ${danger ? "text-[#ef4444]/80 hover:bg-[#ef4444]/10 hover:text-[#ef4444]" : "text-[#ccd6e2] hover:bg-[#2c2c42] hover:text-[#e2e8f0]"}`}>
+      className={`w-full text-left px-3 py-1.5 text-xs transition-colors cursor-pointer ${danger ? "text-bad/80 hover:bg-bad/10 hover:text-bad" : "text-ink-2 hover:bg-line hover:text-ink"}`}>
       {label}
     </button>
   );
 }
-const MenuSep = () => <div className="my-1 border-t border-[#2c2c42]" />;
-const MenuLabel = ({ text }: { text: string }) => <div className="px-3 pt-1 pb-0.5 text-[9px] uppercase tracking-widest font-semibold text-[#8d9aab]">{text}</div>;
+const MenuSep = () => <div className="my-1 border-t border-line" />;
+const MenuLabel = ({ text }: { text: string }) => <div className="px-3 pt-1 pb-0.5 text-[10px] font-semibold text-ink-4">{text}</div>;
 
 // ─── Sidebar ──────────────────────────────────────────────────────────────────
+
+
+/* Sidebar line icons — 14px, stroke = currentColor */
+const ico = { width: 14, height: 14, viewBox: "0 0 16 16", fill: "none", stroke: "currentColor", strokeWidth: 1.4, strokeLinecap: "round" as const, strokeLinejoin: "round" as const, "aria-hidden": true };
+const Chevron = ({ open }: { open: boolean }) => (
+  <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true" className={`flex-shrink-0 transition-transform ${open ? "rotate-90" : ""}`}><path d="M3.5 2 6.5 5 3.5 8" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" /></svg>
+);
+const FolderIcon = () => <svg {...ico}><path d="M2 4.5v7.5a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1V6a1 1 0 0 0-1-1H8L6.5 3.5H3a1 1 0 0 0-1 1z" /></svg>;
+const PlaylistIcon = () => <svg {...ico}><path d="M2 4h8M2 8h8M2 12h5" /><circle cx="12" cy="11.5" r="1.5" /><path d="M13.5 11.5V4l1.5.5" /></svg>;
+const SmartIcon = () => <svg {...ico}><path d="M2 4h5M2 8h4M2 12h4" /><path d="M11.5 3v2M11.5 10v2M9 7.5h-2M16 7.5h-2M9.7 5.7l1.1 1.1M12.2 8.2l1.1 1.1M13.3 5.7l-1.1 1.1M10.8 8.2l-1.1 1.1" /></svg>;
+const LibraryIcon = () => <svg {...ico}><rect x="2" y="2.5" width="3" height="11" rx="0.5" /><rect x="6.5" y="2.5" width="3" height="11" rx="0.5" /><path d="m11 3.2 2.6-.7 2 10.6-2.6.6z" /></svg>;
+const UploadIcon = () => <svg {...ico}><path d="M8 11V3M5 6l3-3 3 3M3 13h10" /></svg>;
+const DownloadIcon = () => <svg {...ico}><path d="M8 3v8M5 8l3 3 3-3M3 13h10" /></svg>;
+const PlusIcon = () => <svg {...ico}><path d="M8 3v10M3 8h10" /></svg>;
 
 export default function LibrarySidebar({
   playlists, view, onSelectView, libraryCount, playlistCounts, appleSources, spotifySources, setSources,
@@ -103,7 +117,7 @@ export default function LibrarySidebar({
   const hasHighlight = (node: FolderNode): boolean =>
     !!highlightIds && (node.playlists.some(p => highlightIds.has(p.id)) || node.folders.some(hasHighlight));
   const dot = (label: string) => (
-    <span className="w-1.5 h-1.5 rounded-full bg-[#a78bfa] flex-shrink-0" title={label} aria-label={label} />
+    <span className="w-1.5 h-1.5 rounded-full bg-signal-soft flex-shrink-0" title={label} aria-label={label} />
   );
   const { library: lib } = playlists;
   const tree = useMemo(() => buildPlaylistTree(lib), [lib]);
@@ -183,18 +197,18 @@ export default function LibrarySidebar({
         role="button"
         aria-label={`${p.smart ? "Smart playlist" : "Playlist"} ${p.name}`}
         aria-current={active ? "true" : undefined}
-        className={`${itemBase} ${dropTarget === key ? "bg-[#7c3aed]/30 ring-1 ring-[#7c3aed]" : active ? "bg-[#7c3aed]/15 text-white" : "text-[#ccd6e2] hover:bg-[#20202e]"}`}
+        className={`${itemBase} ${dropTarget === key ? "bg-signal/30 ring-1 ring-signal" : active ? "bg-signal/15 text-ink" : "text-ink-2 hover:bg-raised"}`}
         style={{ paddingLeft: 8 + depth * 12 }}
       >
-        <span className="text-[#7c3aed] flex-shrink-0" aria-hidden>{p.smart ? "⚙" : "♫"}</span>
+        <span className={`flex-shrink-0 ${active ? "text-signal" : "text-ink-5"}`}>{p.smart ? <SmartIcon /> : <PlaylistIcon />}</span>
         {renaming?.kind === "playlist" && renaming.id === p.id ? (
           <RenameInput initial={p.name} onCancel={() => setRenaming(null)} onCommit={name => { playlists.renamePlaylist(p.id, name); setRenaming(null); }} />
         ) : (
           <span className="flex-1 min-w-0 truncate">{p.name}</span>
         )}
         {highlightIds?.has(p.id) && dot("Contains the selected track")}
-        {p.appleMusicId && <span className="text-[9px] text-[#8d9aab] flex-shrink-0" title="Linked to Apple Music — push again to update" aria-label="Linked to Apple Music"></span>}
-        <span className="text-[10px] text-[#8d9aab] tabular-nums flex-shrink-0">{playlistCounts.get(p.id) ?? 0}</span>
+        {p.appleMusicId && <span className="text-[9px] text-ink-4 flex-shrink-0" title="Linked to Apple Music — push again to update" aria-label="Linked to Apple Music"></span>}
+        <span className="text-[10px] text-ink-4 tabular-nums flex-shrink-0">{playlistCounts.get(p.id) ?? 0}</span>
       </div>
     );
   };
@@ -216,11 +230,11 @@ export default function LibrarySidebar({
           role="button"
           aria-label={`Folder ${f.name}`}
           aria-expanded={!f.collapsed}
-          className={`${itemBase} ${dropTarget === key ? "bg-[#7c3aed]/30 ring-1 ring-[#7c3aed]" : "text-[#ccd6e2] hover:bg-[#20202e]"}`}
+          className={`${itemBase} ${dropTarget === key ? "bg-signal/30 ring-1 ring-signal" : "text-ink-2 hover:bg-raised"}`}
           style={{ paddingLeft: 8 + depth * 12 }}
         >
-          <span className="text-[9px] text-[#9aa8ba] w-2 flex-shrink-0" aria-hidden>{f.collapsed ? "▸" : "▾"}</span>
-          <span className="flex-shrink-0" aria-hidden>📁</span>
+          <span className="text-ink-5"><Chevron open={!f.collapsed} /></span>
+          <span className="flex-shrink-0 text-ink-5"><FolderIcon /></span>
           {renaming?.kind === "folder" && renaming.id === f.id ? (
             <RenameInput initial={f.name} onCancel={() => setRenaming(null)} onCommit={name => { playlists.renameFolder(f.id, name); setRenaming(null); }} />
           ) : (
@@ -233,7 +247,7 @@ export default function LibrarySidebar({
             {node.folders.map(child => renderFolder(child, depth + 1))}
             {node.playlists.map(p => renderPlaylist(p, depth + 1))}
             {node.folders.length === 0 && node.playlists.length === 0 && (
-              <div className="text-[10px] text-[#7d8ba0] italic py-0.5" style={{ paddingLeft: 28 + depth * 12 }}>Empty folder</div>
+              <div className="text-[10px] text-ink-5 italic py-0.5" style={{ paddingLeft: 28 + depth * 12 }}>Empty folder</div>
             )}
           </>
         )}
@@ -251,27 +265,27 @@ export default function LibrarySidebar({
         role="button"
         aria-label={s.label}
         aria-current={active ? "true" : undefined}
-        className={`${itemBase} ${active ? "bg-[#7c3aed]/15 text-white" : "text-[#b6c2d0] hover:bg-[#20202e]"}`}
+        className={`${itemBase} ${active ? "bg-signal/15 text-ink" : "text-ink-3 hover:bg-raised"}`}
       >
         <span className="flex-1 min-w-0 truncate">{s.label}</span>
-        <span className="text-[10px] text-[#8d9aab] tabular-nums flex-shrink-0">{s.count}</span>
+        <span className="text-[10px] text-ink-4 tabular-nums flex-shrink-0">{s.count}</span>
       </div>
     );
   };
 
   const sectionHeader = (id: string, label: string, actions?: React.ReactNode, dropProps?: React.HTMLAttributes<HTMLDivElement>) => (
-    <div className={`flex items-center gap-1 px-2 pt-3 pb-1 rounded-md ${dropTarget === "root" && id === "playlists" ? "bg-[#7c3aed]/20" : ""}`} {...dropProps}>
+    <div className={`flex items-center gap-1 px-2 pt-3 pb-1 rounded-md ${dropTarget === "root" && id === "playlists" ? "bg-signal/20" : ""}`} {...dropProps}>
       <button type="button" onClick={() => toggleSection(id)} aria-expanded={!collapsedSections.has(id)}
-        className="flex-1 flex items-center gap-1 text-left text-[10px] uppercase tracking-widest font-semibold text-[#9aa8ba] hover:text-[#ccd6e2] cursor-pointer">
-        <span className="text-[8px] w-2" aria-hidden>{collapsedSections.has(id) ? "▸" : "▾"}</span>{label}
+        className="flex-1 flex items-center gap-1 text-left text-[11px] font-semibold text-ink-4 hover:text-ink-2 cursor-pointer">
+        <Chevron open={!collapsedSections.has(id)} />{label}
       </button>
       {actions}
     </div>
   );
 
-  const iconBtn = (label: string, glyph: string, onClick: () => void) => (
+  const iconBtn = (label: string, glyph: React.ReactNode, onClick: () => void) => (
     <button type="button" onClick={onClick} title={label} aria-label={label}
-      className="w-5 h-5 flex items-center justify-center rounded text-[#9aa8ba] hover:text-[#e2e8f0] hover:bg-[#2c2c42] text-xs cursor-pointer transition-colors">
+      className="w-5 h-5 flex items-center justify-center rounded text-ink-4 hover:text-ink hover:bg-line text-xs cursor-pointer transition-colors">
       {glyph}
     </button>
   );
@@ -279,7 +293,7 @@ export default function LibrarySidebar({
   const visibleSets = showAllSets ? setSources : setSources.slice(0, 15);
 
   return (
-    <aside aria-label="Library sources and playlists" className="w-60 flex-shrink-0 border-r border-[#2c2c42] bg-[#16161e] overflow-y-auto px-2 pb-4">
+    <aside aria-label="Library sources and playlists" className="w-60 flex-shrink-0 border-r border-line bg-panel overflow-y-auto px-2 pb-4">
       {/* Library */}
       {sectionHeader("library", "Library")}
       {!collapsedSections.has("library") && (
@@ -288,11 +302,11 @@ export default function LibrarySidebar({
           role="button"
           aria-label="All tracks"
           aria-current={view.kind === "all" ? "true" : undefined}
-          className={`${itemBase} ${view.kind === "all" ? "bg-[#7c3aed]/15 text-white" : "text-[#ccd6e2] hover:bg-[#20202e]"}`}
+          className={`${itemBase} ${view.kind === "all" ? "bg-signal/15 text-ink" : "text-ink-2 hover:bg-raised"}`}
         >
-          <span aria-hidden>♪</span>
-          <span className="flex-1">All Tracks</span>
-          <span className="text-[10px] text-[#8d9aab] tabular-nums">{libraryCount}</span>
+          <span className={view.kind === "all" ? "text-signal" : "text-ink-5"}><LibraryIcon /></span>
+          <span className="flex-1">All tracks</span>
+          <span className="text-[10px] text-ink-4 tabular-nums">{libraryCount}</span>
         </div>
       )}
 
@@ -301,9 +315,9 @@ export default function LibrarySidebar({
         "playlists",
         "Playlists",
         <>
-          {iconBtn("New folder", "📁", () => newFolder())}
-          {onEditSmart && iconBtn("New smart playlist", "⚙", () => onEditSmart(null))}
-          {iconBtn("New playlist", "+", () => newPlaylist())}
+          {iconBtn("New folder", <FolderIcon />, () => newFolder())}
+          {onEditSmart && iconBtn("New smart playlist", <SmartIcon />, () => onEditSmart(null))}
+          {iconBtn("New playlist", <PlusIcon />, () => newPlaylist())}
         </>,
         {
           onDragOver: e => acceptsDrop(e, "root", [DRAG_PLAYLIST, DRAG_FOLDER]),
@@ -314,15 +328,15 @@ export default function LibrarySidebar({
       {!collapsedSections.has("playlists") && lib.playlists.length > 5 && (
         <div className="px-1 pb-1">
           <input type="search" value={filter} onChange={e => setFilter(e.target.value)} placeholder="Find playlist…" aria-label="Find playlist"
-            className="w-full bg-[#0d0d14] border border-[#2c2c42] rounded-md px-2 py-1 text-[11px] text-[#e2e8f0] placeholder-[#7d8ba0] focus:outline-none focus:border-[#7c3aed]" />
+            className="w-full bg-well border border-line rounded-md px-2 py-1 text-[11px] text-ink placeholder-ink-5 focus:outline-none focus:border-signal" />
         </div>
       )}
       {!collapsedSections.has("playlists") && filter.trim() !== "" && (
         <div className="flex flex-col">
           {filtered.map(e => e.kind === "folder" ? (
-            <div key={`f-${e.id}`} className="text-[10px] text-[#9aa8ba] truncate py-0.5" style={{ paddingLeft: 8 + e.depth * 12 }}>📁 {e.name}</div>
+            <div key={`f-${e.id}`} className="text-[10px] text-ink-4 truncate py-0.5" style={{ paddingLeft: 8 + e.depth * 12 }}>{e.name}</div>
           ) : renderPlaylist(lib.playlists.find(p => p.id === e.id)!, e.depth))}
-          {filtered.length === 0 && <p className="px-2 text-[10px] text-[#7d8ba0]">No playlist matches “{filter}”</p>}
+          {filtered.length === 0 && <p className="px-2 text-[10px] text-ink-5">No playlist matches “{filter}”</p>}
         </div>
       )}
       {!collapsedSections.has("playlists") && filter.trim() === "" && (
@@ -331,18 +345,18 @@ export default function LibrarySidebar({
           {tree.playlists.map(p => renderPlaylist(p, 0))}
           {lib.playlists.length === 0 && lib.folders.length === 0 && (
             <button type="button" onClick={() => newPlaylist()}
-              className="mx-2 mt-1 text-left text-[11px] text-[#9aa8ba] hover:text-[#a78bfa] cursor-pointer">
+              className="mx-2 mt-1 text-left text-[11px] text-ink-4 hover:text-signal-soft cursor-pointer">
               + Create your first playlist
             </button>
           )}
-          {playlists.saveError && <p className="px-2 pt-1 text-[10px] text-[#ef4444]" role="alert">{playlists.saveError}</p>}
+          {playlists.saveError && <p className="px-2 pt-1 text-[10px] text-bad" role="alert">{playlists.saveError}</p>}
         </div>
       )}
 
       {/* Sources (read-only) */}
       {sectionHeader("apple", "Apple Music", <>
-        {onPushToAppleMusic && lib.playlists.length > 0 && iconBtn("Export all playlists to Apple Music", "⇪", () => onPushToAppleMusic("all", `Export all ${lib.playlists.length} playlists to Apple Music`))}
-        {onImportApple && iconBtn("Import from Apple Music", "⬇", onImportApple)}
+        {onPushToAppleMusic && lib.playlists.length > 0 && iconBtn("Export all playlists to Apple Music", <UploadIcon />, () => onPushToAppleMusic("all", `Export all ${lib.playlists.length} playlists to Apple Music`))}
+        {onImportApple && iconBtn("Import from Apple Music", <DownloadIcon />, onImportApple)}
       </>)}
       {!collapsedSections.has("apple") && (
         appleSources.length > 0
@@ -360,11 +374,11 @@ export default function LibrarySidebar({
                     return (
                       <div key={`apple-group-${g}`}>
                         <button type="button" onClick={() => toggleAppleGroup(g)} aria-expanded={open} aria-label={`Apple Music folder ${g}`}
-                          className={`${itemBase} text-[#b6c2d0] hover:bg-[#20202e]`}>
-                          <span className="text-[9px] text-[#9aa8ba] w-2" aria-hidden>{open ? "▾" : "▸"}</span>
-                          <span aria-hidden>📁</span>
+                          className={`${itemBase} text-ink-3 hover:bg-raised`}>
+                          <span className="text-ink-5"><Chevron open={open} /></span>
+                          <span className="text-ink-5"><FolderIcon /></span>
                           <span className="flex-1 min-w-0 truncate text-left">{g}</span>
-                          <span className="text-[10px] text-[#8d9aab] tabular-nums">{items.length}</span>
+                          <span className="text-[10px] text-ink-4 tabular-nums">{items.length}</span>
                         </button>
                         {open && <div className="pl-4">{items.map(renderSource)}</div>}
                       </div>
@@ -373,10 +387,10 @@ export default function LibrarySidebar({
                 </>
               );
             })()
-          : <p className="px-2 text-[10px] text-[#7d8ba0]">No playlists imported</p>
+          : <p className="px-2 text-[10px] text-ink-5">No playlists imported</p>
       )}
 
-      {sectionHeader("spotify", "Spotify", onImportSpotify && iconBtn("Import from Spotify", "⬇", onImportSpotify))}
+      {sectionHeader("spotify", "Spotify", onImportSpotify && iconBtn("Import from Spotify", <DownloadIcon />, onImportSpotify))}
       {!collapsedSections.has("spotify") && (
         <>
           {onImportSpotify && (
@@ -385,15 +399,15 @@ export default function LibrarySidebar({
               role="button"
               aria-label="Spotify imports"
               aria-current={view.kind === "imports" ? "true" : undefined}
-              className={`${itemBase} ${view.kind === "imports" ? "bg-[#7c3aed]/15 text-white" : "text-[#b6c2d0] hover:bg-[#20202e]"}`}
+              className={`${itemBase} ${view.kind === "imports" ? "bg-signal/15 text-ink" : "text-ink-3 hover:bg-raised"}`}
             >
-              <span className="text-[#1db954]" aria-hidden>＋</span>
+              <span className="text-spotify" aria-hidden>＋</span>
               <span className="flex-1">Import &amp; match…</span>
             </div>
           )}
           {spotifySources.length > 0
             ? spotifySources.map(renderSource)
-            : !onImportSpotify && <p className="px-2 text-[10px] text-[#7d8ba0]">No playlists imported</p>}
+            : !onImportSpotify && <p className="px-2 text-[10px] text-ink-5">No playlists imported</p>}
         </>
       )}
 
@@ -402,9 +416,9 @@ export default function LibrarySidebar({
         <>
           {setSources.length > 0
             ? visibleSets.map(renderSource)
-            : <p className="px-2 text-[10px] text-[#7d8ba0]">No saved sets</p>}
+            : <p className="px-2 text-[10px] text-ink-5">No saved sets</p>}
           {setSources.length > 15 && (
-            <button type="button" onClick={() => setShowAllSets(s => !s)} className="px-2 pt-0.5 text-[10px] text-[#9aa8ba] hover:text-[#a78bfa] cursor-pointer">
+            <button type="button" onClick={() => setShowAllSets(s => !s)} className="px-2 pt-0.5 text-[10px] text-ink-4 hover:text-signal-soft cursor-pointer">
               {showAllSets ? "Show fewer" : `Show all ${setSources.length}`}
             </button>
           )}
@@ -433,7 +447,7 @@ export default function LibrarySidebar({
                   <MenuLabel text="Move to" />
                   {p.folderId && <MenuItem label="Top level" onClick={close(() => playlists.movePlaylistToFolder(p.id, undefined))} />}
                   {folders.filter(f => f.id !== p.folderId).map(f => (
-                    <MenuItem key={f.id} label={`📁 ${f.name}`} onClick={close(() => playlists.movePlaylistToFolder(p.id, f.id))} />
+                    <MenuItem key={f.id} label={f.name} onClick={close(() => playlists.movePlaylistToFolder(p.id, f.id))} />
                   ))}
                   <MenuSep />
                   <MenuItem label="Delete playlist" danger onClick={close(() => {

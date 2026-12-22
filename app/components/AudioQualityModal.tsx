@@ -8,14 +8,14 @@ interface Props {
 }
 
 const SCORE_COLORS: Record<AudioQualityScore, string> = {
-  1: "#ef4444", 2: "#f97316", 3: "#eab308", 4: "#84cc16", 5: "#22c55e",
+  1: "var(--color-bad)", 2: "var(--color-hot)", 3: "var(--color-warn)", 4: "var(--color-fresh)", 5: "var(--color-good)",
 };
 
 const SEVERITY_STYLE: Record<AudioQualityIssue["severity"], { icon: string; color: string }> = {
-  critical: { icon: "✕", color: "#ef4444" },
-  major:    { icon: "!", color: "#f97316" },
-  minor:    { icon: "•", color: "#eab308" },
-  info:     { icon: "i", color: "#9aa8ba" },
+  critical: { icon: "✕", color: "var(--color-bad)" },
+  major:    { icon: "!", color: "var(--color-hot)" },
+  minor:    { icon: "•", color: "var(--color-warn)" },
+  info:     { icon: "i", color: "var(--color-ink-4)" },
 };
 
 function metricRows(m: AudioQualityMetrics): [string, string][] {
@@ -55,36 +55,36 @@ export default function AudioQualityModal({ song, onClose }: Props) {
     return () => document.removeEventListener("keydown", k);
   }, [onClose]);
 
-  const color = report ? SCORE_COLORS[report.score] : "#7c3aed";
+  const color = report ? SCORE_COLORS[report.score] : "var(--color-signal)";
 
   return (
     <div ref={overlayRef} className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm"
       onClick={e => { if (e.target === overlayRef.current) onClose(); }}>
-      <div role="dialog" aria-label="Audio quality" className="bg-[#20202e] border border-[#363650] rounded-2xl shadow-2xl w-full max-w-md mx-4 overflow-hidden">
-        <div className="bg-[#1c1c2e] px-6 py-4 border-b border-[#2c2c42]">
-          <div className="text-[10px] uppercase tracking-widest font-semibold text-[#8d9aab]">Audio quality</div>
-          <div className="text-sm font-semibold text-[#e2e8f0] truncate mt-1">{song.title}</div>
-          <div className="text-xs text-[#9aa8ba] truncate">{song.artist}</div>
+      <div role="dialog" aria-label="Audio quality" className="bg-raised border border-line-2 rounded-2xl shadow-2xl w-full max-w-md mx-4 overflow-hidden">
+        <div className="bg-raised px-6 py-4 border-b border-line">
+          <div className="text-[11px] font-semibold text-ink-4">Audio quality</div>
+          <div className="text-sm font-semibold text-ink truncate mt-1">{song.title}</div>
+          <div className="text-xs text-ink-4 truncate">{song.artist}</div>
         </div>
 
         <div className="px-6 py-5">
           {!report && !error && (
-            <div className="flex items-center gap-3 text-xs text-[#b6c2d0]">
-              <span className="w-4 h-4 border-2 border-[#7c3aed] border-t-transparent rounded-full animate-spin" aria-hidden />
+            <div className="flex items-center gap-3 text-xs text-ink-3">
+              <span className="w-4 h-4 border-2 border-signal border-t-transparent rounded-full animate-spin" aria-hidden />
               Listening to the whole file…
             </div>
           )}
-          {error && <div className="text-xs text-[#ef4444]">{error}</div>}
+          {error && <div className="text-xs text-bad">{error}</div>}
           {report && (
             <>
               <div className="flex items-center gap-4">
                 <div className="text-4xl font-bold tabular-nums" style={{ color }} aria-label={`Score ${report.score} out of 5`}>
-                  {report.score}<span className="text-base text-[#7d8ba0]">/5</span>
+                  {report.score}<span className="text-base text-ink-5">/5</span>
                 </div>
                 <div className="flex-1">
                   <div className="flex gap-1 mb-1.5" aria-hidden>
                     {[1, 2, 3, 4, 5].map(i => (
-                      <div key={i} className="h-1.5 flex-1 rounded-full" style={{ background: i <= report.score ? color : "#2c2c42" }} />
+                      <div key={i} className="h-1.5 flex-1 rounded-full" style={{ background: i <= report.score ? color : "var(--color-line)" }} />
                     ))}
                   </div>
                   <div className="text-sm font-medium" style={{ color }}>{report.verdict}</div>
@@ -95,7 +95,7 @@ export default function AudioQualityModal({ song, onClose }: Props) {
                 {report.issues.map((issue, i) => {
                   const st = SEVERITY_STYLE[issue.severity];
                   return (
-                    <li key={i} className="flex gap-2 text-xs text-[#ccd6e2]">
+                    <li key={i} className="flex gap-2 text-xs text-ink-2">
                       <span className="w-4 text-center font-bold flex-shrink-0" style={{ color: st.color }} aria-label={issue.severity}>{st.icon}</span>
                       <span>{issue.text}</span>
                     </li>
@@ -103,11 +103,11 @@ export default function AudioQualityModal({ song, onClose }: Props) {
                 })}
               </ul>
 
-              <div className="mt-4 pt-4 border-t border-[#2c2c42] grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-xs">
+              <div className="mt-4 pt-4 border-t border-line grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-xs">
                 {metricRows(report.metrics).map(([k, v]) => (
                   <div key={k} className="contents">
-                    <span className="text-[#9aa8ba]">{k}</span>
-                    <span className="text-[#ccd6e2] tabular-nums">{v}</span>
+                    <span className="text-ink-4">{k}</span>
+                    <span className="text-ink-2 tabular-nums">{v}</span>
                   </div>
                 ))}
               </div>
@@ -115,9 +115,9 @@ export default function AudioQualityModal({ song, onClose }: Props) {
           )}
         </div>
 
-        <div className="px-6 py-3 border-t border-[#2c2c42] flex justify-end bg-[#1c1c2e]">
+        <div className="px-6 py-3 border-t border-line flex justify-end bg-raised">
           <button type="button" onClick={onClose} aria-label="Close audio quality"
-            className="px-4 py-1.5 text-xs border border-[#363650] rounded-lg text-[#b6c2d0] hover:text-[#ccd6e2] hover:border-[#424f63] transition-colors cursor-pointer">
+            className="px-4 py-1.5 text-xs border border-line-2 rounded-lg text-ink-3 hover:text-ink-2 hover:border-line-2 transition-colors cursor-pointer">
             Close
           </button>
         </div>

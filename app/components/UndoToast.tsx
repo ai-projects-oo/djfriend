@@ -18,14 +18,14 @@ export default function UndoToast({ notice, onUndo, onDismiss }: Props) {
 
   return (
     <div role="status" aria-live="polite"
-      className="fixed bottom-5 left-1/2 -translate-x-1/2 z-[120] flex items-center gap-3 px-4 py-2.5 rounded-xl border border-[#363650] bg-[#20202e] shadow-2xl text-xs text-[#e2e8f0] max-w-[90vw]">
+      className="fixed bottom-5 left-1/2 -translate-x-1/2 z-[120] flex items-center gap-3 px-4 py-2.5 rounded-xl border border-line-2 bg-raised shadow-2xl text-xs text-ink max-w-[90vw]">
       <span className="truncate">{notice.text}</span>
       {notice.canUndo && (
-        <button type="button" onClick={() => { onUndo(); }} className="font-semibold text-[#a78bfa] hover:text-white cursor-pointer flex-shrink-0">
-          Undo <span className="text-[10px] text-[#9aa8ba] font-normal">⌘Z</span>
+        <button type="button" onClick={() => { onUndo(); }} className="font-semibold text-signal-soft hover:text-ink cursor-pointer flex-shrink-0">
+          Undo <span className="text-[10px] text-ink-4 font-normal">⌘Z</span>
         </button>
       )}
-      <button type="button" onClick={onDismiss} aria-label="Dismiss" className="text-[#9aa8ba] hover:text-[#e2e8f0] cursor-pointer flex-shrink-0">✕</button>
+      <button type="button" onClick={onDismiss} aria-label="Dismiss" className="text-ink-4 hover:text-ink cursor-pointer flex-shrink-0">✕</button>
     </div>
   );
 }

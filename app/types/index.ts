@@ -60,12 +60,14 @@ export interface Song {
   semanticTags?: SemanticTags;
   energyProfile?: EnergyProfile;
   waveform?: number[];
+  waveformLite?: boolean;      // true = short waveform sent with the library; full one via /api/waveforms
   frequencyWaveform?: FrequencyWaveform;
   vocalTimeline?: number[]; // per-patch vocal probability (~1 value per 3 s of audio)
   discogsReleaseId?: number;
   discogsFromAPI?:   boolean;
   spotifyOnly?:      boolean; // true = no local file; sourced entirely from Spotify audio features
   vinylOnly?:        boolean; // true = vinyl record with no digital copy; BPM/key from AI or manual Discogs data, energy estimated
+  keyEstimated?: boolean;  // key is an AI guess (vinyl) — the generator gives it less harmonic weight
 }
 
 export interface SetTrack extends Song {
@@ -195,6 +197,7 @@ export interface VinylTrackEntry {
   comment?: string;
   aiFields?: Array<'bpm' | 'camelot' | 'genre'>;  // fields filled by the AI pass (cleared by "Clear AI estimations"; hand-entered values are kept)
   detectedFields?: Array<'bpm' | 'camelot'>;       // fields measured from the record itself (live audio input analysis)
+  lookedUpFields?: Array<'bpm' | 'camelot'>;       // fields from an online BPM/key database (GetSongBPM)
   keyConfidence?: number;                           // 0–1, for a detected key
 }
 
@@ -370,104 +373,6 @@ export interface AppleMusicExportResult {
   errors: string[];
 }
 
-// ─── GigFinder ────────────────────────────────────────────────────────────────
-
-export type GigLeadStatus = 'NEW' | 'RESEARCHED' | 'READY_TO_CONTACT' | 'CONTACTED' | 'FOLLOW_UP' | 'REPLIED' | 'BOOKED' | 'NOT_INTERESTED' | 'REJECTED'
-export type GigLocationClass = 'LOCAL' | 'TRAVEL' | 'DESTINATION'
-export type GigConfidenceLevel = 'VERIFIED' | 'INFERRED' | 'UNKNOWN'
-export type GigOpportunityTier = 'HIGH_CONFIDENCE' | 'POTENTIAL' | 'WEAK' | 'REJECT'
-export type GigEvidenceFreshness = 'VERY_FRESH' | 'FRESH' | 'MODERATE' | 'OLD' | 'HISTORICAL'
-
-export interface GigEvidenceItem {
-  sourceUrl: string
-  sourceType: string
-  discoveredAt: string
-  publishedAt?: string
-  summary: string
-  freshness: GigEvidenceFreshness
-}
-
-export interface GigGenreClassification {
-  genres: string[]
-  confidence: number
-  level: GigConfidenceLevel
-  evidenceBullets: string[]
-  why: string
-}
-
-export interface GigContact {
-  name?: string
-  role?: string
-  email?: string
-  phone?: string
-  whatsapp?: string
-  instagram?: string
-  facebook?: string
-  linkedin?: string
-  website?: string
-  source?: string
-  confidence: number
-  whyThisContact: string
-  bestChannel: string
-  bestChannelReason: string
-  secondaryChannel?: string
-  secondaryChannelReason?: string
-}
-
-export interface GigLeadScores {
-  opportunity: number
-  contactability: number
-  potentialValue: number
-  locationFit: number
-  overall: number
-}
-
-export interface GigLead {
-  id: string
-  venueName: string
-  city: string
-  country: string
-  distanceKm?: number
-  travelMinutes?: number
-  locationClass: GigLocationClass
-  opportunityDescription: string
-  opportunityTier: GigOpportunityTier
-  genre: GigGenreClassification
-  scores: GigLeadScores
-  contact: GigContact
-  whyItFits: string[]
-  evidence: GigEvidenceItem[]
-  status: GigLeadStatus
-  discoveredAt: string
-  contactedAt?: string
-  lastFollowUp?: string
-  nextFollowUp?: string
-  notes?: string
-}
-
-export interface GigFinderProfile {
-  djName: string
-  baseLocation: string
-  baseLat?: number
-  baseLon?: number
-  searchRadiusKm: number
-  maxTravelMinutes: number | null
-  preferredAreas: string[]
-  primaryGenres: string[]
-  preferredCharacteristics: string[]
-  avoidGenres: string[]
-  preferredVenueTypes: string[]
-  seedInstagramHandles?: string[]
-  minimumLeadScore: number
-  scoringWeights: {
-    opportunity: number
-    contactability: number
-    potentialValue: number
-    locationFit: number
-  }
-  locationFitThresholds: { maxKm: number; score: number }[]
-}
-
 // ─── Device sync (Phase 9: mobile companion) ─────────────────────────────────
 
 /** Contents of the pairing QR code. `key` is the shared secret — never sent to the relay. */
@@ -482,6 +387,7 @@ export interface PairingPayload {
 export interface Hlc { t: number; c: number; d: string }
 
 /** `release` = a Discogs collection entry (artist/title, desktop-owned) so the phone can name vinyl records. */
+/** 'gigLead' is reserved: GigFinder was removed (sprint 61) but older phone builds may still list it. */
 export type SyncRecordType = 'track' | 'playlist' | 'folder' | 'set' | 'vinylTrack' | 'gigLead' | 'release';
 
 /** One synced record. `deleted` marks a tombstone (data omitted). */
@@ -572,4 +478,22 @@ export interface AutoTagSuggestion {
   source: AutoTagCandidate['source'];
   confidence: number;        // 0–1
   selected: boolean;         // pre-ticked in the review table
+}
+
+// ── Duplicates finder ─────────────────────────────────────────────────────────
+
+/** Facts about one audio file on disk, for choosing which duplicate to keep. */
+export interface AudioFileInfo {
+  path: string;            // as requested (library file key or absolute path)
+  exists: boolean;
+  sizeBytes?: number;
+  modifiedMs?: number;     // file modification time
+  codec?: string;          // e.g. "MPEG 1 Layer 3", "FLAC", "AAC"
+  container?: string;      // e.g. "MPEG", "FLAC", "M4A/mp42"
+  lossless?: boolean;
+  bitrateKbps?: number;
+  sampleRate?: number;
+  bitsPerSample?: number;
+  channels?: number;
+  durationSec?: number;
 }

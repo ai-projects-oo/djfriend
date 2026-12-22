@@ -26,6 +26,16 @@ vi.mock('../app/services/appleMusicExport', () => ({
   },
 }))
 
+const removedFromLibrary: string[][] = []
+vi.mock('../app/services/trackActions', async (orig) => ({
+  ...(await orig<typeof import('../app/services/trackActions')>()),
+  removeTracksFromLibrary: async (files: string[]) => { removedFromLibrary.push(files); return true },
+}))
+vi.mock('../app/services/fileInfo', () => ({
+  fetchFileInfo: async (paths: string[]) => paths.map(p => (p.startsWith('two/')
+    ? { path: p, exists: true, sizeBytes: 31_000_000, codec: 'FLAC', lossless: true, bitsPerSample: 16, sampleRate: 44100, durationSec: 300 }
+    : { path: p, exists: true, sizeBytes: 9_600_000, codec: 'MPEG 1 Layer 3', lossless: false, bitrateKbps: 256, sampleRate: 44100, durationSec: 300 })),
+}))
 const { usePlaylists } = await import('../app/hooks/usePlaylists')
 const { default: AppleMusicExportDialog } = await import('../app/components/AppleMusicExportDialog')
 const { buildAppleMusicJob } = await import('../app/lib/appleMusicExport')
@@ -407,7 +417,7 @@ describe('LibraryTab playlist view', () => {
     renderTable({ onNewPlaylistFromSelection: onNew })
     click(rowFor('Alpha'))
     click(rowFor('Bravo'), { shiftKey: true })
-    const btn = [...container.querySelectorAll('button')].find(b => b.textContent === 'New Playlist' && !b.disabled)!
+    const btn = [...container.querySelectorAll('button')].find(b => b.textContent === 'New playlist' && !b.disabled)!
     click(btn)
     expect(onNew).toHaveBeenCalledWith(['a.mp3', 'b.mp3'])
   })
@@ -423,7 +433,7 @@ describe('LibraryTab playlist view', () => {
   it('view header offers Generate Set and Edit Rules when provided', () => {
     const onGen = vi.fn(), onRules = vi.fn()
     renderTable({ viewKey: 'pl:p1', viewTitle: 'Warmup', viewSongs: songs, ordered: true, onGenerateSet: onGen, onEditRules: onRules })
-    click([...container.querySelectorAll('button')].find(b => b.textContent === 'Generate Set')!)
+    click([...container.querySelectorAll('button')].find(b => b.textContent === 'Generate set')!)
     click([...container.querySelectorAll('button')].find(b => b.textContent === '⚙ Edit Rules')!)
     expect(onGen).toHaveBeenCalledOnce()
     expect(onRules).toHaveBeenCalledOnce()
@@ -553,25 +563,55 @@ describe('Apple Music export', () => {
 })
 
 describe('LibraryTab duplicates — where each copy is used', () => {
-  it('each duplicate shows how many playlists it is in, and hovering lists them by source', () => {
-    const lib = [song('one/x.mp3', 'Same'), song('two/x.mp3', 'Same'), song('c.mp3', 'Charlie')]
+  const lib = [song('one/x.mp3', 'Same'), song('two/x.flac', 'Same (Original Mix)'), song('c.mp3', 'Charlie')]
+  const open = async (props: Partial<Parameters<typeof LibraryTab>[0]> = {}) => {
     renderTable({
       library: lib,
       playlistNamesFor: f => (f === 'one/x.mp3' ? ['Warmup', 'Peak'] : []),
       containingSources: s => (s.file === 'one/x.mp3' ? [{ group: 'Apple Music', label: 'Wine house', view: { kind: 'apple', name: 'Wine house' } }] : []),
+      ...props,
     })
     const toggle = [...container.querySelectorAll('button')].find(b => b.textContent?.includes('duplicate group'))!
+    expect(toggle.textContent).toContain('1 duplicate group')   // "(Original Mix)" is the same recording
     click(toggle)
+    await flush()
+  }
+
+  it('lists every playlist of each copy inline, with file details and the best-quality copy', async () => {
+    await open()
     const badges = [...container.querySelectorAll('[aria-label^="In "], [aria-label="Not in any playlist"]')] as HTMLElement[]
-    expect(badges.map(b => b.textContent)).toEqual(['in 3 playlists', 'no playlists'])
-    act(() => { badges[0].dispatchEvent(new MouseEvent('mouseover', { bubbles: true })) })
-    const tip = container.querySelector('[role="tooltip"]')!
-    expect(tip.textContent).toContain('Playlists')
-    expect(tip.textContent).toContain('Warmup')
-    expect(tip.textContent).toContain('Peak')
-    expect(tip.textContent).toContain('Apple Music')
-    expect(tip.textContent).toContain('Wine house')
-    act(() => { badges[0].dispatchEvent(new MouseEvent('mouseout', { bubbles: true })) })
-    expect(container.querySelector('[role="tooltip"]')).toBeNull()
+    expect(badges.map(b => b.getAttribute('aria-label'))).toEqual(['In 3 playlists', 'Not in any playlist'])
+    expect(badges[0].textContent).toContain('Warmup')
+    expect(badges[0].textContent).toContain('Peak')
+    expect(badges[0].textContent).toContain('Apple Music')
+    expect(badges[0].textContent).toContain('Wine house')
+    const text = container.textContent ?? ''
+    expect(text).toContain('MP3 · 256 kbps · 44.1 kHz')
+    expect(text).toContain('FLAC · 16-bit · 44.1 kHz')
+    expect(text).toContain('29.6 MB')
+    expect(text).toContain('best quality')
+  })
+
+  it('deletes the ticked copy and moves its playlist entries to the kept copy', async () => {
+    removedFromLibrary.length = 0
+    const onRemoveTracks = vi.fn(), onReplaceInPlaylists = vi.fn()
+    await open({ onRemoveTracks, onReplaceInPlaylists })
+    click(byLabel('Delete this copy: one/x.mp3')!)
+    expect(container.textContent).toContain('Keeping x.flac')
+    const del = [...container.querySelectorAll('button')].find(b => b.textContent === 'Delete 1 selected')!
+    click(del)
+    await flush()
+    expect(removedFromLibrary).toEqual([['one/x.mp3']])
+    expect(onReplaceInPlaylists).toHaveBeenCalledWith({ 'one/x.mp3': 'two/x.flac' })
+    expect(onRemoveTracks).toHaveBeenCalledWith(['one/x.mp3'])
+  })
+
+  it('will not delete every copy', async () => {
+    await open()
+    click(byLabel('Delete this copy: one/x.mp3')!)
+    click(byLabel('Delete this copy: two/x.flac')!)
+    const del = [...container.querySelectorAll('button')].find(b => b.textContent === 'Delete 2 selected') as HTMLButtonElement
+    expect(del.disabled).toBe(true)
+    expect(container.textContent).toContain('Keep at least one copy')
   })
 })

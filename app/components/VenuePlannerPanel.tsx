@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { getSetPlan, VENUE_TYPES, SET_PHASES } from '../lib/venuePlanner';
 import type { VenueType, SetPhase, SetPlan } from '../types';
+import { palette } from '../lib/theme';
 
 interface Props {
   onApply: (plan: SetPlan) => void;
@@ -22,15 +23,15 @@ export default function VenuePlannerPanel({ onApply, venue, phase, onVenueChange
   }
 
   const selectClass =
-    'bg-[#1c1c2e] border border-[#363650] text-[#e2e8f0] text-xs rounded px-2 py-1.5 focus:outline-none focus:border-[#7c3aed] cursor-pointer';
+    'bg-raised border border-line-2 text-ink text-xs rounded px-2 py-1.5 focus:outline-none focus:border-signal cursor-pointer';
 
   return (
-    <div className="bg-[#20202e] border border-[#2c2c42] rounded-xl p-4 flex flex-col gap-3">
+    <div className="bg-raised border border-line rounded-xl p-4 flex flex-col gap-3">
 
       {/* Selectors */}
       <div className="flex gap-2">
         <div className="flex-1 flex flex-col gap-1">
-          <span className="text-[9px] uppercase tracking-widest text-[#b6c2d0]">Venue</span>
+          <span className="text-[10px] text-ink-3">Venue</span>
           <select
             value={venue}
             onChange={e => { onVenueChange(e.target.value as VenueType); setApplied(false); }}
@@ -40,7 +41,7 @@ export default function VenuePlannerPanel({ onApply, venue, phase, onVenueChange
           </select>
         </div>
         <div className="flex-1 flex flex-col gap-1">
-          <span className="text-[9px] uppercase tracking-widest text-[#b6c2d0]">Phase</span>
+          <span className="text-[10px] text-ink-3">Phase</span>
           <select
             value={phase}
             onChange={e => { onPhaseChange(e.target.value as SetPhase); setApplied(false); }}
@@ -52,22 +53,22 @@ export default function VenuePlannerPanel({ onApply, venue, phase, onVenueChange
       </div>
 
       {/* Plan preview */}
-      <div className="bg-[#1c1c2e] rounded-lg p-3 flex flex-col gap-2 border border-[#2c2c42]">
+      <div className="bg-raised rounded-lg p-3 flex flex-col gap-2 border border-line">
 
         {/* Mini curve preview */}
         <MiniCurve points={plan.curve} />
 
         {/* BPM row */}
-        <div className="flex items-center gap-2 text-[10px] text-[#b6c2d0]">
-          <span className="text-[#9aa8ba]">BPM</span>
-          <span className="font-semibold text-[#ccd6e2]">{plan.bpmMin}–{plan.bpmMax}</span>
-          <span className="text-[#a3b0c2]">·</span>
-          <span className="text-[#9aa8ba]">target</span>
-          <span className="font-semibold text-[#ccd6e2]">{plan.bpmTarget}</span>
+        <div className="flex items-center gap-2 text-[10px] text-ink-3">
+          <span className="text-ink-4">BPM</span>
+          <span className="font-semibold text-ink-2">{plan.bpmMin}–{plan.bpmMax}</span>
+          <span className="text-ink-3">·</span>
+          <span className="text-ink-4">target</span>
+          <span className="font-semibold text-ink-2">{plan.bpmTarget}</span>
         </div>
 
         {/* Weights row */}
-        <div className="flex items-center gap-2 text-[10px] text-[#9aa8ba] flex-wrap">
+        <div className="flex items-center gap-2 text-[10px] text-ink-4 flex-wrap">
           <WeightChip label="Harmonic" value={plan.scoringWeights.harmonicWeight} />
           <WeightChip label="Energy"   value={plan.scoringWeights.energyWeight} />
           <WeightChip label="BPM"      value={plan.scoringWeights.bpmWeight} />
@@ -75,7 +76,7 @@ export default function VenuePlannerPanel({ onApply, venue, phase, onVenueChange
         </div>
 
         {/* Reasoning */}
-        <p className="text-[10px] text-[#b6c2d0] italic leading-snug">{plan.reasoning}</p>
+        <p className="text-[10px] text-ink-3 italic leading-snug">{plan.reasoning}</p>
       </div>
 
       {/* Apply button */}
@@ -84,7 +85,7 @@ export default function VenuePlannerPanel({ onApply, venue, phase, onVenueChange
         onClick={handleApply}
         className="w-full rounded-lg py-2 text-xs font-semibold transition-all"
         style={{
-          background: applied ? '#16a34a' : '#7c3aed',
+          background: applied ? 'var(--color-good-strong)' : 'var(--color-signal)',
           color: '#fff',
         }}
       >
@@ -101,7 +102,7 @@ function WeightChip({ label, value }: { label: string; value: number }) {
       <span>{label}</span>
       <span
         className="font-semibold"
-        style={{ color: pct >= 40 ? '#a78bfa' : pct >= 25 ? '#7c3aed' : '#8394a8' }}
+        style={{ color: pct >= 40 ? 'var(--color-signal-soft)' : pct >= 25 ? 'var(--color-signal)' : 'var(--color-ink-5)' }}
       >
         {pct}%
       </span>
@@ -123,14 +124,14 @@ function MiniCurve({ points }: { points: { x: number; y: number }[] }) {
     <svg viewBox={`0 0 ${W} ${H}`} className="w-full" style={{ height: 36 }}>
       <defs>
         <linearGradient id="vp-grad" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="#7c3aed" stopOpacity="0.35" />
-          <stop offset="100%" stopColor="#7c3aed" stopOpacity="0.02" />
+          <stop offset="0%" stopColor={palette['signal']} stopOpacity="0.35" />
+          <stop offset="100%" stopColor={palette['signal']} stopOpacity="0.02" />
         </linearGradient>
       </defs>
       <path d={area} fill="url(#vp-grad)" />
-      <path d={d} stroke="#7c3aed" strokeWidth="1.5" fill="none" strokeLinecap="round" strokeLinejoin="round" />
+      <path d={d} stroke={palette['signal']} strokeWidth="1.5" fill="none" strokeLinecap="round" strokeLinejoin="round" />
       {points.map((_, i) => (
-        <circle key={i} cx={xs[i]} cy={ys[i]} r="2.5" fill="#7c3aed" />
+        <circle key={i} cx={xs[i]} cy={ys[i]} r="2.5" fill={palette['signal']} />
       ))}
     </svg>
   );

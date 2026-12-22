@@ -256,7 +256,7 @@ async function handleReanalyze() {
   return (
     <>
       <tr
-        className={`border-b border-[#2c2c42] group ${isSelected ? 'bg-[#7c3aed]/10' : swapFlash ? 'bg-green-900/20' : track.locked ? 'bg-[#f59e0b08]' : 'hover:bg-[#20202e]'} ${isDragOver ? 'border-t-2 border-t-[#7c3aed]' : ''}`}
+        className={`border-b border-line group ${isSelected ? 'bg-signal/10' : swapFlash ? 'bg-good-deep/20' : track.locked ? 'bg-warn/3' : 'hover:bg-raised'} ${isDragOver ? 'border-t-2 border-t-signal' : ''}`}
         style={rowStyle}
         data-fit={fitInfo && fitInfo.level !== 'good' ? fitInfo.level : undefined}
         draggable={!editing}
@@ -268,14 +268,14 @@ async function handleReanalyze() {
         {onSelect && (
           <td className="pl-3 pr-1 w-6" onClick={e => { e.stopPropagation(); onSelect(); }}>
             <input type="checkbox" checked={!!isSelected} onChange={onSelect} onClick={e => e.stopPropagation()}
-              className="w-3.5 h-3.5 accent-[#7c3aed] cursor-pointer" />
+              className="w-3.5 h-3.5 accent-signal cursor-pointer" />
           </td>
         )}
         {/* # */}
         <td className="py-3 pl-4 pr-2 w-10">
           <div className="relative flex items-center justify-start min-w-[20px]">
             <span
-              className="group-hover:hidden text-[#b6c2d0] text-sm tabular-nums cursor-grab active:cursor-grabbing select-none"
+              className="group-hover:hidden text-ink-3 text-sm tabular-nums cursor-grab active:cursor-grabbing select-none"
               title="Drag to reorder"
             >
               {index + 1}
@@ -284,7 +284,7 @@ async function handleReanalyze() {
               {track.filePath && onPreview ? (
                 <button
                   onClick={() => onPreview(track.filePath!)}
-                  className={`p-1 rounded flex items-center justify-center cursor-pointer transition-colors ${isPreviewPlaying ? 'text-white bg-[#7c3aed22]' : 'text-[#7c3aed] hover:text-white hover:bg-[#7c3aed22]'}`}
+                  className={`p-1 rounded flex items-center justify-center cursor-pointer transition-colors ${isPreviewPlaying ? 'text-ink bg-signal/13' : 'text-signal hover:text-ink hover:bg-signal/13'}`}
                   title={isPreviewPlaying ? 'Pause' : 'Play'}
                 >
                   {isPreviewPlaying
@@ -294,7 +294,7 @@ async function handleReanalyze() {
               ) : isElectron && isMacOS ? (
                 <button
                   onClick={() => void fetch('/api/play-in-music', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ filePath: track.filePath, artist: track.artist, title: track.title }) })}
-                  className="p-1 rounded flex items-center justify-center text-[#7c3aed] hover:text-white hover:bg-[#7c3aed22] cursor-pointer transition-colors"
+                  className="p-1 rounded flex items-center justify-center text-signal hover:text-ink hover:bg-signal/13 cursor-pointer transition-colors"
                   title="Play in Apple Music"
                 >
                   <Play size={12} fill="currentColor" />
@@ -311,26 +311,26 @@ async function handleReanalyze() {
               <div className="relative flex-shrink-0">
                 <span
                   className="cursor-default text-[10px] leading-none select-none block"
-                  style={{ color: fitInfo.level === 'bad' ? '#ef4444' : '#f59e0b' }}
+                  style={{ color: fitInfo.level === 'bad' ? 'var(--color-bad)' : 'var(--color-warn)' }}
                   onMouseEnter={() => setShowFitTooltip(true)}
                   onMouseLeave={() => setShowFitTooltip(false)}
                 >
                   ●
                 </span>
                 {tc.ai && showFitTooltip && (
-                  <div className={`absolute ${openDown ? 'top-full mt-1' : 'bottom-full mb-1'} left-0 z-50 w-56 rounded-md bg-[#2c2c42] border border-[#363650] px-3 py-2 shadow-lg pointer-events-none`}
-                    style={{ borderColor: fitInfo.level === 'bad' ? '#ef444466' : '#f59e0b66' }}
+                  <div className={`absolute ${openDown ? 'top-full mt-1' : 'bottom-full mb-1'} left-0 z-50 w-56 rounded-md bg-line border border-line-2 px-3 py-2 shadow-lg pointer-events-none`}
+                    style={{ borderColor: fitInfo.level === 'bad' ? 'color-mix(in srgb, var(--color-bad) 40%, transparent)' : 'color-mix(in srgb, var(--color-warn) 40%, transparent)' }}
                   >
                     <p className="text-[10px] font-semibold mb-1.5"
-                      style={{ color: fitInfo.level === 'bad' ? '#f87171' : '#fbbf24' }}
+                      style={{ color: fitInfo.level === 'bad' ? 'var(--color-bad-soft)' : 'var(--color-warn-soft)' }}
                     >
                       {fitInfo.level === 'bad' ? 'Needs replacing' : 'Fit issues'}
                     </p>
                     <ul className="flex flex-col gap-1">
                       {fitInfo.reasons.map((r, i) => (
-                        <li key={i} className="text-[11px] text-[#ccd6e2] flex items-start gap-1.5">
+                        <li key={i} className="text-[11px] text-ink-2 flex items-start gap-1.5">
                           <span className="flex-shrink-0 mt-0.5"
-                            style={{ color: fitInfo.level === 'bad' ? '#ef4444' : '#f59e0b' }}
+                            style={{ color: fitInfo.level === 'bad' ? 'var(--color-bad)' : 'var(--color-warn)' }}
                           >·</span>
                           {r}
                         </li>
@@ -346,19 +346,19 @@ async function handleReanalyze() {
               onMouseLeave={() => setShowReasonTooltip(false)}
             >
               <div className="flex items-center gap-1.5 min-w-0">
-                <div className="text-sm font-medium text-[#e2e8f0] truncate">{track.title}</div>
+                <div className="text-sm font-medium text-ink truncate">{track.title}</div>
                 {track.spotifyOnly && (
-                  <span className="shrink-0 text-[9px] px-1 py-0 rounded leading-4 font-medium" style={{ backgroundColor: '#1db95420', color: '#1db954' }} title="Streaming via Spotify">
+                  <span className="shrink-0 text-[9px] px-1 py-0 rounded leading-4 font-medium" style={{ backgroundColor: 'color-mix(in srgb, var(--color-spotify) 13%, transparent)', color: 'var(--color-spotify)' }} title="Streaming via Spotify">
                     ▶ Spotify
                   </span>
                 )}
                 {track.vinylOnly && (
-                  <span className="shrink-0 text-[9px] px-1 py-0 rounded leading-4 font-medium" style={{ backgroundColor: '#f59e0b20', color: '#f59e0b' }} title="Vinyl only — BPM/key from AI, energy estimated">
+                  <span className="shrink-0 text-[9px] px-1 py-0 rounded leading-4 font-medium" style={{ backgroundColor: 'color-mix(in srgb, var(--color-warn) 13%, transparent)', color: 'var(--color-warn)' }} title="Vinyl only — BPM/key from AI, energy estimated">
                     ● Vinyl
                   </span>
                 )}
               </div>
-              <div className="text-xs text-[#b6c2d0] truncate">{track.artist}</div>
+              <div className="text-xs text-ink-3 truncate">{track.artist}</div>
               {tc.ai && track.selectionReason && track.selectionReason.length > 0 && (() => {
                 const qualityOrder = { good: 0, bonus: 1, ok: 2, info: 3, bad: 4 };
                 const top2 = [...track.selectionReason]
@@ -367,8 +367,8 @@ async function handleReanalyze() {
                 return (
                   <div className="flex items-center gap-1 mt-0.5 flex-wrap">
                     {top2.map((r, i) => {
-                      const bg = r.quality === 'good' ? '#14532d40' : r.quality === 'bonus' ? '#4c1d9540' : r.quality === 'ok' ? '#78350f40' : r.quality === 'bad' ? '#7f1d1d40' : '#1e293b';
-                      const color = r.quality === 'good' ? '#86efac' : r.quality === 'bonus' ? '#c4b5fd' : r.quality === 'ok' ? '#fcd34d' : r.quality === 'bad' ? '#fca5a5' : '#a6b5c8';
+                      const bg = r.quality === 'good' ? 'color-mix(in srgb, var(--color-good-deep) 25%, transparent)' : r.quality === 'bonus' ? 'color-mix(in srgb, var(--color-signal-strong) 25%, transparent)' : r.quality === 'ok' ? 'color-mix(in srgb, var(--color-warn-deep) 25%, transparent)' : r.quality === 'bad' ? 'color-mix(in srgb, var(--color-bad-deep) 25%, transparent)' : 'var(--color-raised-2)';
+                      const color = r.quality === 'good' ? 'var(--color-good-soft)' : r.quality === 'bonus' ? 'var(--color-signal-soft)' : r.quality === 'ok' ? 'var(--color-warn-soft)' : r.quality === 'bad' ? 'var(--color-bad-soft)' : 'var(--color-ink-3)';
                       return (
                         <span key={i} className="text-[10px] px-1.5 py-0 rounded-full leading-4 whitespace-nowrap" style={{ backgroundColor: bg, color }}>
                           {r.text}
@@ -379,12 +379,12 @@ async function handleReanalyze() {
                 );
               })()}
               {tc.ai && showReasonTooltip && track.selectionReason && track.selectionReason.length > 0 && (
-                <div className={`absolute left-0 ${openDown ? 'top-full mt-1' : 'bottom-full mb-1'} z-50 min-w-[220px] max-w-[300px] rounded-lg bg-[#2c2c42] border border-[#363650] px-3 py-2.5 shadow-xl pointer-events-none`}>
-                  <div className="text-[9px] uppercase tracking-widest text-[#a3b0c2] mb-2">Why this track</div>
+                <div className={`absolute left-0 ${openDown ? 'top-full mt-1' : 'bottom-full mb-1'} z-50 min-w-[220px] max-w-[300px] rounded-lg bg-line border border-line-2 px-3 py-2.5 shadow-xl pointer-events-none`}>
+                  <div className="text-[10px] text-ink-3 mb-2">Why this track</div>
                   <ul className="flex flex-col gap-1.5">
                     {track.selectionReason.map((r, i) => {
-                      const dot = r.quality === 'good' ? '#22c55e' : r.quality === 'ok' ? '#f59e0b' : r.quality === 'bad' ? '#ef4444' : r.quality === 'bonus' ? '#a78bfa' : '#8394a8';
-                      const text = r.quality === 'good' ? '#86efac' : r.quality === 'ok' ? '#fcd34d' : r.quality === 'bad' ? '#fca5a5' : r.quality === 'bonus' ? '#c4b5fd' : '#a6b5c8';
+                      const dot = r.quality === 'good' ? 'var(--color-good)' : r.quality === 'ok' ? 'var(--color-warn)' : r.quality === 'bad' ? 'var(--color-bad)' : r.quality === 'bonus' ? 'var(--color-signal-soft)' : 'var(--color-ink-5)';
+                      const text = r.quality === 'good' ? 'var(--color-good-soft)' : r.quality === 'ok' ? 'var(--color-warn-soft)' : r.quality === 'bad' ? 'var(--color-bad-soft)' : r.quality === 'bonus' ? 'var(--color-signal-soft)' : 'var(--color-ink-3)';
                       return (
                         <li key={i} className="flex items-center gap-2 text-[11px]">
                           <span className="flex-shrink-0 w-1.5 h-1.5 rounded-full" style={{ backgroundColor: dot }} />
@@ -401,7 +401,7 @@ async function handleReanalyze() {
 
         {/* Duration — optional */}
         {visibleColumns.has('time') && (
-          <td className="py-3 px-2 text-[#ccd6e2] text-xs tabular-nums whitespace-nowrap text-right">
+          <td className="py-3 px-2 text-ink-2 text-xs tabular-nums whitespace-nowrap text-right">
             {track.duration != null ? formatDuration(track.duration) : '—'}
           </td>
         )}
@@ -409,7 +409,7 @@ async function handleReanalyze() {
         {/* BPM — click to edit */}
         <td className="py-3 px-2 text-xs tabular-nums whitespace-nowrap text-right">
           <span
-            className="text-[#ccd6e2] hover:text-[#a78bfa] hover:underline cursor-pointer transition-colors"
+            className="text-ink-2 hover:text-signal-soft hover:underline cursor-pointer transition-colors"
             title="Click to edit BPM"
             onClick={() => { if (!editing) openEdit(); setTimeout(() => bpmInputRef.current?.focus(), 50); }}
           >
@@ -437,43 +437,43 @@ async function handleReanalyze() {
             ) : (
               <button
                 onClick={openEdit}
-                className="inline-block px-2 py-0.5 rounded text-xs font-mono font-semibold border border-dashed border-[#363650] text-[#a3b0c2] hover:border-[#7c3aed] hover:text-[#7c3aed] transition-colors cursor-pointer"
+                className="inline-block px-2 py-0.5 rounded text-xs font-mono font-semibold border border-dashed border-line-2 text-ink-3 hover:border-signal hover:text-signal transition-colors cursor-pointer"
                 title="Key unknown — click to edit"
               >
                 ?
               </button>
             )}
             {tc.info && showKeyTooltip && track.camelot && (
-              <div className={`absolute left-full ${openDown ? 'top-0' : 'bottom-0'} ml-2 z-50 rounded-md bg-[#2c2c42] border border-[#363650] px-3 py-2.5 text-xs text-[#e2e8f0] shadow-lg pointer-events-none whitespace-nowrap flex flex-col gap-1.5 min-w-[160px]`}>
-                <div className="text-[9px] uppercase tracking-widest text-[#a3b0c2] mb-0.5">Next key options</div>
+              <div className={`absolute left-full ${openDown ? 'top-0' : 'bottom-0'} ml-2 z-50 rounded-md bg-line border border-line-2 px-3 py-2.5 text-xs text-ink shadow-lg pointer-events-none whitespace-nowrap flex flex-col gap-1.5 min-w-[160px]`}>
+                <div className="text-[10px] text-ink-3 mb-0.5">Next key options</div>
                 {compatibleKeys.length > 0 && (
                   <div className="flex items-center justify-between gap-4">
-                    <span className="text-[#b6c2d0]">Compatible</span>
-                    <span className="font-mono text-[#ccd6e2]">{compatibleKeys.join('  ')}</span>
+                    <span className="text-ink-3">Compatible</span>
+                    <span className="font-mono text-ink-2">{compatibleKeys.join('  ')}</span>
                   </div>
                 )}
                 {boostKeys.length > 0 && (
                   <div className="flex items-center justify-between gap-4">
-                    <span className="text-[#f59e0b]">Energy boost ↑</span>
-                    <span className="font-mono text-[#fbbf24]">{boostKeys.join('  ')}</span>
+                    <span className="text-warn">Energy boost ↑</span>
+                    <span className="font-mono text-warn-soft">{boostKeys.join('  ')}</span>
                   </div>
                 )}
                 {relaxKeys.length > 0 && (
                   <div className="flex items-center justify-between gap-4">
-                    <span className="text-[#60a5fa]">Relax ↓</span>
-                    <span className="font-mono text-[#93c5fd]">{relaxKeys.join('  ')}</span>
+                    <span className="text-info">Relax ↓</span>
+                    <span className="font-mono text-info-soft">{relaxKeys.join('  ')}</span>
                   </div>
                 )}
                 {surgeKeys.length > 0 && (
                   <div className="flex items-center justify-between gap-4">
-                    <span className="text-[#a78bfa]">Energy surge +2</span>
-                    <span className="font-mono text-[#c4b5fd]">{surgeKeys.join('  ')}</span>
+                    <span className="text-signal-soft">Energy surge +2</span>
+                    <span className="font-mono text-signal-soft">{surgeKeys.join('  ')}</span>
                   </div>
                 )}
                 {powerShiftKeys.length > 0 && (
                   <div className="flex items-center justify-between gap-4">
-                    <span className="text-[#f472b6]">Power shift −5</span>
-                    <span className="font-mono text-[#f9a8d4]">{powerShiftKeys.join('  ')}</span>
+                    <span className="text-info">Power shift −5</span>
+                    <span className="font-mono text-info-soft">{powerShiftKeys.join('  ')}</span>
                   </div>
                 )}
               </div>
@@ -489,7 +489,7 @@ async function handleReanalyze() {
             onMouseLeave={() => setShowEnergyTooltip(false)}
           >
             <div
-              className="relative rounded-full bg-[#2c2c42]"
+              className="relative rounded-full bg-line"
               style={{ width: 72, height: 5 }}
             >
               <div
@@ -511,9 +511,9 @@ async function handleReanalyze() {
               />
             </div>
             {tc.info && showEnergyTooltip && (
-              <div className={`absolute ${openDown ? 'top-full mt-1' : 'bottom-full mb-2'} left-1/2 -translate-x-1/2 z-50 rounded bg-[#2c2c42] border border-[#363650] px-2 py-1 text-[11px] text-[#e2e8f0] shadow-lg pointer-events-none whitespace-nowrap flex flex-col gap-0.5`}>
+              <div className={`absolute ${openDown ? 'top-full mt-1' : 'bottom-full mb-2'} left-1/2 -translate-x-1/2 z-50 rounded bg-line border border-line-2 px-2 py-1 text-[11px] text-ink shadow-lg pointer-events-none whitespace-nowrap flex flex-col gap-0.5`}>
                 <span>Energy <span style={{ color: barColor }}>{Math.round(track.energy * 100)}</span></span>
-                <span className="text-[#b6c2d0]">Target {Math.round(track.targetEnergy * 100)}</span>
+                <span className="text-ink-3">Target {Math.round(track.targetEnergy * 100)}</span>
               </div>
             )}
           </div>
@@ -531,17 +531,17 @@ async function handleReanalyze() {
                   if (e.key === 'Enter') e.currentTarget.blur();
                   if (e.key === 'Escape') setInlineGenreEdit(false);
                 }}
-                className="w-full min-w-[100px] bg-transparent border-b border-[#7c3aed] text-[10px] text-[#e2e8f0] outline-none pb-0.5"
+                className="w-full min-w-[100px] bg-transparent border-b border-signal text-[10px] text-ink outline-none pb-0.5"
               />
             ) : (
               <span
-                className={`text-[10px] truncate max-w-[140px] block cursor-text hover:text-[#ccd6e2] ${track.genresFromSpotify ? 'text-[#3d3d5c] italic' : 'text-[#b6c2d0]'}`}
+                className={`text-[10px] truncate max-w-[140px] block cursor-text hover:text-ink-2 ${track.genresFromSpotify ? 'text-line-2 italic' : 'text-ink-3'}`}
                 title={(track.genres.length > 0 ? track.genres.join(', ') : '—') + (track.genresFromSpotify ? ' (from Spotify, may be inaccurate)' : '') + ' · click to edit'}
                 onClick={() => { setEditGenre(track.genres.join(', ')); setInlineGenreEdit(true); }}
               >
                 {track.genres.length > 0
                   ? <>{track.genres.slice(0, 2).join(' · ')}{track.genresFromSpotify && <span className="ml-0.5 opacity-50">~</span>}</>
-                  : <span className="text-[#a3b0c2]">—</span>}
+                  : <span className="text-ink-3">—</span>}
               </span>
             )}
           </td>
@@ -549,8 +549,8 @@ async function handleReanalyze() {
 
         {/* Year — optional */}
         {visibleColumns.has('year') && (
-          <td className="py-3 px-2 text-[#b6c2d0] text-xs tabular-nums">
-            {track.year ?? <span className="text-[#a3b0c2]">—</span>}
+          <td className="py-3 px-2 text-ink-3 text-xs tabular-nums">
+            {track.year ?? <span className="text-ink-3">—</span>}
           </td>
         )}
 
@@ -558,11 +558,11 @@ async function handleReanalyze() {
         {visibleColumns.has('comment') && (
           <td className="py-3 px-2 max-w-[180px]">
             {track.comment ? (
-              <span className="text-[10px] text-[#b6c2d0] truncate block" title={track.comment}>
+              <span className="text-[10px] text-ink-3 truncate block" title={track.comment}>
                 {track.comment}
               </span>
             ) : (
-              <span className="text-[10px] text-[#a3b0c2]">—</span>
+              <span className="text-[10px] text-ink-3">—</span>
             )}
           </td>
         )}
@@ -570,8 +570,8 @@ async function handleReanalyze() {
         {/* Date Added — optional */}
         {visibleColumns.has('dateAdded') && (
           <td className="py-3 px-2 whitespace-nowrap">
-            <span className="text-[10px] text-[#b6c2d0] tabular-nums">
-              {track.dateAdded != null ? fmtDate(track.dateAdded) : <span className="text-[#a3b0c2]">—</span>}
+            <span className="text-[10px] text-ink-3 tabular-nums">
+              {track.dateAdded != null ? fmtDate(track.dateAdded) : <span className="text-ink-3">—</span>}
             </span>
           </td>
         )}
@@ -579,8 +579,8 @@ async function handleReanalyze() {
         {/* Vibe Tags — optional */}
         {visibleColumns.has('vibeTags') && (
           <td className="py-3 px-2 max-w-[140px]">
-            <span className="text-[10px] text-[#b6c2d0] truncate block">
-              {track.semanticTags?.vibeTags.join(', ') || <span className="text-[#a3b0c2]">—</span>}
+            <span className="text-[10px] text-ink-3 truncate block">
+              {track.semanticTags?.vibeTags.join(', ') || <span className="text-ink-3">—</span>}
             </span>
           </td>
         )}
@@ -588,8 +588,8 @@ async function handleReanalyze() {
         {/* Mood Tags — optional */}
         {visibleColumns.has('moodTags') && (
           <td className="py-3 px-2 max-w-[140px]">
-            <span className="text-[10px] text-[#b6c2d0] truncate block">
-              {track.semanticTags?.moodTags.join(', ') || <span className="text-[#a3b0c2]">—</span>}
+            <span className="text-[10px] text-ink-3 truncate block">
+              {track.semanticTags?.moodTags.join(', ') || <span className="text-ink-3">—</span>}
             </span>
           </td>
         )}
@@ -597,8 +597,8 @@ async function handleReanalyze() {
         {/* Vocal Type — optional */}
         {visibleColumns.has('vocalType') && (
           <td className="py-3 px-2 whitespace-nowrap">
-            <span className="text-[10px] text-[#b6c2d0]">
-              {track.semanticTags?.vocalType ?? <span className="text-[#a3b0c2]">—</span>}
+            <span className="text-[10px] text-ink-3">
+              {track.semanticTags?.vocalType ?? <span className="text-ink-3">—</span>}
             </span>
           </td>
         )}
@@ -609,7 +609,7 @@ async function handleReanalyze() {
             {track.waveform && track.waveform.length > 0 ? (
               <WaveformBar waveform={track.waveform} frequencyWaveform={track.frequencyWaveform} vocalTimeline={track.vocalTimeline} height={20} className="opacity-70 group-hover:opacity-100 transition-opacity" />
             ) : (
-              <span className="text-[10px] text-[#a3b0c2]">—</span>
+              <span className="text-[10px] text-ink-3">—</span>
             )}
           </td>
         )}
@@ -638,7 +638,7 @@ async function handleReanalyze() {
                   onMouseLeave={() => setHoverHintIdx(null)}
                   style={{
                     fontSize: '11px',
-                    color: hint.color ?? '#8394a8',
+                    color: hint.color ?? 'var(--color-ink-5)',
                     cursor: 'default',
                     opacity: 0.7,
                     lineHeight: 1,
@@ -647,7 +647,7 @@ async function handleReanalyze() {
                 >
                   {hint.icon}
                   {tc.ai && hoverHintIdx === hi && hint.tip && (
-                    <div className={`absolute ${openDown ? 'top-full mt-1' : 'bottom-full mb-2'} right-0 z-50 rounded bg-[#2c2c42] border border-[#363650] px-2 py-1 text-[11px] text-[#e2e8f0] shadow-lg pointer-events-none w-max max-w-[220px] leading-snug`}>
+                    <div className={`absolute ${openDown ? 'top-full mt-1' : 'bottom-full mb-2'} right-0 z-50 rounded bg-line border border-line-2 px-2 py-1 text-[11px] text-ink shadow-lg pointer-events-none w-max max-w-[220px] leading-snug`}>
                       {hint.tip}
                     </div>
                   )}
@@ -655,7 +655,7 @@ async function handleReanalyze() {
               ))}
             </div>
           ) : (
-            <span className="text-[10px] text-[#a3b0c2]">—</span>
+            <span className="text-[10px] text-ink-3">—</span>
           )}
         </td>
 
@@ -663,39 +663,39 @@ async function handleReanalyze() {
         <td className="py-3 pl-2 pr-4 text-right">
           <div className="relative flex items-center justify-end gap-1" ref={menuRef}>
             {/* Active state indicators (small dots) */}
-            {track.locked && <span className="w-1.5 h-1.5 rounded-full bg-[#f59e0b] flex-shrink-0" title="Locked" />}
-            {(showTags || editing) && <span className="w-1.5 h-1.5 rounded-full bg-[#7c3aed] flex-shrink-0" title="Panel open" />}
-            {reanalyzing && <span className="text-[10px] text-[#b6c2d0] animate-pulse">…</span>}
-            {reanalyzeError && <span className="text-[10px] text-[#ef4444] max-w-[120px] truncate" title={reanalyzeError}>⚠ {reanalyzeError}</span>}
+            {track.locked && <span className="w-1.5 h-1.5 rounded-full bg-warn flex-shrink-0" title="Locked" />}
+            {(showTags || editing) && <span className="w-1.5 h-1.5 rounded-full bg-signal flex-shrink-0" title="Panel open" />}
+            {reanalyzing && <span className="text-[10px] text-ink-3 animate-pulse">…</span>}
+            {reanalyzeError && <span className="text-[10px] text-bad max-w-[120px] truncate" title={reanalyzeError}>⚠ {reanalyzeError}</span>}
 
             <button
               onClick={() => setMenuOpen(o => !o)}
               title="Track actions"
               aria-label="Track actions"
-              className={`px-2 py-1 rounded-md border transition-colors cursor-pointer ${menuOpen ? 'border-[#7c3aed] bg-[#7c3aed22] text-[#a78bfa]' : 'border-[#363650] bg-[#20202e] text-[#b6c2d0] hover:border-[#7c3aed] hover:text-[#e2e8f0]'}`}
+              className={`px-2 py-1 rounded-md border transition-colors cursor-pointer ${menuOpen ? 'border-signal bg-signal/13 text-signal-soft' : 'border-line-2 bg-raised text-ink-3 hover:border-signal hover:text-ink'}`}
             >
               <MoreVertical size={14} />
             </button>
 
             {menuOpen && (
-              <div className={`absolute right-0 ${openDown ? 'top-full mt-1' : 'bottom-full mb-1'} z-30 min-w-[175px] rounded-md border border-[#363650] bg-[#20202e] shadow-xl overflow-hidden py-1`}>
+              <div className={`absolute right-0 ${openDown ? 'top-full mt-1' : 'bottom-full mb-1'} z-30 min-w-[175px] rounded-md border border-line-2 bg-raised shadow-xl overflow-hidden py-1`}>
 
                 {/* ── Lock ── */}
                 <button
                   onClick={() => { onToggleLock(); setMenuOpen(false); }}
-                  className={`w-full text-left flex items-center gap-2.5 px-3 py-2 text-xs transition-colors cursor-pointer ${track.locked ? 'text-[#fbbf24] hover:bg-[#f59e0b0d]' : 'text-[#ccd6e2] hover:bg-[#26263c] hover:text-[#e2e8f0]'}`}
+                  className={`w-full text-left flex items-center gap-2.5 px-3 py-2 text-xs transition-colors cursor-pointer ${track.locked ? 'text-warn-soft hover:bg-warn/5' : 'text-ink-2 hover:bg-raised-2 hover:text-ink'}`}
                 >
                   <span className="w-3.5 text-center">{track.locked ? '🔒' : '🔓'}</span>
                   {track.locked ? 'Unlock track' : 'Lock track'}
                 </button>
 
-                <div className="h-px bg-[#2c2c42] my-1" />
+                <div className="h-px bg-line my-1" />
 
                 {/* ── Play / Open ── */}
                 {isElectron && isMacOS && (
                   <button
                     onClick={() => { setMenuOpen(false); void fetch('/api/play-in-music', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ filePath: track.filePath, artist: track.artist, title: track.title }) }); }}
-                    className="w-full text-left flex items-center gap-2.5 px-3 py-2 text-xs text-[#ccd6e2] hover:bg-[#26263c] hover:text-[#e2e8f0] transition-colors cursor-pointer"
+                    className="w-full text-left flex items-center gap-2.5 px-3 py-2 text-xs text-ink-2 hover:bg-raised-2 hover:text-ink transition-colors cursor-pointer"
                   >
                     <Play size={13} className="w-3.5 flex-shrink-0" />
                     Play in Apple Music
@@ -708,19 +708,19 @@ async function handleReanalyze() {
                     target="_blank"
                     rel="noreferrer"
                     onClick={() => setMenuOpen(false)}
-                    className="w-full text-left flex items-center gap-2.5 px-3 py-2 text-xs text-[#ccd6e2] hover:bg-[#26263c] hover:text-[#1db954] transition-colors cursor-pointer"
+                    className="w-full text-left flex items-center gap-2.5 px-3 py-2 text-xs text-ink-2 hover:bg-raised-2 hover:text-spotify transition-colors cursor-pointer"
                   >
                     <ExternalLink size={13} className="w-3.5 flex-shrink-0" />
                     Open in Spotify
                   </a>
                 )}
 
-                <div className="h-px bg-[#2c2c42] my-1" />
+                <div className="h-px bg-line my-1" />
 
                 {/* ── Edit / Swap / File ops ── */}
                 <button
                   onClick={() => { if (editing) cancelEdit(); else openEdit(); setMenuOpen(false); }}
-                  className={`w-full text-left flex items-center gap-2.5 px-3 py-2 text-xs transition-colors cursor-pointer ${editing ? 'text-[#a78bfa] bg-[#7c3aed0d]' : 'text-[#ccd6e2] hover:bg-[#26263c] hover:text-[#e2e8f0]'}`}
+                  className={`w-full text-left flex items-center gap-2.5 px-3 py-2 text-xs transition-colors cursor-pointer ${editing ? 'text-signal-soft bg-signal/5' : 'text-ink-2 hover:bg-raised-2 hover:text-ink'}`}
                 >
                   <Pencil size={13} className="w-3.5 flex-shrink-0" />
                   {editing ? 'Close editor' : 'Edit tags'}
@@ -728,7 +728,7 @@ async function handleReanalyze() {
 
                 <button
                   onClick={() => { onSwap(); setMenuOpen(false); }}
-                  className="w-full text-left flex items-center gap-2.5 px-3 py-2 text-xs text-[#ccd6e2] hover:bg-[#26263c] hover:text-[#e2e8f0] transition-colors cursor-pointer"
+                  className="w-full text-left flex items-center gap-2.5 px-3 py-2 text-xs text-ink-2 hover:bg-raised-2 hover:text-ink transition-colors cursor-pointer"
                 >
                   <RefreshCcw size={13} className="w-3.5 flex-shrink-0" />
                   Swap track
@@ -738,7 +738,7 @@ async function handleReanalyze() {
                   <button
                     onClick={() => void handleReanalyze()}
                     disabled={reanalyzing}
-                    className="w-full text-left flex items-center gap-2.5 px-3 py-2 text-xs text-[#ccd6e2] hover:bg-[#26263c] hover:text-[#e2e8f0] transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                    className="w-full text-left flex items-center gap-2.5 px-3 py-2 text-xs text-ink-2 hover:bg-raised-2 hover:text-ink transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
                   >
                     <RotateCcw size={13} className="w-3.5 flex-shrink-0" />
                     {reanalyzing ? 'Reanalyzing…' : 'Re-analyze'}
@@ -748,7 +748,7 @@ async function handleReanalyze() {
                 {track.filePath && (
                   <button
                     onClick={() => { setMenuOpen(false); void fetch('/api/reveal-in-finder', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ filePath: track.filePath }) }); }}
-                    className="w-full text-left flex items-center gap-2.5 px-3 py-2 text-xs text-[#ccd6e2] hover:bg-[#26263c] hover:text-[#e2e8f0] transition-colors cursor-pointer"
+                    className="w-full text-left flex items-center gap-2.5 px-3 py-2 text-xs text-ink-2 hover:bg-raised-2 hover:text-ink transition-colors cursor-pointer"
                   >
                     <FolderOpen size={13} className="w-3.5 flex-shrink-0" />
                     Reveal in Finder
@@ -757,25 +757,25 @@ async function handleReanalyze() {
 
                 {/* ── Info panels ── */}
                 {track.semanticTags && (
-                  <div className="h-px bg-[#2c2c42] my-1" />
+                  <div className="h-px bg-line my-1" />
                 )}
 
                 {track.semanticTags && (
                   <button
                     onClick={() => { setShowTags(s => !s); setMenuOpen(false); }}
-                    className={`w-full text-left flex items-center gap-2.5 px-3 py-2 text-xs transition-colors cursor-pointer ${showTags ? 'text-[#a78bfa] bg-[#7c3aed0d]' : 'text-[#ccd6e2] hover:bg-[#26263c] hover:text-[#e2e8f0]'}`}
+                    className={`w-full text-left flex items-center gap-2.5 px-3 py-2 text-xs transition-colors cursor-pointer ${showTags ? 'text-signal-soft bg-signal/5' : 'text-ink-2 hover:bg-raised-2 hover:text-ink'}`}
                   >
                     <span className="w-3.5 text-center text-[11px]">✦</span>
                     {showTags ? 'Hide AI tags' : 'Show AI tags'}
                   </button>
                 )}
 
-                <div className="h-px bg-[#2c2c42] my-1" />
+                <div className="h-px bg-line my-1" />
 
                 {/* ── Remove ── */}
                 <button
                   onClick={() => { setMenuOpen(false); handleRemove(); }}
-                  className="w-full text-left flex items-center gap-2.5 px-3 py-2 text-xs text-[#ef4444]/60 hover:bg-[#ef444415] hover:text-[#ef4444] transition-colors cursor-pointer"
+                  className="w-full text-left flex items-center gap-2.5 px-3 py-2 text-xs text-bad/60 hover:bg-bad/8 hover:text-bad transition-colors cursor-pointer"
                 >
                   <Trash2 size={13} className="w-3.5 flex-shrink-0" />
                   Remove
@@ -788,35 +788,35 @@ async function handleReanalyze() {
 
       {/* AI tags row */}
       {showTags && track.semanticTags && (
-        <tr className="border-b border-[#2c2c42] bg-[#0a0a12]">
+        <tr className="border-b border-line bg-well">
           <td colSpan={totalCols} className="px-4 py-2.5">
             <div className="flex flex-wrap gap-x-4 gap-y-2">
               {track.semanticTags.vibeTags.length > 0 && (
                 <div className="flex items-center gap-1.5">
-                  <span className="text-[9px] uppercase tracking-widest text-[#a3b0c2]">Vibe</span>
+                  <span className="text-[10px] text-ink-3">Vibe</span>
                   <div className="flex gap-1 flex-wrap">{track.semanticTags.vibeTags.map(t => <TagPill key={t} label={t} type="vibe" />)}</div>
                 </div>
               )}
               {track.semanticTags.moodTags.length > 0 && (
                 <div className="flex items-center gap-1.5">
-                  <span className="text-[9px] uppercase tracking-widest text-[#a3b0c2]">Mood</span>
+                  <span className="text-[10px] text-ink-3">Mood</span>
                   <div className="flex gap-1 flex-wrap">{track.semanticTags.moodTags.map(t => <TagPill key={t} label={t} type="mood" />)}</div>
                 </div>
               )}
               {track.semanticTags.venueTags.length > 0 && (
                 <div className="flex items-center gap-1.5">
-                  <span className="text-[9px] uppercase tracking-widest text-[#a3b0c2]">Venue</span>
+                  <span className="text-[10px] text-ink-3">Venue</span>
                   <div className="flex gap-1 flex-wrap">{track.semanticTags.venueTags.map(t => <TagPill key={t} label={t} type="venue" />)}</div>
                 </div>
               )}
               {track.semanticTags.timeOfNightTags.length > 0 && (
                 <div className="flex items-center gap-1.5">
-                  <span className="text-[9px] uppercase tracking-widest text-[#a3b0c2]">Time</span>
+                  <span className="text-[10px] text-ink-3">Time</span>
                   <div className="flex gap-1 flex-wrap">{track.semanticTags.timeOfNightTags.map(t => <TagPill key={t} label={t} type="time" />)}</div>
                 </div>
               )}
               <div className="flex items-center gap-1.5">
-                <span className="text-[9px] uppercase tracking-widest text-[#a3b0c2]">Vocal</span>
+                <span className="text-[10px] text-ink-3">Vocal</span>
                 <TagPill label={track.semanticTags.vocalType} type="vocal" />
               </div>
             </div>
@@ -826,56 +826,56 @@ async function handleReanalyze() {
 
       {/* Inline edit row */}
       {editing && (
-        <tr className="border-b border-[#2c2c42] bg-[#1c1c2e]">
+        <tr className="border-b border-line bg-raised">
           <td colSpan={totalCols} className="px-4 py-3">
             <div className="flex flex-wrap items-end gap-3">
               <div className="flex flex-col gap-1 min-w-[160px]">
-                <label className="text-[10px] text-[#b6c2d0] uppercase tracking-wider">Title</label>
+                <label className="text-[11px] text-ink-3">Title</label>
                 <input
                   value={editTitle}
                   onChange={e => setEditTitle(e.target.value)}
-                  className="bg-[#26263c] border border-[#363650] rounded px-2 py-1 text-xs text-[#e2e8f0] focus:outline-none focus:border-[#7c3aed] w-full"
+                  className="bg-raised-2 border border-line-2 rounded px-2 py-1 text-xs text-ink focus:outline-none focus:border-signal w-full"
                 />
               </div>
               <div className="flex flex-col gap-1 min-w-[140px]">
-                <label className="text-[10px] text-[#b6c2d0] uppercase tracking-wider">Artist</label>
+                <label className="text-[11px] text-ink-3">Artist</label>
                 <input
                   value={editArtist}
                   onChange={e => setEditArtist(e.target.value)}
-                  className="bg-[#26263c] border border-[#363650] rounded px-2 py-1 text-xs text-[#e2e8f0] focus:outline-none focus:border-[#7c3aed] w-full"
+                  className="bg-raised-2 border border-line-2 rounded px-2 py-1 text-xs text-ink focus:outline-none focus:border-signal w-full"
                 />
               </div>
               <div className="flex flex-col gap-1 min-w-[160px]">
-                <label className="text-[10px] text-[#b6c2d0] uppercase tracking-wider">Genre <span className="normal-case text-[#a3b0c2]">(comma-separated)</span></label>
+                <label className="text-[11px] text-ink-3">Genre <span className="normal-case text-ink-3">(comma-separated)</span></label>
                 <input
                   value={editGenre}
                   onChange={e => setEditGenre(e.target.value)}
                   placeholder="e.g. house, deep house"
-                  className="bg-[#26263c] border border-[#363650] rounded px-2 py-1 text-xs text-[#e2e8f0] focus:outline-none focus:border-[#7c3aed] w-full"
+                  className="bg-raised-2 border border-line-2 rounded px-2 py-1 text-xs text-ink focus:outline-none focus:border-signal w-full"
                 />
               </div>
               <div className="flex flex-col gap-1">
-                <label className="text-[10px] text-[#b6c2d0] uppercase tracking-wider">BPM</label>
+                <label className="text-[11px] text-ink-3">BPM</label>
                 <div className="flex items-center gap-1">
                   <input
                     ref={bpmInputRef}
                     type="number"
                     value={editBpm}
                     onChange={e => setEditBpm(e.target.value)}
-                    className="bg-[#26263c] border border-[#363650] rounded px-2 py-1 text-xs text-[#e2e8f0] focus:outline-none focus:border-[#7c3aed] w-16"
+                    className="bg-raised-2 border border-line-2 rounded px-2 py-1 text-xs text-ink focus:outline-none focus:border-signal w-16"
                   />
                   <button type="button" onClick={() => { const v = parseFloat(editBpm); if (!isNaN(v) && v > 0) setEditBpm(String(Math.round(v * 2))); }}
-                    className="px-1.5 py-1 text-[10px] rounded border border-[#363650] text-[#ccd6e2] hover:text-[#e2e8f0] hover:border-[#7c3aed] transition-colors cursor-pointer tabular-nums">
+                    className="px-1.5 py-1 text-[10px] rounded border border-line-2 text-ink-2 hover:text-ink hover:border-signal transition-colors cursor-pointer tabular-nums">
                     ×2
                   </button>
                   <button type="button" onClick={() => { const v = parseFloat(editBpm); if (!isNaN(v) && v > 0) setEditBpm(String(Math.round(v / 2))); }}
-                    className="px-1.5 py-1 text-[10px] rounded border border-[#363650] text-[#ccd6e2] hover:text-[#e2e8f0] hover:border-[#7c3aed] transition-colors cursor-pointer tabular-nums">
+                    className="px-1.5 py-1 text-[10px] rounded border border-line-2 text-ink-2 hover:text-ink hover:border-signal transition-colors cursor-pointer tabular-nums">
                     ÷2
                   </button>
                 </div>
               </div>
               <div className="flex flex-col gap-1">
-                <label className="text-[10px] text-[#b6c2d0] uppercase tracking-wider">Key {editCamelot && <span className="font-mono normal-case text-[#a78bfa]">{editCamelot.toUpperCase()}</span>}</label>
+                <label className="text-[11px] text-ink-3">Key {editCamelot && <span className="font-mono normal-case text-signal-soft">{editCamelot.toUpperCase()}</span>}</label>
                 <div className="flex flex-col gap-0.5">
                   {(['B', 'A'] as const).map(letter => (
                     <div key={letter} className="flex gap-0.5">
@@ -901,7 +901,7 @@ async function handleReanalyze() {
                           </button>
                         );
                       })}
-                      <span className="text-[9px] text-[#a3b0c2] ml-0.5 self-center">{letter}</span>
+                      <span className="text-[9px] text-ink-3 ml-0.5 self-center">{letter}</span>
                     </div>
                   ))}
                 </div>
@@ -910,7 +910,7 @@ async function handleReanalyze() {
                 <button
                   onClick={() => void saveEdit()}
                   disabled={saving}
-                  className="flex items-center gap-1 px-3 py-1 rounded-md bg-[#7c3aed] text-white text-xs font-medium hover:bg-[#6d28d9] disabled:opacity-50 disabled:cursor-not-allowed transition-colors cursor-pointer"
+                  className="flex items-center gap-1 px-3 py-1 rounded-md bg-signal text-on-signal text-xs font-medium hover:bg-signal-strong disabled:opacity-50 disabled:cursor-not-allowed transition-colors cursor-pointer"
                 >
                   <Check size={12} />
                   {saving ? 'Saving…' : 'Save'}
@@ -918,12 +918,12 @@ async function handleReanalyze() {
                 <button
                   onClick={cancelEdit}
                   disabled={saving}
-                  className="flex items-center gap-1 px-3 py-1 rounded-md border border-[#363650] text-[#ccd6e2] text-xs hover:text-[#e2e8f0] hover:border-[#8394a8] disabled:opacity-50 transition-colors cursor-pointer"
+                  className="flex items-center gap-1 px-3 py-1 rounded-md border border-line-2 text-ink-2 text-xs hover:text-ink hover:border-ink-5 disabled:opacity-50 transition-colors cursor-pointer"
                 >
                   <X size={12} />
                   Cancel
                 </button>
-                {saveError && <span className="text-xs text-[#ef4444]">{saveError}</span>}
+                {saveError && <span className="text-xs text-bad">{saveError}</span>}
               </div>
             </div>
           </td>

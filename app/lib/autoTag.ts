@@ -207,3 +207,58 @@ export function autoTagPatch(suggestions: AutoTagSuggestion[]): AutoTagValues {
   }
   return patch;
 }
+
+/** Which fields Auto-tag may change, and whether it may replace values that are already set. */
+export interface AutoTagScope {
+  fields: AutoTagField[];
+  overwrite: boolean;   // false = only fill empty fields
+}
+
+export const DEFAULT_AUTO_TAG_SCOPE: AutoTagScope = { fields: [...AUTO_TAG_FIELDS], overwrite: true };
+
+/** Suggestions allowed by the scope: chosen fields only, and only empty ones unless overwriting. */
+export function filterAutoTagSuggestions(suggestions: AutoTagSuggestion[], scope: AutoTagScope): AutoTagSuggestion[] {
+  const allowed = new Set(scope.fields);
+  return suggestions.filter(s => allowed.has(s.field) && (scope.overwrite || s.current.trim() === ''));
+}
+
+/** Parses a stored scope, dropping unknown fields; falls back to the default. */
+export function parseAutoTagScope(raw: unknown): AutoTagScope {
+  if (!raw || typeof raw !== 'object') return DEFAULT_AUTO_TAG_SCOPE;
+  const r = raw as { fields?: unknown; overwrite?: unknown };
+  const fields = Array.isArray(r.fields) ? AUTO_TAG_FIELDS.filter(f => (r.fields as unknown[]).includes(f)) : DEFAULT_AUTO_TAG_SCOPE.fields;
+  return { fields, overwrite: typeof r.overwrite === 'boolean' ? r.overwrite : true };
+}
+
+/** Field values as typed in the Get Info form (strings; genres comma-separated). */
+export interface TrackFormValues {
+  title: string;
+  artist: string;
+  genres: string;
+  album: string;
+  label: string;
+  catalogNumber: string;
+  year: string;
+}
+
+/**
+ * "Suggest" for one empty Get Info field: the best confident value from an Auto-tag lookup,
+ * as form text (genres joined with ", "). Uses the form's current values, so a title typed
+ * a moment ago improves the match. Returns null when nothing matches well enough.
+ */
+export function suggestFieldValue(song: Song, form: TrackFormValues, lookup: AutoTagLookup, field: Exclude<AutoTagField, 'isrc'>): string | null {
+  const year = parseInt(form.year, 10);
+  const edited: Song = {
+    ...song,
+    title: form.title,
+    artist: form.artist,
+    genres: form.genres.split(',').map(g => g.trim()).filter(Boolean),
+    album: form.album || undefined,
+    label: form.label || undefined,
+    catalogNumber: form.catalogNumber || undefined,
+    year: Number.isNaN(year) ? undefined : year,
+  };
+  const s = buildAutoTagSuggestions(edited, lookup).find(x => x.field === field);
+  if (!s || !s.selected) return null;
+  return field === 'genres' ? (s.value as string[]).join(', ') : String(s.value);
+}

@@ -140,6 +140,12 @@ export function usePlaylists() {
         const n = (b.playlists.find(p => p.id === id)?.tracks.length ?? 0) - (a.playlists.find(p => p.id === id)?.tracks.length ?? 0);
         return { text: `Removed ${plural(n)} from “${name(a, id)}”`, changed: n > 0 };
       } }), [update]),
+    /** Moves playlist entries from one file to another (deleting duplicates keeps their playlists). */
+    replaceTracks: useCallback((replacements: Record<string, string>) =>
+      update(l => P.replaceTracks(l, replacements, Date.now()), { undoable: true, describe: (b, a) => {
+        const n = a.playlists.filter((p, i) => p !== b.playlists[i]).length;
+        return { text: `Moved the deleted copies' entries in ${n} playlist${n === 1 ? "" : "s"} to the kept copy`, changed: n > 0 };
+      } }), [update]),
     moveTracks: useCallback((id: string, files: string[], toIndex: number) => update(l => P.moveTracks(l, id, files, toIndex, Date.now()), { undoable: true }), [update]),
     setPlaylistOrder: useCallback((id: string, files: string[]) =>
       update(l => P.setPlaylistOrder(l, id, files, Date.now()), { undoable: true, describe: a => ({ text: `Saved the new order of “${name(a, id)}”`, changed: true }) }), [update]),

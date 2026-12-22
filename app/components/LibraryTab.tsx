@@ -1,4 +1,5 @@
 import { useState, useMemo, useRef, useCallback, useEffect } from "react";
+import { energyColor } from "../lib/theme";
 import type { PlaylistLibrary, Song } from "../types";
 import { DRAG_TRACKS, type ContainingSource, type LibraryView } from "../lib/libraryView";
 import TrackContextMenu, { type TrackMenuState } from "./TrackContextMenu";
@@ -7,6 +8,8 @@ import LibraryStatsBar from "./LibraryStatsBar";
 import TrackInfoModal from "./TrackInfoModal";
 import AudioQualityModal from "./AudioQualityModal";
 import AutoTagModal from "./AutoTagModal";
+import DuplicatesPanel from "./DuplicatesPanel";
+import { findDuplicateGroups } from "../lib/duplicates";
 import { camelotColor } from "../lib/camelotColors";
 import WaveformBar from "./WaveformBar";
 import { apiFetch } from "../services/apiFetch";
@@ -15,6 +18,7 @@ import { BEATPORT_UMBRELLAS } from "../lib/genreUtils";
 import { buildAiGenreMessages, chunkTracks, mergeAiGenres, parseAiGenreReply, type AiGenreMode } from "../lib/aiGenres";
 import { chatComplete } from "../services/openAiApi";
 import { getAccessToken } from "../services/openAiAuth";
+import { palette } from '../lib/theme';
 
 // BPM ranges by genre category — used as re-analyze hints
 const GENRE_BPM_PRESETS: Record<string, { min: number; max: number }> = {
@@ -83,10 +87,10 @@ const OPTIONAL_COLS: { key: OptionalCol; label: string; ai?: boolean }[] = [
   { key: "duration",  label: "Duration" },
   { key: "year",      label: "Year" },
   { key: "comment",   label: "Comment" },
-  { key: "dateAdded", label: "Date Added" },
-  { key: "vibeTags",  label: "Vibe Tags",  ai: true },
-  { key: "moodTags",  label: "Mood Tags",  ai: true },
-  { key: "vocalType", label: "Vocal Type", ai: true },
+  { key: "dateAdded", label: "Date added" },
+  { key: "vibeTags",  label: "Vibe",  ai: true },
+  { key: "moodTags",  label: "Mood",  ai: true },
+  { key: "vocalType", label: "Vocals", ai: true },
   { key: "playlists", label: "Playlists" },
 ];
 
@@ -111,6 +115,8 @@ interface Props {
   onUpdateTrack: (file: string, patch: TrackMetaPatch) => void;
   onReanalyzed?: (file: string, update: { bpm: number; key: string; camelot: string; energy: number }) => void;
   onRemoveTracks?: (files: string[]) => void;
+  /** Moves playlist entries from deleted duplicates to the copy that's kept. */
+  onReplaceInPlaylists?: (replacements: Record<string, string>) => void;
   onSendToGenerator?: (files: string[]) => void;
   /** The view picked in the sidebar. Changing it resets sort and selection. */
   viewKey?: string;
@@ -154,7 +160,7 @@ interface Props {
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 
 function AiBadge() {
-  return <span className="text-[8px] font-bold px-0.5 py-px rounded bg-[#7c3aed]/20 text-[#a78bfa] border border-[#7c3aed]/30 leading-none">AI</span>;
+  return <span className="text-[8px] font-bold px-0.5 py-px rounded bg-signal/20 text-signal-soft border border-signal/30 leading-none">AI</span>;
 }
 
 function fmt(seconds: number): string {
@@ -165,17 +171,6 @@ function fmt(seconds: number): string {
 
 function fmtDate(ts: number): string {
   return new Date(ts * 1000).toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" });
-}
-
-function energyColor(e: number): string {
-  if (e >= 0.75) return "#a855f7";
-  if (e >= 0.5)  return "#3b82f6";
-  if (e >= 0.25) return "#22c55e";
-  return "#8394a8";
-}
-
-function dupKey(s: Song): string {
-  return `${s.artist.trim().toLowerCase()}|${s.title.trim().toLowerCase()}`;
 }
 
 function hasActiveFilters(f: ColFilters): boolean {
@@ -199,7 +194,7 @@ function AlbumArt({ filePath }: { filePath?: string }) {
   }, [filePath, failed]);
 
   if (!src || failed) {
-    return <div className="w-8 h-8 rounded bg-[#2c2c42] flex items-center justify-center flex-shrink-0"><span className="text-[10px] text-[#7d8ba0]">♪</span></div>;
+    return <div className="w-8 h-8 rounded bg-line flex items-center justify-center flex-shrink-0"><span className="text-[10px] text-ink-5">♪</span></div>;
   }
   return <img src={src} alt="" className="w-8 h-8 rounded object-cover flex-shrink-0" />;
 }
@@ -208,53 +203,17 @@ function AlbumArt({ filePath }: { filePath?: string }) {
 
 function SortHeader({ col, label, sortKey, sortAsc, onSort }: { col: SortKey; label: string; sortKey: SortKey; sortAsc: boolean; onSort: (k: SortKey) => void }) {
   return (
-    <th className="px-3 py-2 text-left text-[10px] uppercase tracking-widest font-semibold text-[#9aa8ba] cursor-pointer hover:text-[#ccd6e2] select-none transition-colors whitespace-nowrap" onClick={() => onSort(col)}>
+    <th className="px-3 py-2 text-left text-[11px] font-semibold text-ink-4 cursor-pointer hover:text-ink-2 select-none transition-colors whitespace-nowrap" onClick={() => onSort(col)}>
       {label}{sortKey === col ? (sortAsc ? " ↑" : " ↓") : ""}
     </th>
   );
 }
 
-// ─── Duplicates: where a file is used ────────────────────────────────────────
-
-/** "In N playlists" badge; hover (or focus) lists every playlist, Apple Music playlist and set containing the file. */
-function DupPlaylists({ sources }: { sources: { group: string; label: string }[] }) {
-  const groups = [...new Set(sources.map(s => s.group))];
-  const n = sources.length;
-  // Fixed-position popover: the duplicates panel scrolls, which would clip an absolutely positioned one
-  const [pos, setPos] = useState<{ top: number; right: number; below: boolean } | null>(null);
-  const show = (e: React.SyntheticEvent<HTMLElement>) => {
-    if (!n) return;
-    const r = e.currentTarget.getBoundingClientRect();
-    const below = r.top < 280;
-    setPos({ top: below ? r.bottom + 4 : r.top - 4, right: window.innerWidth - r.right, below });
-  };
-  return (
-    <span className="flex-shrink-0" tabIndex={0} onMouseEnter={show} onMouseLeave={() => setPos(null)} onFocus={show} onBlur={() => setPos(null)}
-      aria-label={n ? `In ${n} playlist${n === 1 ? "" : "s"}: ${sources.map(s => s.label).join(", ")}` : "Not in any playlist"}>
-      <span className={`text-[10px] px-1.5 py-0.5 rounded border whitespace-nowrap ${n ? "border-[#7c3aed]/40 text-[#c4b5fd] bg-[#7c3aed]/10 cursor-help" : "border-[#2c2c42] text-[#7d8ba0]"}`}>
-        {n ? `in ${n} playlist${n === 1 ? "" : "s"}` : "no playlists"}
-      </span>
-      {pos && (
-        <span role="tooltip" style={{ top: pos.top, right: pos.right, transform: pos.below ? undefined : "translateY(-100%)" }}
-          className="fixed z-[120] w-64 max-h-64 overflow-y-auto rounded-lg border border-[#363650] bg-[#20202e] shadow-2xl p-2 text-left">
-          {groups.map(g => (
-            <span key={g} className="block mb-1 last:mb-0">
-              <span className="block text-[9px] uppercase tracking-widest font-semibold text-[#8d9aab] mb-0.5">{g}</span>
-              {sources.filter(s => s.group === g).map(s => (
-                <span key={`${g}-${s.label}`} className="block text-[11px] text-[#e2e8f0] truncate">{s.label}</span>
-              ))}
-            </span>
-          ))}
-        </span>
-      )}
-    </span>
-  );
-}
 
 // ─── Main component ───────────────────────────────────────────────────────────
 
 export default function LibraryTab({
-  library, isInitializing, onUpdateTrack, onReanalyzed, onRemoveTracks, onSendToGenerator,
+  library, isInitializing, onUpdateTrack, onReanalyzed, onRemoveTracks, onReplaceInPlaylists, onSendToGenerator,
   viewKey = "all", viewTitle, viewSongs, ordered = false, missingCount = 0,
   onReorder, onRemoveFromView, playlistLibrary, lastPlaylist, onAddToPlaylist, onNewPlaylistFromSelection,
   containingSources, onShowIn, reveal, playlistNamesFor, onSelectionChange, onGenerateSet, onEditRules, onSaveOrder,
@@ -294,10 +253,7 @@ export default function LibraryTab({
     setSearch("");
     setFilters(DEFAULT_FILTERS);
   }
-  const [dupsOpen, setDupsOpen]         = useState(false);
   const [reanalyzing, setReanalyzing]   = useState<Set<string>>(new Set());
-  const [deleting, setDeleting]         = useState(false);
-  const [dupSelections, setDupSelections] = useState<Record<string, Set<string>>>({});
   const [editMode, setEditMode]         = useState(false);
   const [inlineEdit, setInlineEdit]     = useState<{ file: string; field: 'title' | 'artist' | 'year' | 'comment' } | null>(null);
   const [bulkBpmOpen, setBulkBpmOpen]   = useState(false);
@@ -354,11 +310,7 @@ export default function LibraryTab({
     ...(playlistNamesFor?.(song.file) ?? []).map(label => ({ group: "Playlists", label })),
     ...(containingSources?.(song) ?? []).map(({ group, label }) => ({ group, label })),
   ], [playlistNamesFor, containingSources]);
-  const dupGroups = useMemo(() => {
-    const groups: Record<string, Song[]> = {};
-    for (const s of library) { const k = dupKey(s); (groups[k] ??= []).push(s); }
-    return Object.values(groups).filter(g => g.length > 1);
-  }, [library]);
+  const dupGroups = useMemo(() => findDuplicateGroups(library), [library]);
 
   const orderIndex = useMemo(() => new Map(songs.map((s, i) => [s.file, i])), [songs]);
 
@@ -548,20 +500,13 @@ export default function LibraryTab({
 
 
 
-  const toggleDupSelection = (gk: string, file: string) => {
-    setDupSelections(prev => { const s = new Set(prev[gk] ?? []); if (s.has(file)) { s.delete(file); } else { s.add(file); } return { ...prev, [gk]: s }; });
-  };
-
-  const handleDeleteDups = useCallback(async (gk: string) => {
-    const files = [...(dupSelections[gk] ?? [])];
+  const handleDeleteDups = useCallback(async (files: string[], replacements: Record<string, string>) => {
     if (!files.length) return;
-    setDeleting(true);
     if (await removeTracksFromLibrary(files, songsByFile)) {
+      if (Object.keys(replacements).length) onReplaceInPlaylists?.(replacements);
       onRemoveTracks?.(files);
-      setDupSelections(prev => { const n = { ...prev }; delete n[gk]; return n; });
     }
-    setDeleting(false);
-  }, [dupSelections, onRemoveTracks, songsByFile]);
+  }, [onRemoveTracks, onReplaceInPlaylists, songsByFile]);
 
   const handleRowContextMenu = (e: React.MouseEvent, song: Song) => {
     e.preventDefault();
@@ -579,12 +524,12 @@ export default function LibraryTab({
       <div className="h-full flex flex-col">
         <div className="flex-1 flex flex-col items-center justify-center gap-4">
           <svg width="52" height="52" viewBox="0 0 52 52" fill="none">
-            <circle cx="26" cy="26" r="22" stroke="#2c2c42" strokeWidth="4" />
-            <circle cx="26" cy="26" r="22" stroke="#7c3aed" strokeWidth="4" strokeLinecap="round"
+            <circle cx="26" cy="26" r="22" stroke={palette['line']} strokeWidth="4" />
+            <circle cx="26" cy="26" r="22" stroke={palette['signal']} strokeWidth="4" strokeLinecap="round"
               strokeDasharray="138.2" strokeDashoffset="103.7"
               style={{ transformOrigin: "26px 26px", animation: "spin 1.1s linear infinite" }} />
           </svg>
-          <p className="text-sm text-[#9aa8ba]">Loading library…</p>
+          <p className="text-sm text-ink-4">Loading library…</p>
         </div>
       </div>
     );
@@ -594,7 +539,7 @@ export default function LibraryTab({
     return (
       <div className="h-full flex flex-col items-center justify-center gap-2">
         <span className="text-3xl">🎵</span>
-        <p className="text-sm text-[#9aa8ba]">No library loaded yet.</p>
+        <p className="text-sm text-ink-4">No library loaded yet.</p>
       </div>
     );
   }
@@ -609,65 +554,29 @@ export default function LibraryTab({
       </div>
 
 
-      {/* Duplicates banner */}
-      {dupGroups.length > 0 && (
-        <div className="flex-shrink-0 mx-4 mt-2 rounded-xl border border-[#ef4444]/30 bg-[#ef4444]/5 overflow-hidden">
-          <button type="button" className="w-full flex items-center gap-2 px-4 py-2 cursor-pointer hover:bg-[#ef4444]/5 transition-colors" onClick={() => setDupsOpen(o => !o)}>
-            <span className="text-[#ef4444]/80 text-xs">⚠</span>
-            <span className="text-xs font-semibold text-[#ef4444]/80">{dupGroups.length} duplicate group{dupGroups.length > 1 ? "s" : ""} found</span>
-            <span className="ml-auto text-[10px] text-[#ef4444]/50">{dupsOpen ? "▲" : "▼"}</span>
-          </button>
-          {dupsOpen && (
-            <div className="border-t border-[#ef4444]/20 divide-y divide-[#2c2c42] max-h-48 overflow-y-auto">
-              {dupGroups.map(group => {
-                const gk = dupKey(group[0]);
-                const sel = dupSelections[gk] ?? new Set<string>();
-                return (
-                  <div key={gk} className="px-4 py-3">
-                    <p className="text-xs font-semibold text-[#e2e8f0] mb-2">{group[0].artist} — {group[0].title}</p>
-                    <div className="flex flex-col gap-1.5 mb-2.5">
-                      {group.map(s => (
-                        <label key={s.file} className="flex items-center gap-3 cursor-pointer group/dup">
-                          <input type="checkbox" checked={sel.has(s.file)} onChange={() => toggleDupSelection(gk, s.file)} className="w-3.5 h-3.5 accent-[#ef4444] cursor-pointer flex-shrink-0" />
-                          <span className={`text-[10px] font-mono truncate flex-1 transition-colors ${sel.has(s.file) ? "text-[#ef4444]/70 line-through" : "text-[#9aa8ba] group-hover/dup:text-[#ccd6e2]"}`} title={s.filePath ?? s.file}>{s.filePath ?? s.file}</span>
-                          <DupPlaylists sources={whereIs(s)} />
-                          <span className="text-[10px] text-[#7d8ba0] whitespace-nowrap">{s.bpm} BPM · {s.duration != null ? fmt(s.duration) : "—"}</span>
-                        </label>
-                      ))}
-                    </div>
-                    {sel.size > 0 && (
-                      <button type="button" disabled={deleting} onClick={() => handleDeleteDups(gk)} className="text-[10px] px-2.5 py-1 rounded-md border border-[#ef4444]/40 text-[#ef4444]/80 hover:bg-[#ef4444]/10 transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed">
-                        {deleting ? "Deleting…" : `Delete ${sel.size} selected`}
-                      </button>
-                    )}
-                  </div>
-                );
-              })}
-            </div>
-          )}
-        </div>
-      )}
+      {/* Duplicates */}
+      <DuplicatesPanel groups={dupGroups} whereIs={whereIs} onDelete={handleDeleteDups} />
 
       {/* Selection toolbar */}
       {selected.size > 0 && (editMode || selected.size > 1) && (
-        <div className="flex-shrink-0 mx-4 mt-2 flex flex-col gap-2 px-3 py-2 rounded-xl bg-[#7c3aed]/10 border border-[#7c3aed]/30">
+        <div className="flex-shrink-0 mx-4 mt-2 flex flex-col gap-2 px-3 py-2 rounded-xl bg-signal/10 border border-signal/30">
           <div className="flex items-center gap-2 flex-wrap">
-            <span className="text-xs font-semibold text-[#a78bfa]">{selected.size} track{selected.size > 1 ? "s" : ""} selected</span>
+            <span className="text-xs font-semibold text-signal-soft">{selected.size} track{selected.size > 1 ? "s" : ""} selected</span>
             {onSendToGenerator && (
-              <button type="button" onClick={() => { onSendToGenerator([...selected]); setSelected(new Set()); }} className="text-xs px-2.5 py-1 rounded-md bg-[#7c3aed] text-white hover:bg-[#6d28d9] transition-colors cursor-pointer">
+              <button type="button" onClick={() => { onSendToGenerator([...selected]); setSelected(new Set()); }} className="text-xs px-2.5 py-1 rounded-md bg-signal text-on-signal hover:bg-signal-strong transition-colors cursor-pointer">
                 Use in Set Generator
               </button>
             )}
             {onNewPlaylistFromSelection && (
               <button type="button" onClick={() => { onNewPlaylistFromSelection(rows.filter(r => selected.has(r.file)).map(r => r.file)); setSelected(new Set()); }}
-                className="text-xs px-2.5 py-1 rounded-md border border-[#7c3aed]/50 text-[#a78bfa] hover:bg-[#7c3aed]/10 transition-colors cursor-pointer">
-                New Playlist
+                className="text-xs px-2.5 py-1 rounded-md border border-signal/50 text-signal-soft hover:bg-signal/10 transition-colors cursor-pointer">
+                New playlist
               </button>
             )}
             {onRemoveFromView && (
               <button type="button" onClick={() => { onRemoveFromView([...selected]); setSelected(new Set()); }}
-                className="text-xs px-2.5 py-1 rounded-md border border-[#2c2c42] text-[#b6c2d0] hover:text-[#ef4444] hover:border-[#ef4444]/40 transition-colors cursor-pointer">
-                Remove from Playlist
+                className="text-xs px-2.5 py-1 rounded-md border border-line text-ink-3 hover:text-bad hover:border-bad/40 transition-colors cursor-pointer">
+                Remove from playlist
               </button>
             )}
             <button
@@ -694,7 +603,7 @@ export default function LibraryTab({
                 }
                 setBulkProgress(null);
               }}
-              className="text-xs px-2.5 py-1 rounded-md border border-[#2c2c42] text-[#b6c2d0] hover:text-[#ccd6e2] hover:border-[#424f63] transition-colors cursor-pointer disabled:opacity-50"
+              className="text-xs px-2.5 py-1 rounded-md border border-line text-ink-3 hover:text-ink-2 hover:border-line-2 transition-colors cursor-pointer disabled:opacity-50"
             >
               {bulkProgress ? `Re-analyzing ${bulkProgress.done}/${bulkProgress.total}…` : 'Re-analyze'}
             </button>
@@ -709,20 +618,20 @@ export default function LibraryTab({
                 }
                 setBulkBpmOpen(o => !o);
               }}
-              className={`text-xs px-2.5 py-1 rounded-md border transition-colors cursor-pointer ${bulkBpmOpen ? 'border-[#7c3aed]/60 text-[#a78bfa] bg-[#7c3aed]/10' : 'border-[#2c2c42] text-[#b6c2d0] hover:text-[#ccd6e2] hover:border-[#424f63]'}`}
+              className={`text-xs px-2.5 py-1 rounded-md border transition-colors cursor-pointer ${bulkBpmOpen ? 'border-signal/60 text-signal-soft bg-signal/10' : 'border-line text-ink-3 hover:text-ink-2 hover:border-line-2'}`}
             >
               Re-analyze BPM range…
             </button>
             <button type="button" onClick={() => startAutoTag([...selected])}
               title="Look up artist, title, album, label, catalog #, year, genre and ISRC online (MusicBrainz, Discogs) and from the files. You review before anything is saved."
-              className="text-xs px-2.5 py-1 rounded-md border border-[#2c2c42] text-[#b6c2d0] hover:text-[#a78bfa] hover:border-[#7c3aed]/40 transition-colors cursor-pointer">
+              className="text-xs px-2.5 py-1 rounded-md border border-line text-ink-3 hover:text-signal-soft hover:border-signal/40 transition-colors cursor-pointer">
               Auto-tag
             </button>
             {getAccessToken() && (
               <button type="button" disabled={!!aiGenreProgress || aiGenreApplying}
                 onClick={() => { void runAiGenres([...selected]); }}
                 title="Suggest genres for the selected tracks with AI (your OpenAI key). You review before anything is saved."
-                className="text-xs px-2.5 py-1 rounded-md border border-[#2c2c42] text-[#b6c2d0] hover:text-[#a78bfa] hover:border-[#7c3aed]/40 transition-colors cursor-pointer disabled:opacity-50">
+                className="text-xs px-2.5 py-1 rounded-md border border-line text-ink-3 hover:text-signal-soft hover:border-signal/40 transition-colors cursor-pointer disabled:opacity-50">
                 {aiGenreProgress ? `✦ Genres ${aiGenreProgress.done}/${aiGenreProgress.total}…` : '✦ AI genres'}
               </button>
             )}
@@ -740,14 +649,14 @@ export default function LibraryTab({
                     } catch { /* ignore */ }
                   }
                 }}
-                className="text-xs px-2.5 py-1 rounded-md border border-[#2c2c42] text-[#b6c2d0] hover:text-[#a78bfa] hover:border-[#7c3aed]/40 transition-colors cursor-pointer disabled:opacity-50 tabular-nums">
+                className="text-xs px-2.5 py-1 rounded-md border border-line text-ink-3 hover:text-signal-soft hover:border-signal/40 transition-colors cursor-pointer disabled:opacity-50 tabular-nums">
                 {mult === 2 ? '×2 BPM' : '÷2 BPM'}
               </button>
             ))}
-            <button type="button" onClick={() => { setSelected(new Set()); setBulkBpmOpen(false); setAiGenres(null); setAiGenreError(""); }} className="ml-auto text-[10px] text-[#b6c2d0] hover:text-[#ccd6e2] transition-colors cursor-pointer">Clear</button>
+            <button type="button" onClick={() => { setSelected(new Set()); setBulkBpmOpen(false); setAiGenres(null); setAiGenreError(""); }} className="ml-auto text-[10px] text-ink-3 hover:text-ink-2 transition-colors cursor-pointer">Clear</button>
           </div>
           {bulkBpmOpen && (
-            <div className="flex flex-col gap-2 pt-2 border-t border-[#7c3aed]/20">
+            <div className="flex flex-col gap-2 pt-2 border-t border-signal/20">
               {/* Genre presets */}
               <div className="flex flex-wrap gap-1">
                 {Object.entries(GENRE_BPM_PRESETS).map(([label, range]) => (
@@ -757,8 +666,8 @@ export default function LibraryTab({
                     onClick={() => { setBulkBpmMin(String(range.min)); setBulkBpmMax(String(range.max)); }}
                     className={`text-[10px] px-2 py-0.5 rounded border transition-colors cursor-pointer
                       ${bulkBpmMin === String(range.min) && bulkBpmMax === String(range.max)
-                        ? 'border-[#7c3aed] text-[#a78bfa] bg-[#7c3aed]/15'
-                        : 'border-[#363650] text-[#9aa8ba] hover:text-[#ccd6e2] hover:border-[#424f63]'}`}
+                        ? 'border-signal text-signal-soft bg-signal/15'
+                        : 'border-line-2 text-ink-4 hover:text-ink-2 hover:border-line-2'}`}
                   >
                     {label} <span className="opacity-50">{range.min}–{range.max}</span>
                   </button>
@@ -766,12 +675,12 @@ export default function LibraryTab({
               </div>
               {/* Manual inputs + run */}
               <div className="flex items-center gap-2 flex-wrap">
-                <span className="text-[10px] text-[#b6c2d0]">BPM range</span>
+                <span className="text-[10px] text-ink-3">BPM range</span>
                 <input type="number" placeholder="Min" value={bulkBpmMin} onChange={e => setBulkBpmMin(e.target.value)}
-                  className="w-16 rounded px-2 py-1 text-xs text-[#e2e8f0] bg-[#1c1c2e] border border-[#363650] focus:outline-none focus:border-[#7c3aed] text-center" />
-                <span className="text-[#9aa8ba] text-xs">–</span>
+                  className="w-16 rounded px-2 py-1 text-xs text-ink bg-raised border border-line-2 focus:outline-none focus:border-signal text-center" />
+                <span className="text-ink-4 text-xs">–</span>
                 <input type="number" placeholder="Max" value={bulkBpmMax} onChange={e => setBulkBpmMax(e.target.value)}
-                  className="w-16 rounded px-2 py-1 text-xs text-[#e2e8f0] bg-[#1c1c2e] border border-[#363650] focus:outline-none focus:border-[#7c3aed] text-center" />
+                  className="w-16 rounded px-2 py-1 text-xs text-ink bg-raised border border-line-2 focus:outline-none focus:border-signal text-center" />
                 <button
                   type="button"
                   disabled={!!bulkProgress}
@@ -797,7 +706,7 @@ export default function LibraryTab({
                     setBulkProgress(null);
                     setBulkBpmOpen(false);
                   }}
-                  className="px-2.5 py-1 text-[10px] rounded border border-[#7c3aed] text-[#a78bfa] hover:bg-[#7c3aed]/10 transition-colors cursor-pointer disabled:opacity-50"
+                  className="px-2.5 py-1 text-[10px] rounded border border-signal text-signal-soft hover:bg-signal/10 transition-colors cursor-pointer disabled:opacity-50"
                 >
                   {bulkProgress ? `${bulkProgress.done}/${bulkProgress.total}…` : 'Re-analyze'}
                 </button>
@@ -805,7 +714,7 @@ export default function LibraryTab({
             </div>
           )}
           {aiGenreError && !aiGenreProgress && (
-            <p className="text-[10px] text-[#f59e0b] pt-1">✦ {aiGenreError}</p>
+            <p className="text-[10px] text-warn pt-1">✦ {aiGenreError}</p>
           )}
           {aiGenres && aiGenres.size > 0 && (() => {
             const changes = [...aiGenres].flatMap(([file, suggested]) => {
@@ -814,40 +723,40 @@ export default function LibraryTab({
               return song && next ? [{ song, next }] : [];
             });
             return (
-              <div className="flex flex-col gap-2 pt-2 border-t border-[#7c3aed]/20">
+              <div className="flex flex-col gap-2 pt-2 border-t border-signal/20">
                 <div className="flex items-center gap-2 flex-wrap">
-                  <span className="text-[10px] font-semibold uppercase tracking-wider text-[#a78bfa]">✦ AI genres</span>
-                  <span className="text-[10px] text-[#9aa8ba]">{aiGenres.size} of {selected.size} recognised · AI guesses — check before saving</span>
-                  <div className="ml-auto flex rounded-md border border-[#363650] overflow-hidden" role="group" aria-label="How to apply AI genres">
+                  <span className="text-[11px] font-semibold text-signal-soft">✦ AI genres</span>
+                  <span className="text-[10px] text-ink-4">{aiGenres.size} of {selected.size} recognised · AI guesses — check before saving</span>
+                  <div className="ml-auto flex rounded-md border border-line-2 overflow-hidden" role="group" aria-label="How to apply AI genres">
                     {(["add", "replace"] as const).map(m => (
                       <button key={m} type="button" onClick={() => setAiGenreMode(m)} aria-pressed={aiGenreMode === m}
-                        className={`text-[10px] px-2 py-0.5 cursor-pointer ${aiGenreMode === m ? 'bg-[#7c3aed]/25 text-[#e2e8f0]' : 'text-[#9aa8ba] hover:text-[#ccd6e2]'}`}>
+                        className={`text-[10px] px-2 py-0.5 cursor-pointer ${aiGenreMode === m ? 'bg-signal/25 text-ink' : 'text-ink-4 hover:text-ink-2'}`}>
                         {m === "add" ? "Add to existing" : "Replace"}
                       </button>
                     ))}
                   </div>
                 </div>
                 <div className="max-h-40 overflow-y-auto flex flex-col gap-0.5">
-                  {changes.length === 0 && <span className="text-[10px] text-[#9aa8ba]">No changes — the tracks already have these genres.</span>}
+                  {changes.length === 0 && <span className="text-[10px] text-ink-4">No changes — the tracks already have these genres.</span>}
                   {changes.map(({ song, next }) => (
                     <div key={song.file} className="flex items-baseline gap-2 text-[11px] min-w-0">
-                      <span className="text-[#ccd6e2] truncate max-w-[45%]">{song.artist} — {song.title}</span>
-                      <span className="text-[#9aa8ba] truncate">{song.genres.join(", ") || "—"}</span>
-                      <span className="text-[#9aa8ba]">→</span>
-                      <span className="text-[#a78bfa] truncate">{next.join(", ")}</span>
+                      <span className="text-ink-2 truncate max-w-[45%]">{song.artist} — {song.title}</span>
+                      <span className="text-ink-4 truncate">{song.genres.join(", ") || "—"}</span>
+                      <span className="text-ink-4">→</span>
+                      <span className="text-signal-soft truncate">{next.join(", ")}</span>
                     </div>
                   ))}
                 </div>
                 <div className="flex items-center gap-2">
                   <button type="button" disabled={aiGenreApplying || changes.length === 0} onClick={() => { void applyAiGenres(); }}
-                    className="px-2.5 py-1 text-[10px] rounded border border-[#7c3aed] text-[#a78bfa] hover:bg-[#7c3aed]/10 transition-colors cursor-pointer disabled:opacity-50">
+                    className="px-2.5 py-1 text-[10px] rounded border border-signal text-signal-soft hover:bg-signal/10 transition-colors cursor-pointer disabled:opacity-50">
                     {aiGenreApplying ? "Saving…" : `Apply to ${changes.length} track${changes.length === 1 ? "" : "s"}`}
                   </button>
                   <button type="button" disabled={aiGenreApplying} onClick={() => setAiGenres(null)}
-                    className="px-2.5 py-1 text-[10px] rounded border border-[#2c2c42] text-[#b6c2d0] hover:text-[#ccd6e2] cursor-pointer">
+                    className="px-2.5 py-1 text-[10px] rounded border border-line text-ink-3 hover:text-ink-2 cursor-pointer">
                     Discard
                   </button>
-                  <span className="text-[10px] text-[#8d9aab]">MP3 genre tags are updated too.</span>
+                  <span className="text-[10px] text-ink-4">MP3 genre tags are updated too.</span>
                 </div>
               </div>
             );
@@ -857,13 +766,13 @@ export default function LibraryTab({
 
       {viewTitle && (
         <div className="flex-shrink-0 flex items-baseline gap-3 px-4 pt-3">
-          <h2 className="text-lg font-semibold text-[#e2e8f0] truncate">{viewTitle}</h2>
-          <span className="text-xs text-[#9aa8ba] whitespace-nowrap">
+          <h2 className="text-lg font-semibold text-ink truncate">{viewTitle}</h2>
+          <span className="text-xs text-ink-4 whitespace-nowrap">
             {songs.length} track{songs.length === 1 ? "" : "s"}
             {songs.length > 0 && ` · ${fmt(songs.reduce((t, s) => t + (s.duration ?? 0), 0))}`}
           </span>
           {missingCount > 0 && (
-            <span className="text-[10px] text-[#f59e0b]" title="These tracks are in the playlist but no longer in your library">
+            <span className="text-[10px] text-warn" title="These tracks are in the playlist but no longer in your library">
               {missingCount} missing
             </span>
           )}
@@ -871,34 +780,34 @@ export default function LibraryTab({
             {onSaveOrder && sortKey !== "order" && !search && !activeFilters && songs.length > 1 && (
               <button type="button" onClick={() => { onSaveOrder(rows.map(r => r.file)); setSortKey("order"); setSortAsc(true); }}
                 title="Make this sorted order the playlist's order"
-                className="px-2.5 py-1 text-xs rounded-md border border-[#7c3aed]/50 text-[#a78bfa] hover:bg-[#7c3aed]/10 cursor-pointer">
+                className="px-2.5 py-1 text-xs rounded-md border border-signal/50 text-signal-soft hover:bg-signal/10 cursor-pointer">
                 Save this order
               </button>
             )}
             {onReorder && !canReorder && songs.length > 1 && (
               <button type="button" onClick={() => { setSortKey("order"); setSortAsc(true); setSearch(""); setFilters(DEFAULT_FILTERS); }}
-                className="text-[10px] text-[#9aa8ba] hover:text-[#a78bfa] cursor-pointer">
+                className="text-[10px] text-ink-4 hover:text-signal-soft cursor-pointer">
                 Sort by # to reorder
               </button>
             )}
             {onEditRules && (
               <button type="button" onClick={onEditRules}
-                className="px-2.5 py-1 text-xs rounded-md border border-[#363650] text-[#ccd6e2] hover:text-[#e2e8f0] hover:border-[#7c3aed] cursor-pointer">
+                className="px-2.5 py-1 text-xs rounded-md border border-line-2 text-ink-2 hover:text-ink hover:border-signal cursor-pointer">
                 ⚙ Edit Rules
               </button>
             )}
             {onPlay && songs.length > 0 && (
               <>
                 <button type="button" onClick={() => onPlay(rows.map(r => r.file), 0)} aria-label={`Play ${viewTitle ?? "all"}`}
-                  className="px-2.5 py-1 text-xs rounded-md border border-[#363650] text-[#e2e8f0] hover:border-[#7c3aed] cursor-pointer">▶ Play</button>
+                  className="px-2.5 py-1 text-xs rounded-md border border-line-2 text-ink hover:border-signal cursor-pointer">▶ Play</button>
                 <button type="button" onClick={() => onPlay(shuffleOrder(rows.map(r => r.file)), 0)} aria-label={`Shuffle ${viewTitle ?? "all"}`}
-                  className="px-2.5 py-1 text-xs rounded-md border border-[#363650] text-[#ccd6e2] hover:border-[#7c3aed] cursor-pointer">⤮ Shuffle</button>
+                  className="px-2.5 py-1 text-xs rounded-md border border-line-2 text-ink-2 hover:border-signal cursor-pointer">⤮ Shuffle</button>
               </>
             )}
             {onGenerateSet && songs.length > 0 && (
               <button type="button" onClick={onGenerateSet}
-                className="px-2.5 py-1 text-xs rounded-md bg-[#7c3aed] text-white hover:bg-[#6d28d9] cursor-pointer">
-                Generate Set
+                className="px-2.5 py-1 text-xs rounded-md bg-signal text-on-signal hover:bg-signal-strong cursor-pointer">
+                Generate set
               </button>
             )}
           </span>
@@ -908,32 +817,32 @@ export default function LibraryTab({
       {/* Search + filter + columns */}
       <div className="flex-shrink-0 flex items-center gap-2 px-4 py-2">
         <input type="text" placeholder="Search title or artist…" value={search} onChange={e => setSearch(e.target.value)}
-          className="flex-1 bg-[#20202e] border border-[#2c2c42] rounded-lg px-3 py-1.5 text-sm text-[#e2e8f0] placeholder-[#6b7a94] focus:outline-none focus:border-[#7c3aed] transition-colors" />
-        {(search || activeFilters) && <span className="text-[10px] text-[#9aa8ba] whitespace-nowrap">{rows.length} / {songs.length}</span>}
+          className="flex-1 bg-raised border border-line rounded-lg px-3 py-1.5 text-sm text-ink placeholder-ink-5 focus:outline-none focus:border-signal transition-colors" />
+        {(search || activeFilters) && <span className="text-[10px] text-ink-4 whitespace-nowrap">{rows.length} / {songs.length}</span>}
         <button type="button" onClick={() => { setEditMode(o => { if (o) setSelected(new Set()); return !o; }); }}
-          className={`px-3 py-1.5 text-xs border rounded-lg transition-colors cursor-pointer flex-shrink-0 ${editMode ? "border-[#7c3aed]/60 text-[#a78bfa] bg-[#7c3aed]/10" : "border-[#2c2c42] text-[#b6c2d0] hover:text-[#ccd6e2]"}`}>
+          className={`px-3 py-1.5 text-xs border rounded-lg transition-colors cursor-pointer flex-shrink-0 ${editMode ? "border-signal/60 text-signal-soft bg-signal/10" : "border-line text-ink-3 hover:text-ink-2"}`}>
           Edit
         </button>
         <button type="button" onClick={() => setFiltersOpen(o => !o)}
-          className={`px-3 py-1.5 text-xs border rounded-lg transition-colors cursor-pointer flex-shrink-0 ${activeFilters ? "border-[#7c3aed]/60 text-[#a78bfa] bg-[#7c3aed]/10" : "border-[#2c2c42] text-[#b6c2d0] hover:text-[#ccd6e2]"}`}>
+          className={`px-3 py-1.5 text-xs border rounded-lg transition-colors cursor-pointer flex-shrink-0 ${activeFilters ? "border-signal/60 text-signal-soft bg-signal/10" : "border-line text-ink-3 hover:text-ink-2"}`}>
           Filter{activeFilters ? " ●" : ""}
         </button>
         {onNewPlaylistFromSelection && (
           <button type="button" disabled={selected.size === 0}
             onClick={() => { onNewPlaylistFromSelection(rows.filter(r => selected.has(r.file)).map(r => r.file)); setSelected(new Set()); }}
             title={selected.size === 0 ? "Select tracks first (click, ⌘-click or ⇧-click rows)" : `New playlist from ${selected.size} selected`}
-            className="px-3 py-1.5 text-xs border border-[#2c2c42] rounded-lg text-[#b6c2d0] hover:text-[#ccd6e2] transition-colors cursor-pointer flex-shrink-0 disabled:opacity-40 disabled:cursor-not-allowed">
-            New Playlist
+            className="px-3 py-1.5 text-xs border border-line rounded-lg text-ink-3 hover:text-ink-2 transition-colors cursor-pointer flex-shrink-0 disabled:opacity-40 disabled:cursor-not-allowed">
+            New playlist
           </button>
         )}
         <div className="relative flex-shrink-0" ref={colMenuRef}>
-          <button type="button" onClick={() => setColMenuOpen(o => !o)} className="px-3 py-1.5 text-xs border border-[#2c2c42] rounded-lg text-[#b6c2d0] hover:text-[#ccd6e2] transition-colors cursor-pointer">Columns</button>
+          <button type="button" onClick={() => setColMenuOpen(o => !o)} className="px-3 py-1.5 text-xs border border-line rounded-lg text-ink-3 hover:text-ink-2 transition-colors cursor-pointer">Columns</button>
           {colMenuOpen && (
-            <div className="absolute right-0 top-full mt-1 bg-[#20202e] border border-[#363650] rounded-xl shadow-xl z-50 py-1 min-w-[150px]">
+            <div className="absolute right-0 top-full mt-1 bg-raised border border-line-2 rounded-xl shadow-xl z-50 py-1 min-w-[150px]">
               {OPTIONAL_COLS.map(col => (
-                <label key={col.key} className="flex items-center gap-2.5 px-3 py-1.5 hover:bg-[#26263c] cursor-pointer">
-                  <input type="checkbox" checked={visibleCols.has(col.key)} onChange={() => toggleCol(col.key)} className="w-3.5 h-3.5 accent-[#7c3aed] cursor-pointer" />
-                  <span className="text-xs text-[#ccd6e2] flex items-center gap-1.5">{col.label}{col.ai && <AiBadge />}</span>
+                <label key={col.key} className="flex items-center gap-2.5 px-3 py-1.5 hover:bg-raised-2 cursor-pointer">
+                  <input type="checkbox" checked={visibleCols.has(col.key)} onChange={() => toggleCol(col.key)} className="w-3.5 h-3.5 accent-signal cursor-pointer" />
+                  <span className="text-xs text-ink-2 flex items-center gap-1.5">{col.label}{col.ai && <AiBadge />}</span>
                 </label>
               ))}
             </div>
@@ -943,43 +852,43 @@ export default function LibraryTab({
 
       {/* Filter panel */}
       {filtersOpen && (
-        <div className="flex-shrink-0 mx-4 rounded-xl border border-[#2c2c42] bg-[#20202e] px-4 py-3 flex flex-wrap gap-4">
+        <div className="flex-shrink-0 mx-4 rounded-xl border border-line bg-raised px-4 py-3 flex flex-wrap gap-4">
           <div className="flex flex-col gap-1">
-            <span className="text-[10px] uppercase tracking-widest font-semibold text-[#9aa8ba]">BPM</span>
+            <span className="text-[11px] font-semibold text-ink-4">BPM</span>
             <div className="flex items-center gap-1">
-              <input type="number" placeholder="Min" value={filters.bpmMin} onChange={e => setFilters(f => ({ ...f, bpmMin: e.target.value }))} className="w-16 bg-[#1c1c2e] border border-[#2c2c42] rounded px-2 py-1 text-xs text-[#e2e8f0] focus:outline-none focus:border-[#7c3aed]" />
-              <span className="text-[10px] text-[#7d8ba0]">–</span>
-              <input type="number" placeholder="Max" value={filters.bpmMax} onChange={e => setFilters(f => ({ ...f, bpmMax: e.target.value }))} className="w-16 bg-[#1c1c2e] border border-[#2c2c42] rounded px-2 py-1 text-xs text-[#e2e8f0] focus:outline-none focus:border-[#7c3aed]" />
+              <input type="number" placeholder="Min" value={filters.bpmMin} onChange={e => setFilters(f => ({ ...f, bpmMin: e.target.value }))} className="w-16 bg-raised border border-line rounded px-2 py-1 text-xs text-ink focus:outline-none focus:border-signal" />
+              <span className="text-[10px] text-ink-5">–</span>
+              <input type="number" placeholder="Max" value={filters.bpmMax} onChange={e => setFilters(f => ({ ...f, bpmMax: e.target.value }))} className="w-16 bg-raised border border-line rounded px-2 py-1 text-xs text-ink focus:outline-none focus:border-signal" />
             </div>
           </div>
           <div className="flex flex-col gap-1">
-            <span className="text-[10px] uppercase tracking-widest font-semibold text-[#9aa8ba]">Key</span>
-            <select value={filters.key} onChange={e => setFilters(f => ({ ...f, key: e.target.value }))} className="bg-[#1c1c2e] border border-[#2c2c42] rounded px-2 py-1 text-xs text-[#e2e8f0] focus:outline-none focus:border-[#7c3aed] cursor-pointer">
+            <span className="text-[11px] font-semibold text-ink-4">Key</span>
+            <select value={filters.key} onChange={e => setFilters(f => ({ ...f, key: e.target.value }))} className="bg-raised border border-line rounded px-2 py-1 text-xs text-ink focus:outline-none focus:border-signal cursor-pointer">
               <option value="">Any</option>
               {uniqueKeys.map(k => <option key={k} value={k}>{k}</option>)}
             </select>
           </div>
           <div className="flex flex-col gap-1">
-            <span className="text-[10px] uppercase tracking-widest font-semibold text-[#9aa8ba]">Energy {filters.energyMin}–{filters.energyMax}</span>
+            <span className="text-[11px] font-semibold text-ink-4">Energy {filters.energyMin}–{filters.energyMax}</span>
             <div className="flex items-center gap-2">
-              <input type="range" min={0} max={100} value={filters.energyMin} onChange={e => setFilters(f => ({ ...f, energyMin: Math.min(Number(e.target.value), f.energyMax) }))} className="w-20 accent-[#7c3aed] cursor-pointer" />
-              <input type="range" min={0} max={100} value={filters.energyMax} onChange={e => setFilters(f => ({ ...f, energyMax: Math.max(Number(e.target.value), f.energyMin) }))} className="w-20 accent-[#7c3aed] cursor-pointer" />
+              <input type="range" min={0} max={100} value={filters.energyMin} onChange={e => setFilters(f => ({ ...f, energyMin: Math.min(Number(e.target.value), f.energyMax) }))} className="w-20 accent-signal cursor-pointer" />
+              <input type="range" min={0} max={100} value={filters.energyMax} onChange={e => setFilters(f => ({ ...f, energyMax: Math.max(Number(e.target.value), f.energyMin) }))} className="w-20 accent-signal cursor-pointer" />
             </div>
           </div>
           <div className="flex flex-col gap-1">
-            <span className="text-[10px] uppercase tracking-widest font-semibold text-[#9aa8ba]">Genre</span>
-            <input type="text" placeholder="contains…" value={filters.genre} onChange={e => setFilters(f => ({ ...f, genre: e.target.value }))} className="w-28 bg-[#1c1c2e] border border-[#2c2c42] rounded px-2 py-1 text-xs text-[#e2e8f0] focus:outline-none focus:border-[#7c3aed]" />
+            <span className="text-[11px] font-semibold text-ink-4">Genre</span>
+            <input type="text" placeholder="contains…" value={filters.genre} onChange={e => setFilters(f => ({ ...f, genre: e.target.value }))} className="w-28 bg-raised border border-line rounded px-2 py-1 text-xs text-ink focus:outline-none focus:border-signal" />
           </div>
           <div className="flex flex-col gap-1">
-            <span className="text-[10px] uppercase tracking-widest font-semibold text-[#9aa8ba]">Show</span>
+            <span className="text-[11px] font-semibold text-ink-4">Show</span>
             <label className="flex items-center gap-2 cursor-pointer">
-              <input type="checkbox" checked={filters.missingOnly} onChange={e => setFilters(f => ({ ...f, missingOnly: e.target.checked }))} className="w-3.5 h-3.5 accent-[#7c3aed] cursor-pointer" />
-              <span className="text-xs text-[#ccd6e2]">Missing data only</span>
+              <input type="checkbox" checked={filters.missingOnly} onChange={e => setFilters(f => ({ ...f, missingOnly: e.target.checked }))} className="w-3.5 h-3.5 accent-signal cursor-pointer" />
+              <span className="text-xs text-ink-2">Missing data only</span>
             </label>
           </div>
           {activeFilters && (
             <div className="flex flex-col justify-end">
-              <button type="button" onClick={() => setFilters(DEFAULT_FILTERS)} className="text-[10px] text-[#b6c2d0] hover:text-[#ccd6e2] transition-colors cursor-pointer">Clear filters</button>
+              <button type="button" onClick={() => setFilters(DEFAULT_FILTERS)} className="text-[10px] text-ink-3 hover:text-ink-2 transition-colors cursor-pointer">Clear filters</button>
             </div>
           )}
         </div>
@@ -990,8 +899,8 @@ export default function LibraryTab({
         className="flex-1 min-h-0 overflow-y-auto mt-2 focus:outline-none"
         onDragLeave={e => { if (!e.currentTarget.contains(e.relatedTarget as Node)) setDropIndex(null); }}>
         <table className="w-full border-collapse">
-          <thead className="bg-[#16161e] sticky top-0 z-10">
-            <tr className="border-b border-[#2c2c42]">
+          <thead className="bg-panel sticky top-0 z-10">
+            <tr className="border-b border-line">
               {ordered && <SortHeader col="order" label="#" {...sh} />}
               <th className="px-2 py-2 w-10" />
               <SortHeader col="title"     label="Title"    {...sh} />
@@ -1004,14 +913,14 @@ export default function LibraryTab({
               {visibleCols.has("year")      && <SortHeader col="year"      label="Year"       {...sh} />}
               {visibleCols.has("comment")   && <SortHeader col="comment"   label="Comment"    {...sh} />}
               {visibleCols.has("dateAdded") && <SortHeader col="dateAdded" label="Date Added" {...sh} />}
-              {visibleCols.has("vibeTags")  && <th className="px-3 py-2 text-left text-[10px] uppercase tracking-widest font-semibold text-[#9aa8ba]"><span className="flex items-center gap-1">Vibe <AiBadge /></span></th>}
-              {visibleCols.has("moodTags")  && <th className="px-3 py-2 text-left text-[10px] uppercase tracking-widest font-semibold text-[#9aa8ba]"><span className="flex items-center gap-1">Mood <AiBadge /></span></th>}
-              {visibleCols.has("vocalType") && <th className="px-3 py-2 text-left text-[10px] uppercase tracking-widest font-semibold text-[#9aa8ba]"><span className="flex items-center gap-1">Vocal <AiBadge /></span></th>}
-              {visibleCols.has("playlists") && <th className="px-3 py-2 text-left text-[10px] uppercase tracking-widest font-semibold text-[#9aa8ba]">Playlists</th>}
+              {visibleCols.has("vibeTags")  && <th className="px-3 py-2 text-left text-[11px] font-semibold text-ink-4"><span className="flex items-center gap-1">Vibe <AiBadge /></span></th>}
+              {visibleCols.has("moodTags")  && <th className="px-3 py-2 text-left text-[11px] font-semibold text-ink-4"><span className="flex items-center gap-1">Mood <AiBadge /></span></th>}
+              {visibleCols.has("vocalType") && <th className="px-3 py-2 text-left text-[11px] font-semibold text-ink-4"><span className="flex items-center gap-1">Vocal <AiBadge /></span></th>}
+              {visibleCols.has("playlists") && <th className="px-3 py-2 text-left text-[11px] font-semibold text-ink-4">Playlists</th>}
               <th className="px-3 py-2 w-8" />
             </tr>
           </thead>
-          <tbody className="divide-y divide-[#2c2c42]">
+          <tbody className="divide-y divide-line">
             {vTopPad > 0 && <tr style={{ height: vTopPad }}><td colSpan={99} /></tr>}
             {rows.slice(vStart, vEnd).map((song, relIdx) => {
               const idx = vStart + relIdx;
@@ -1026,8 +935,8 @@ export default function LibraryTab({
                 <tr
                   key={song.file}
                   ref={isFirst ? missingRowRef : undefined}
-                  className={`group transition-colors cursor-default select-none ${isSelected ? "bg-[#7c3aed]/10" : isPlaying ? "bg-[#7c3aed]/5" : "hover:bg-[#1c1c2e]"}`}
-                  style={dropIndex === idx ? { boxShadow: "inset 0 2px 0 #7c3aed" } : dropIndex === idx + 1 && idx === rows.length - 1 ? { boxShadow: "inset 0 -2px 0 #7c3aed" } : undefined}
+                  className={`group transition-colors cursor-default select-none ${isSelected ? "bg-signal/10" : isPlaying ? "bg-signal/5" : "hover:bg-raised"}`}
+                  style={dropIndex === idx ? { boxShadow: "inset 0 2px 0 var(--color-signal)" } : dropIndex === idx + 1 && idx === rows.length - 1 ? { boxShadow: "inset 0 -2px 0 var(--color-signal)" } : undefined}
                   draggable={!inlineEdit}
                   onDragStart={e => handleRowDragStart(e, song)}
                   onDragOver={e => handleRowDragOver(e, idx)}
@@ -1040,7 +949,7 @@ export default function LibraryTab({
                 >
                   {ordered && (
                     <td className="px-2 py-1.5 w-10 text-right">
-                      <span className={`text-xs tabular-nums ${canReorder ? "text-[#9aa8ba] cursor-grab" : "text-[#7d8ba0]"}`} title={canReorder ? "Drag to reorder" : undefined}>
+                      <span className={`text-xs tabular-nums ${canReorder ? "text-ink-4 cursor-grab" : "text-ink-5"}`} title={canReorder ? "Drag to reorder" : undefined}>
                         {(orderIndex.get(song.file) ?? 0) + 1}
                       </span>
                     </td>
@@ -1050,78 +959,78 @@ export default function LibraryTab({
                     <AlbumArt filePath={song.filePath} />
                     {isPlaying && (
                       <div className="absolute inset-0 flex items-center justify-center bg-black/40 rounded">
-                        <span className="text-[#7c3aed] text-xs">▶</span>
+                        <span className="text-signal text-xs">▶</span>
                       </div>
                     )}
                   </td>
                   {/* Title + waveform + missing chips */}
                   <td className="px-3 py-1.5 max-w-[200px]" onClick={e => e.stopPropagation()}>
                     {inlineEdit?.file === song.file && inlineEdit.field === 'title' ? (
-                      <input autoFocus defaultValue={song.title} onBlur={e => { void handleSave(song.file, { title: e.target.value.trim() || song.title }); setInlineEdit(null); }} onKeyDown={e => { if (e.key === 'Enter') e.currentTarget.blur(); if (e.key === 'Escape') setInlineEdit(null); }} className="w-full bg-transparent border-b border-[#7c3aed] text-sm text-[#e2e8f0] outline-none pb-0.5" />
+                      <input autoFocus defaultValue={song.title} onBlur={e => { void handleSave(song.file, { title: e.target.value.trim() || song.title }); setInlineEdit(null); }} onKeyDown={e => { if (e.key === 'Enter') e.currentTarget.blur(); if (e.key === 'Escape') setInlineEdit(null); }} className="w-full bg-transparent border-b border-signal text-sm text-ink outline-none pb-0.5" />
                     ) : (
-                      <span className="text-sm text-[#e2e8f0] block truncate cursor-text hover:text-white transition-colors" onClick={() => setInlineEdit({ file: song.file, field: 'title' })}>{song.title || "—"}</span>
+                      <span className="text-sm text-ink block truncate cursor-text hover:text-ink transition-colors" onClick={() => setInlineEdit({ file: song.file, field: 'title' })}>{song.title || "—"}</span>
                     )}
                     {song.waveform && song.waveform.length > 0 && (
                       <WaveformBar waveform={song.waveform} frequencyWaveform={song.frequencyWaveform} vocalTimeline={song.vocalTimeline} height={18} className="mt-0.5 opacity-60 group-hover:opacity-90 transition-opacity" />
                     )}
                     {isMissing && (
                       <div className="flex gap-1 mt-0.5 flex-wrap">
-                        {missingFields.map(f => <span key={f} className="text-[10px] px-1 py-0.5 rounded bg-[#ef4444]/15 text-[#ef4444] border border-[#ef4444]/30 leading-none font-medium">No {f}</span>)}
+                        {missingFields.map(f => <span key={f} className="text-[10px] px-1 py-0.5 rounded bg-bad/15 text-bad border border-bad/30 leading-none font-medium">No {f}</span>)}
                       </div>
                     )}
                   </td>
                   <td className="px-3 py-1.5 max-w-[160px]" onClick={e => e.stopPropagation()}>
                     {inlineEdit?.file === song.file && inlineEdit.field === 'artist' ? (
-                      <input autoFocus defaultValue={song.artist} onBlur={e => { void handleSave(song.file, { artist: e.target.value.trim() || song.artist }); setInlineEdit(null); }} onKeyDown={e => { if (e.key === 'Enter') e.currentTarget.blur(); if (e.key === 'Escape') setInlineEdit(null); }} className="w-full bg-transparent border-b border-[#7c3aed] text-sm text-[#ccd6e2] outline-none pb-0.5" />
+                      <input autoFocus defaultValue={song.artist} onBlur={e => { void handleSave(song.file, { artist: e.target.value.trim() || song.artist }); setInlineEdit(null); }} onKeyDown={e => { if (e.key === 'Enter') e.currentTarget.blur(); if (e.key === 'Escape') setInlineEdit(null); }} className="w-full bg-transparent border-b border-signal text-sm text-ink-2 outline-none pb-0.5" />
                     ) : (
-                      <span className="text-sm text-[#ccd6e2] block truncate cursor-text hover:text-[#e2e8f0] transition-colors" onClick={() => setInlineEdit({ file: song.file, field: 'artist' })}>{song.artist || "—"}</span>
+                      <span className="text-sm text-ink-2 block truncate cursor-text hover:text-ink transition-colors" onClick={() => setInlineEdit({ file: song.file, field: 'artist' })}>{song.artist || "—"}</span>
                     )}
                   </td>
                   <td className="px-3 py-1.5 whitespace-nowrap">
-                    <span className={`text-xs tabular-nums font-medium ${song.bpm === 0 ? "text-[#ef4444]/70" : "text-[#ccd6e2]"}`}>{song.bpm === 0 ? "—" : Math.round(song.bpm)}</span>
+                    <span className={`text-xs tabular-nums font-medium ${song.bpm === 0 ? "text-bad/70" : "text-ink-2"}`}>{song.bpm === 0 ? "—" : Math.round(song.bpm)}</span>
                   </td>
                   <td className="px-3 py-1.5 whitespace-nowrap">
                     {song.camelot && song.camelot !== "Unknown"
                       ? <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded" style={{ backgroundColor: cc + "26", color: cc, border: `1px solid ${cc}66` }} title={song.key}>{song.camelot}</span>
-                      : <span className="text-[10px] text-[#ef4444]/60">—</span>}
+                      : <span className="text-[10px] text-bad/60">—</span>}
                   </td>
                   <td className="px-3 py-1.5">
                     <div className="flex items-center gap-1.5">
-                      <div className="w-12 h-1.5 bg-[#2c2c42] rounded-full overflow-hidden">
+                      <div className="w-12 h-1.5 bg-line rounded-full overflow-hidden">
                         <div className="h-full rounded-full" style={{ width: `${Math.round(song.energy * 100)}%`, backgroundColor: energyColor(song.energy) }} />
                       </div>
-                      <span className="text-[10px] text-[#9aa8ba] tabular-nums w-6">{Math.round(song.energy * 100)}</span>
+                      <span className="text-[10px] text-ink-4 tabular-nums w-6">{Math.round(song.energy * 100)}</span>
                     </div>
                   </td>
-                  <td className="px-3 py-1.5 max-w-[180px]"><span className="text-xs text-[#b6c2d0] block truncate">{song.genres.join(", ") || "—"}</span></td>
-                  {visibleCols.has("duration")  && <td className="px-3 py-1.5 whitespace-nowrap"><span className="text-xs text-[#9aa8ba] tabular-nums">{song.duration != null ? fmt(song.duration) : "—"}</span></td>}
+                  <td className="px-3 py-1.5 max-w-[180px]"><span className="text-xs text-ink-3 block truncate">{song.genres.join(", ") || "—"}</span></td>
+                  {visibleCols.has("duration")  && <td className="px-3 py-1.5 whitespace-nowrap"><span className="text-xs text-ink-4 tabular-nums">{song.duration != null ? fmt(song.duration) : "—"}</span></td>}
                   {visibleCols.has("year") && (
                     <td className="px-3 py-1.5 whitespace-nowrap" onClick={e => e.stopPropagation()}>
                       {inlineEdit?.file === song.file && inlineEdit.field === 'year' ? (
-                        <input autoFocus type="number" defaultValue={song.year ?? ''} onBlur={e => { const y = parseInt(e.target.value); void handleSave(song.file, { year: y > 0 ? y : undefined }); setInlineEdit(null); }} onKeyDown={e => { if (e.key === 'Enter') e.currentTarget.blur(); if (e.key === 'Escape') setInlineEdit(null); }} className="w-16 bg-transparent border-b border-[#7c3aed] text-xs text-[#9aa8ba] outline-none tabular-nums pb-0.5" />
+                        <input autoFocus type="number" defaultValue={song.year ?? ''} onBlur={e => { const y = parseInt(e.target.value); void handleSave(song.file, { year: y > 0 ? y : undefined }); setInlineEdit(null); }} onKeyDown={e => { if (e.key === 'Enter') e.currentTarget.blur(); if (e.key === 'Escape') setInlineEdit(null); }} className="w-16 bg-transparent border-b border-signal text-xs text-ink-4 outline-none tabular-nums pb-0.5" />
                       ) : (
-                        <span className="text-xs text-[#9aa8ba] tabular-nums cursor-text hover:text-[#ccd6e2] transition-colors" onClick={() => setInlineEdit({ file: song.file, field: 'year' })}>{song.year ?? "—"}</span>
+                        <span className="text-xs text-ink-4 tabular-nums cursor-text hover:text-ink-2 transition-colors" onClick={() => setInlineEdit({ file: song.file, field: 'year' })}>{song.year ?? "—"}</span>
                       )}
                     </td>
                   )}
                   {visibleCols.has("comment") && (
                     <td className="px-3 py-1.5 max-w-[200px]" onClick={e => e.stopPropagation()}>
                       {inlineEdit?.file === song.file && inlineEdit.field === 'comment' ? (
-                        <input autoFocus defaultValue={song.comment ?? ''} onBlur={e => { void handleSave(song.file, { comment: e.target.value.trim() || undefined }); setInlineEdit(null); }} onKeyDown={e => { if (e.key === 'Enter') e.currentTarget.blur(); if (e.key === 'Escape') setInlineEdit(null); }} className="w-full bg-transparent border-b border-[#7c3aed] text-xs text-[#9aa8ba] outline-none pb-0.5" />
+                        <input autoFocus defaultValue={song.comment ?? ''} onBlur={e => { void handleSave(song.file, { comment: e.target.value.trim() || undefined }); setInlineEdit(null); }} onKeyDown={e => { if (e.key === 'Enter') e.currentTarget.blur(); if (e.key === 'Escape') setInlineEdit(null); }} className="w-full bg-transparent border-b border-signal text-xs text-ink-4 outline-none pb-0.5" />
                       ) : (
-                        <span className="text-xs text-[#9aa8ba] block truncate cursor-text hover:text-[#ccd6e2] transition-colors" title={song.comment} onClick={() => setInlineEdit({ file: song.file, field: 'comment' })}>{song.comment || "—"}</span>
+                        <span className="text-xs text-ink-4 block truncate cursor-text hover:text-ink-2 transition-colors" title={song.comment} onClick={() => setInlineEdit({ file: song.file, field: 'comment' })}>{song.comment || "—"}</span>
                       )}
                     </td>
                   )}
-                  {visibleCols.has("dateAdded") && <td className="px-3 py-1.5 whitespace-nowrap"><span className="text-xs text-[#9aa8ba] tabular-nums">{song.dateAdded != null ? fmtDate(song.dateAdded) : "—"}</span></td>}
-                  {visibleCols.has("vibeTags")  && <td className="px-3 py-1.5 max-w-[140px]"><span className="text-[10px] text-[#b6c2d0] block truncate">{song.semanticTags?.vibeTags.join(", ") || "—"}</span></td>}
-                  {visibleCols.has("moodTags")  && <td className="px-3 py-1.5 max-w-[140px]"><span className="text-[10px] text-[#b6c2d0] block truncate">{song.semanticTags?.moodTags.join(", ") || "—"}</span></td>}
-                  {visibleCols.has("vocalType") && <td className="px-3 py-1.5 whitespace-nowrap"><span className="text-[10px] text-[#b6c2d0]">{song.semanticTags?.vocalType ?? "—"}</span></td>}
+                  {visibleCols.has("dateAdded") && <td className="px-3 py-1.5 whitespace-nowrap"><span className="text-xs text-ink-4 tabular-nums">{song.dateAdded != null ? fmtDate(song.dateAdded) : "—"}</span></td>}
+                  {visibleCols.has("vibeTags")  && <td className="px-3 py-1.5 max-w-[140px]"><span className="text-[10px] text-ink-3 block truncate">{song.semanticTags?.vibeTags.join(", ") || "—"}</span></td>}
+                  {visibleCols.has("moodTags")  && <td className="px-3 py-1.5 max-w-[140px]"><span className="text-[10px] text-ink-3 block truncate">{song.semanticTags?.moodTags.join(", ") || "—"}</span></td>}
+                  {visibleCols.has("vocalType") && <td className="px-3 py-1.5 whitespace-nowrap"><span className="text-[10px] text-ink-3">{song.semanticTags?.vocalType ?? "—"}</span></td>}
                   {visibleCols.has("playlists") && (() => {
                     const names = playlistNamesFor?.(song.file) ?? [];
                     return (
                       <td className="px-3 py-1.5 whitespace-nowrap">
-                        <span className={`text-xs tabular-nums ${names.length ? "text-[#a78bfa]" : "text-[#7d8ba0]"}`} title={names.length ? names.join("\n") : "Not in any playlist"}>
+                        <span className={`text-xs tabular-nums ${names.length ? "text-signal-soft" : "text-ink-5"}`} title={names.length ? names.join("\n") : "Not in any playlist"}>
                           {names.length || "—"}
                         </span>
                       </td>
@@ -1133,7 +1042,7 @@ export default function LibraryTab({
                       type="button"
                       disabled={analyzing}
                       onClick={e => { e.stopPropagation(); handleReanalyze(song); }}
-                      className={`transition-opacity text-[#9aa8ba] hover:text-[#ccd6e2] cursor-pointer disabled:cursor-not-allowed disabled:opacity-40 ${isMissing || analyzing ? "opacity-100" : "opacity-0 group-hover:opacity-100"}`}
+                      className={`transition-opacity text-ink-4 hover:text-ink-2 cursor-pointer disabled:cursor-not-allowed disabled:opacity-40 ${isMissing || analyzing ? "opacity-100" : "opacity-0 group-hover:opacity-100"}`}
                       title={isMissing ? `Re-analyze to fix: ${missingFields.join(", ")}` : "Re-analyze audio"}
                     >
                       <span
@@ -1147,7 +1056,7 @@ export default function LibraryTab({
             })}
             {vBotPad > 0 && <tr style={{ height: vBotPad }}><td colSpan={99} /></tr>}
             {rows.length === 0 && (
-              <tr><td colSpan={99} className="px-4 py-12 text-center text-sm text-[#9aa8ba]">
+              <tr><td colSpan={99} className="px-4 py-12 text-center text-sm text-ink-4">
                 {songs.length === 0
                   ? (onReorder ? "This playlist is empty — drag tracks onto it in the sidebar, or right-click tracks → Add to playlist." : "No tracks here.")
                   : "No tracks match your search or filters."}

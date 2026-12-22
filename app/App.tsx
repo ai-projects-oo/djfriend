@@ -1367,7 +1367,7 @@ function AppInner() {
       {isInitializing && (
         <div className="fixed inset-0 z-50 bg-panel flex flex-col items-center justify-center gap-6">
           <img
-            src="/icon.png"
+            src="/icon-mark.png"
             alt="DJFriend"
             style={{
               width: 64,
@@ -1391,7 +1391,7 @@ function AppInner() {
       <header className="app-drag border-b border-line bg-panel sticky top-0 z-40">
         <div className={`h-12 flex items-stretch gap-4 pr-3 ${isMacOS && navigator.userAgent.toLowerCase().includes("electron") ? "pl-[84px]" : "pl-3"}`}>
           <img
-            src="/icon.png"
+            src="/icon-mark.png"
             alt="DJFriend"
             title={libraryName ? `${libraryName} · ${library.length} tracks` : "DJFriend"}
             className="flex-shrink-0 self-center w-6 h-6 rounded-md object-cover"

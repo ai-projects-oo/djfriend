@@ -511,7 +511,7 @@ describe('Apple Music export', () => {
   it('shows what will be exported and what can’t be', () => {
     renderDialog()
     expect(container.textContent).toContain('1 playlist · 1 tracks')
-    click(button('1 track can’t be exported ▾'))
+    click(button('1 track can’t be exported'))
     expect(container.textContent).toContain('Warmup: Artist – Record (vinyl only)')
   })
 

@@ -385,7 +385,7 @@ function normalizeLibraryEnergy(resultsJson: Record<string, AppSong>): void {
 
 async function listAppleMusicPlaylists(): Promise<Array<{ name: string; count: number }>> {
   const rs = String.fromCharCode(30), us = String.fromCharCode(31)
-  const script = `set outputLines to {}\ntell application "Music"\n  repeat with p in (every user playlist)\n    try\n      if class of p is not folder playlist then\n        set pName to (name of p) as text\n        set pCount to (count of tracks of p) as text\n        set end of outputLines to pName & "${us}" & pCount\n      end if\n    end try\n  end repeat\nend tell\nset AppleScript's text item delimiters to "${rs}"\nreturn outputLines as text`
+  const script = `set outputLines to {}\ntell application "Music"\n  repeat with p in (every user playlist)\n    try\n      set sk to none\n      try\n        set sk to special kind of p\n      end try\n      if class of p is not folder playlist and sk is none then\n        set pName to (name of p) as text\n        set pCount to (count of tracks of p) as text\n        set end of outputLines to pName & "${us}" & pCount\n      end if\n    end try\n  end repeat\nend tell\nset AppleScript's text item delimiters to "${rs}"\nreturn outputLines as text`
   const { stdout } = await execFileAsync('osascript', ['-e', script], { maxBuffer: 1 * 1024 * 1024 })
   return (stdout.trim() ? stdout.trim().split(rs) : [])
     .map(row => { const [name, countStr] = row.split(us); return { name: (name ?? '').trim(), count: parseInt(countStr ?? '0', 10) || 0 } })

@@ -60,7 +60,8 @@ function createWindow() {
     minWidth: 900,
     minHeight: 600,
     title: 'DJFriend',
-    ...(process.platform === 'darwin' ? { titleBarStyle: 'hiddenInset' as const } : {}),
+    // Traffic lights centred on the 48px toolbar row (app/App.tsx header h-12)
+    ...(process.platform === 'darwin' ? { titleBarStyle: 'hiddenInset' as const, trafficLightPosition: { x: 18, y: 18 } } : {}),
     webPreferences: {
       nodeIntegration: false,
       contextIsolation: true,

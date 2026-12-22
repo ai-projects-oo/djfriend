@@ -1,4 +1,5 @@
 import { useState, useMemo, useRef, useCallback, useEffect } from "react";
+import { parseSavedColumns } from "../lib/columnPrefs";
 import { energyColor } from "../lib/theme";
 import type { PlaylistLibrary, Song } from "../types";
 import { DRAG_TRACKS, type ContainingSource, type LibraryView } from "../lib/libraryView";
@@ -88,9 +89,9 @@ const OPTIONAL_COLS: { key: OptionalCol; label: string; ai?: boolean }[] = [
   { key: "year",      label: "Year" },
   { key: "comment",   label: "Comment" },
   { key: "dateAdded", label: "Date added" },
-  { key: "vibeTags",  label: "Vibe",  ai: true },
-  { key: "moodTags",  label: "Mood",  ai: true },
-  { key: "vocalType", label: "Vocals", ai: true },
+  { key: "vibeTags",  label: "Vibe (guessed)",  ai: true },
+  { key: "moodTags",  label: "Mood (guessed)",  ai: true },
+  { key: "vocalType", label: "Vocals (guessed)", ai: true },
   { key: "playlists", label: "Playlists" },
 ];
 
@@ -240,8 +241,14 @@ export default function LibraryTab({
   }
   const [search, setSearch]     = useState("");
   const [visibleCols, setVisibleCols] = useState<Set<OptionalCol>>(() => {
-    try { const s = localStorage.getItem(LS_KEY); return s ? new Set(JSON.parse(s) as OptionalCol[]) : new Set(["duration", "comment"] as OptionalCol[]); }
-    catch { return new Set(["duration", "comment"] as OptionalCol[]); }
+    const defaults: OptionalCol[] = ["duration", "comment"];
+    try {
+      const migratedKey = `${LS_KEY}:guessedTagsHidden`;
+      const migrated = localStorage.getItem(migratedKey) === "1";
+      const cols = parseSavedColumns<OptionalCol>(localStorage.getItem(LS_KEY), defaults, migrated);
+      if (!migrated) { localStorage.setItem(LS_KEY, JSON.stringify(cols)); localStorage.setItem(migratedKey, "1"); }
+      return new Set(cols);
+    } catch { return new Set(defaults); }
   });
   const [colMenuOpen, setColMenuOpen]   = useState(false);
   const [filtersOpen, setFiltersOpen]   = useState(false);

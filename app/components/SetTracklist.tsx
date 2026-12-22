@@ -1,4 +1,5 @@
 import { useState, useRef, useEffect } from 'react';
+import { parseSavedColumns } from '../lib/columnPrefs';
 import EmptyState from './EmptyState';
 import type { SetTrack, DJPreferences, CurvePoint } from '../types';
 import TrackRow from './TrackRow';
@@ -25,24 +26,29 @@ const OPTIONAL_COLUMNS: { key: ColumnKey; label: string }[] = [
   { key: 'year',      label: 'Year' },
   { key: 'dateAdded', label: 'Date added' },
   { key: 'comment',   label: 'Comments' },
-  { key: 'vibeTags',  label: 'Vibe' },
-  { key: 'moodTags',  label: 'Mood' },
-  { key: 'vocalType', label: 'Vocals' },
+  { key: 'vibeTags',  label: 'Vibe (guessed)' },
+  { key: 'moodTags',  label: 'Mood (guessed)' },
+  { key: 'vocalType', label: 'Vocals (guessed)' },
   { key: 'waveform',  label: 'Waveform' },
 ];
 
 const LS_KEY = 'djfriend:visibleColumns';
 const DEFAULT_VISIBLE: ColumnKey[] = ['time', 'genre'];
 
+const LS_MIGRATED_KEY = 'djfriend:visibleColumns:guessedTagsHidden';
+
 function loadVisibleColumns(): Set<ColumnKey> {
   try {
-    const raw = localStorage.getItem(LS_KEY);
-    if (raw) {
-      const parsed = JSON.parse(raw) as ColumnKey[];
-      if (Array.isArray(parsed)) return new Set(parsed);
+    const migrated = localStorage.getItem(LS_MIGRATED_KEY) === '1';
+    const cols = parseSavedColumns<ColumnKey>(localStorage.getItem(LS_KEY), DEFAULT_VISIBLE, migrated);
+    if (!migrated) {
+      localStorage.setItem(LS_KEY, JSON.stringify(cols));
+      localStorage.setItem(LS_MIGRATED_KEY, '1');
     }
-  } catch { /* ignore */ }
-  return new Set(DEFAULT_VISIBLE);
+    return new Set(cols);
+  } catch {
+    return new Set(DEFAULT_VISIBLE);
+  }
 }
 
 function saveVisibleColumns(cols: Set<ColumnKey>) {

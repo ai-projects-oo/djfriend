@@ -4,29 +4,35 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>DJFriend | DJ Guide</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&display=swap" rel="stylesheet" />
     <meta name="description" content="Complete guide for DJs: how to load your library, shape the energy curve, generate a set, read fit indicators, swap tracks, and export." />
     <link rel="icon" type="image/png" href="icon.png" />
     <link rel="apple-touch-icon" href="icon.png" />
     <style>
       *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+      /* Archivo's ampersand reads like an "8" — borrow the system one */
+      @font-face { font-family: "DJ Ampersand"; src: local("Helvetica Neue"), local("HelveticaNeue"), local("Segoe UI"), local("Arial"); unicode-range: U+0026; }
       :root {
-        --bg: #0a0a0f;
-        --surface: #111118;
-        --border: #1e1e2e;
-        --purple: #7c3aed;
-        --purple-lt: #a78bfa;
-        --text: #e2e8f0;
-        --muted: #94a3b8;
-        --dim: #64748b;
-        --green: #22c55e;
-        --amber: #f59e0b;
-        --red: #ef4444;
+        --bg: #191816;
+        --surface: #201f1c;
+        --border: #312e2a;
+        --signal: #ffa21f;
+        --signal-soft: #ffc266;
+        --on-signal: #1d1404;
+        --text: #f2ece1;
+        --muted: #c3bbad;
+        --dim: #958d80;
+        --green: #5bcf7f;
+        --amber: #f0cf45;
+        --red: #f0555a;
       }
       html { scroll-behavior: smooth; }
       body {
         background: var(--bg);
         color: var(--text);
-        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        font-family: "DJ Ampersand", "Archivo", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
         line-height: 1.7;
         -webkit-font-smoothing: antialiased;
         overflow-x: hidden;
@@ -39,7 +45,7 @@
         transform: translateX(-50%);
         width: 900px;
         height: 500px;
-        background: radial-gradient(circle, rgba(124,58,237,0.12), transparent 70%);
+        background: radial-gradient(closest-side, rgba(255, 162, 31, 0.12), transparent);
         z-index: -1;
       }
 
@@ -50,7 +56,7 @@
         left: 0;
         height: 3px;
         width: 0%;
-        background: linear-gradient(90deg, var(--purple), var(--purple-lt));
+        background: linear-gradient(90deg, var(--signal), var(--signal-soft));
         z-index: 200;
         transition: width 0.1s linear;
       }
@@ -60,7 +66,7 @@
         top: 0;
         z-index: 100;
         backdrop-filter: blur(20px);
-        background: rgba(10,10,15,0.8);
+        background: rgba(25, 24, 22, 0.85);
         border-bottom: 1px solid var(--border);
         display: flex;
         justify-content: space-between;
@@ -84,7 +90,7 @@
         font-weight: 500;
         transition: color 0.2s;
       }
-      .nav-links a:hover, .nav-links a.active { color: var(--purple-lt); }
+      .nav-links a:hover, .nav-links a.active { color: var(--signal-soft); }
 
       /* Layout */
       .page-wrap {
@@ -124,8 +130,8 @@
         transition: color 0.15s, border-color 0.15s;
         border-radius: 0 6px 6px 0;
       }
-      .toc a:hover { color: var(--purple-lt); border-left-color: var(--purple); }
-      .toc a.active { color: var(--purple-lt); border-left-color: var(--purple); background: rgba(124,58,237,0.08); }
+      .toc a:hover { color: var(--signal-soft); border-left-color: var(--signal); }
+      .toc a.active { color: var(--signal-soft); border-left-color: var(--signal); background: rgba(255, 162, 31,0.08); }
 
       /* Main content */
       .content {
@@ -139,7 +145,7 @@
       }
       .page-hero .tag {
         font-size: 0.65rem;
-        color: var(--purple-lt);
+        color: var(--signal-soft);
         text-transform: uppercase;
         font-weight: 800;
         letter-spacing: 0.1em;
@@ -153,7 +159,7 @@
         line-height: 1.1;
         margin-bottom: 0.75rem;
       }
-      .page-hero h1 span { color: var(--purple-lt); }
+      .page-hero h1 span { color: inherit; }
       .page-hero p { color: var(--muted); font-size: 1.05rem; max-width: 580px; }
 
       hr { border: none; height: 1px; background: var(--border); margin: 3rem 0; }
@@ -162,7 +168,7 @@
       .guide-section { scroll-margin-top: 88px; margin-bottom: 3.5rem; }
       .section-label {
         font-size: 0.65rem;
-        color: var(--purple-lt);
+        color: var(--signal-soft);
         text-transform: uppercase;
         font-weight: 800;
         letter-spacing: 0.1em;
@@ -183,7 +189,7 @@
       }
       .guide-section p { color: var(--muted); margin-bottom: 0.75rem; }
       .guide-section p:last-child { margin-bottom: 0; }
-      .guide-section a { color: var(--purple-lt); text-decoration: none; }
+      .guide-section a { color: var(--signal-soft); text-decoration: none; }
       .guide-section a:hover { text-decoration: underline; }
 
       /* Step list */
@@ -197,20 +203,20 @@
         padding: 1.25rem 1.5rem;
         transition: border-color 0.25s;
       }
-      .step:hover { border-color: rgba(124,58,237,0.4); }
+      .step:hover { border-color: rgba(255, 162, 31,0.4); }
       .step-num {
         flex-shrink: 0;
         width: 32px;
         height: 32px;
         border-radius: 50%;
-        background: rgba(124,58,237,0.15);
-        border: 1px solid rgba(124,58,237,0.3);
+        background: rgba(255, 162, 31,0.15);
+        border: 1px solid rgba(255, 162, 31,0.3);
         display: flex;
         align-items: center;
         justify-content: center;
         font-weight: 800;
         font-size: 0.82rem;
-        color: var(--purple-lt);
+        color: var(--signal-soft);
         margin-top: 2px;
       }
       .step-body { flex: 1; }
@@ -221,20 +227,20 @@
       .tip {
         display: flex;
         gap: 0.9rem;
-        background: rgba(124,58,237,0.08);
-        border: 1px solid rgba(124,58,237,0.2);
-        border-radius: 12px;
+        background: rgba(255, 162, 31,0.08);
+        border: 1px solid rgba(255, 162, 31,0.2);
+        border-radius: 8px;
         padding: 1rem 1.25rem;
         margin: 1.25rem 0;
         font-size: 0.875rem;
         color: var(--muted);
       }
-      .tip svg { flex-shrink: 0; margin-top: 2px; color: var(--purple-lt); }
-      .tip strong { color: var(--purple-lt); }
+      .tip svg { flex-shrink: 0; margin-top: 2px; color: var(--signal-soft); }
+      .tip strong { color: var(--signal-soft); }
 
       .warn {
-        background: rgba(245,158,11,0.08);
-        border-color: rgba(245,158,11,0.25);
+        background: rgba(240, 207, 69,0.08);
+        border-color: rgba(240, 207, 69,0.25);
       }
       .warn svg { color: var(--amber); }
       .warn strong { color: var(--amber); }
@@ -270,11 +276,11 @@
       .source-item {
         background: var(--surface);
         border: 1px solid var(--border);
-        border-radius: 12px;
+        border-radius: 8px;
         padding: 1rem 1.25rem;
         transition: border-color 0.25s;
       }
-      .source-item:hover { border-color: rgba(124,58,237,0.4); }
+      .source-item:hover { border-color: rgba(255, 162, 31,0.4); }
       .source-item h4 {
         display: flex;
         align-items: center;
@@ -305,7 +311,7 @@
         border-top: 1px solid var(--border);
       }
       footer a { color: var(--muted); text-decoration: none; margin: 0 1rem; font-size: 0.875rem; }
-      footer a:hover { color: var(--purple-lt); }
+      footer a:hover { color: var(--signal-soft); }
 
       @media (max-width: 800px) {
         .toc { display: none; }
@@ -388,28 +394,28 @@
           <div class="source-grid">
             <div class="source-item">
               <h4>
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--purple-lt)" stroke-width="2"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--signal-soft)" stroke-width="2"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
                 Local folder
               </h4>
               <p>Click <em>Choose folder</em> and point to any directory. Sub-folders are scanned recursively. Supported: MP3, FLAC, AAC, WAV, M4A, OGG.</p>
             </div>
             <div class="source-item">
               <h4>
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" style="color:var(--purple-lt)"><path d="M17.057 12.781c.032 2.588 2.254 3.462 2.287 3.477-.023.074-.351 1.204-1.151 2.371-.691 1.012-1.411 2.018-2.54 2.038-1.111.02-1.469-.658-2.738-.658-1.27 0-1.666.638-2.718.678-1.091.039-1.911-1.077-2.606-2.079-1.42-2.05-2.505-5.787-1.045-8.311.725-1.254 2.015-2.049 3.411-2.069 1.054-.02 2.049.71 2.693.71.643 0 1.839-.889 3.102-.759.53.021 2.017.213 2.971 1.611-.077.047-1.771 1.033-1.666 3.071z"/></svg>
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" style="color:var(--signal-soft)"><path d="M17.057 12.781c.032 2.588 2.254 3.462 2.287 3.477-.023.074-.351 1.204-1.151 2.371-.691 1.012-1.411 2.018-2.54 2.038-1.111.02-1.469-.658-2.738-.658-1.27 0-1.666.638-2.718.678-1.091.039-1.911-1.077-2.606-2.079-1.42-2.05-2.505-5.787-1.045-8.311.725-1.254 2.015-2.049 3.411-2.069 1.054-.02 2.049.71 2.693.71.643 0 1.839-.889 3.102-.759.53.021 2.017.213 2.971 1.611-.077.047-1.771 1.033-1.666 3.071z"/></svg>
                 Apple Music
               </h4>
               <p>Mac only. Pick any playlist from your Apple Music library — or click <em>Import entire Apple Music library</em> to analyse every local track and bring in all your playlists (grouped by their Music folders) in one go. DJFriend reads the local files directly — no export needed, and tracks it already analysed are skipped.</p>
             </div>
             <div class="source-item">
               <h4>
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--purple-lt)" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 9h6M9 12h6M9 15h4"/></svg>
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--signal-soft)" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 9h6M9 12h6M9 15h4"/></svg>
                 Rekordbox XML
               </h4>
               <p>Export your collection from Rekordbox (<em>File → Export Collection as XML</em>), then import the file. BPM and key tags carry over automatically.</p>
             </div>
             <div class="source-item">
               <h4>
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--purple-lt)" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--signal-soft)" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
                 M3U / TXT
               </h4>
               <p>Drop in any M3U, M3U8, or plain text file (one track per line). Works on the web version too, without audio files.</p>
@@ -545,8 +551,8 @@
           <span class="section-label">07</span>
           <h2>Preferences</h2>
           <p>The generator sidebar contains several controls that shape which tracks are eligible:</p>
-          <h3>Venue &amp; Set Phase</h3>
-          <p>Choose your venue (<em>Club, Bar, Wedding, Festival, Private event</em>) and phase (<em>Warm-up, Peak time, Cool-down, After-party</em>). DJFriend will favour tracks that suit the vibe.</p>
+          <h3>Style</h3>
+          <p>Pick how the generator weighs a transition: <em>Balanced</em> works for most sets, <em>Club</em> favours harmonic mixing, <em>Festival</em> follows the energy curve first, <em>Open format</em> allows bigger jumps for bars and weddings.</p>
           <h3>BPM Range</h3>
           <p>Set a minimum and maximum BPM. Only tracks within this range will be used.</p>
           <h3>Genre Filter</h3>
@@ -731,8 +737,8 @@
           <p>Open Settings via the gear icon in the top-right corner. The main sections:</p>
           <h3>Spotify credentials</h3>
           <p>Enter your Spotify <strong>Client ID</strong> and <strong>Client Secret</strong> to enable genre data and Spotify export. Get them free at <a href="https://developer.spotify.com/dashboard">developer.spotify.com/dashboard</a> — create an app and copy the credentials.</p>
-          <h3>OpenAI (optional)</h3>
-          <p>Paste an <strong>OpenAI API key</strong> (create one at <a href="https://platform.openai.com/api-keys">platform.openai.com/api-keys</a>) to turn on the optional AI features, such as BPM and key estimates for vinyl records. The key is stored only on your device; OpenAI bills per request. Vibe, mood and venue tags are computed locally and work without a key.</p>
+          <h3>AI &amp; vinyl data</h3>
+          <p>Vinyl has no audio file, so DJFriend looks BPM and key up instead. Add a free <strong>GetSongBPM</strong> key (from <a href="https://getsongbpm.com/api">getsongbpm.com/api</a>) to fill them from its database. Optionally add an <strong>OpenAI API key</strong> (<a href="https://platform.openai.com/api-keys">platform.openai.com/api-keys</a>) for genres and estimates when nothing else knows a track — these are marked “AI estimate”. Keys are stored encrypted in your system keychain and only sent to their own service; OpenAI bills per request.</p>
           <h3>Library path</h3>
           <p>Shows the currently loaded folder. Change it here to switch between libraries.</p>
         </section>

@@ -508,7 +508,8 @@ function AppInner() {
     try { localStorage.setItem('djfriend-dj-system', JSON.stringify(sys)); } catch { /* */ }
   }, []);
 
-  const djVinylDecks = vinylDeckCount(djSystem);
+  // Mixed / Vinyl means at least one turntable — an old saved "0" counts as 1
+  const djVinylDecks = discogsMode === 'library' ? vinylDeckCount(djSystem) : Math.max(1, vinylDeckCount(djSystem));
   const turntables: 1 | 2 = djVinylDecks <= 1 ? 1 : 2;
 
   // Build the set of vinyl file paths eligible for the turntable constraint
@@ -607,7 +608,7 @@ function AppInner() {
       case "apple":    return { key: `apple:${v.name}`, title: v.name, ...resolved! };
       case "spotify":  return { key: `spotify:${v.id}`, title: importHistory.find(e => e.id === v.id)?.name ?? "Spotify playlist", ...resolved! };
       case "set":      return { key: `set:${v.id}`, title: history.find(h => h.id === v.id)?.name ?? "Set", ...resolved! };
-      default:         return { key: "all", title: "All Tracks", songs: undefined, missing: 0 };
+      default:         return { key: "all", title: "All tracks", songs: undefined, missing: 0 };
     }
   }, [libraryView, resolveLibraryView, playlistLib, importHistory, history]);
   const activePlaylistId = "playlistId" in libraryViewData ? libraryViewData.playlistId : undefined;
@@ -1829,7 +1830,7 @@ function AppInner() {
                         >
                           <span className="truncate max-w-[160px]">
                             {playlistFilterIds.length === 0
-                              ? "From Playlist"
+                              ? "From playlist"
                               : playlistFilterIds.length === 1
                               ? (playlistFilterIds[0] === "__selection__"
                                   ? `Selection (${librarySelection?.size ?? 0})`
@@ -1948,9 +1949,8 @@ function AppInner() {
                         <div className="flex items-center gap-2">
                           <span className="text-[11px] font-semibold text-ink-3 whitespace-nowrap">Turntables</span>
                           <div className="flex rounded overflow-hidden border border-line-2 text-[10px] font-medium">
-                            {([0, 1, 2] as const).map(n => {
-                              const vinylCount = djSystem.channels.filter(k => k === 'vinyl').length;
-                              const active = vinylCount === n;
+                            {([1, 2] as const).map(n => {
+                              const active = Math.min(2, djVinylDecks) === n;
                               return (
                                 <button key={n} type="button"
                                   onClick={() => {
@@ -2125,15 +2125,16 @@ function AppInner() {
                     ...(commentFilterActive ? [`comment ${prefs.commentFilter!.mode} "${prefs.commentFilter!.text.trim()}"`] : []),
                   ];
                   return (
-                    <div className="bg-raised border border-line rounded-xl overflow-hidden">
+                    <div className="border-b border-line">
                       {/* Toggle header */}
                       <button
                         type="button"
                         onClick={() => setFiltersOpen((o) => !o)}
-                        className="w-full flex items-center justify-between px-5 py-3.5 hover:bg-raised transition-colors cursor-pointer"
+                        aria-expanded={filtersOpen}
+                        className="w-full flex items-center justify-between px-5 py-3.5 hover:bg-raised/50 transition-colors cursor-pointer"
                       >
                         <div className="flex items-center gap-2">
-                          <span className="text-[13px] font-semibold text-ink-3">
+                          <span className="text-[11px] font-semibold text-ink-3">
                             Filters
                           </span>
                           {activeFilterCount > 0 && (
@@ -2619,10 +2620,10 @@ function AppInner() {
                               type="button"
                               onClick={() => setScoringWeights(preset.name === 'Balanced' ? undefined : preset.weights)}
                               title={preset.desc}
-                              className={`text-[10px] px-2.5 py-1 rounded-md border transition-colors cursor-pointer ${
+                              className={`h-7 px-2.5 rounded-md text-xs font-medium border transition-colors cursor-pointer ${
                                 isActive
-                                  ? 'bg-signal/20 border-signal/60 text-signal-soft'
-                                  : 'bg-raised border-line text-ink-3 hover:border-line-2 hover:text-ink-2'
+                                  ? 'bg-signal border-signal text-on-signal'
+                                  : 'bg-transparent border-line-2 text-ink-3 hover:border-ink-6 hover:text-ink'
                               }`}
                             >
                               {preset.name}

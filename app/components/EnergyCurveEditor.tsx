@@ -7,7 +7,8 @@ const SVG_HEIGHT = 180;
 const HANDLE_RADIUS = 5;
 const LED_W = 6;
 const LED_H = 5;
-const PADDING = { top: 16, bottom: 24, left: 8, right: 8 };
+// Left gutter holds the 0/50/100 scale so it never sits under the first curve point
+const PADDING = { top: 16, bottom: 24, left: 30, right: 10 };
 const EPS = 0.001;
 const MIN_SECTION = 0.10; // minimum section width as fraction
 
@@ -232,16 +233,16 @@ export default function EnergyCurveEditor({ points, onChange, setTracks, library
       <div className="relative rounded-lg overflow-hidden border border-line bg-well shadow-[inset_0_1px_0_rgba(0,0,0,0.5)]">
         {/* Y-axis labels */}
         <div
-          className="absolute left-0 top-0 flex flex-col justify-between text-[10px] pointer-events-none"
+          className="absolute left-0 top-0 w-[26px] flex flex-col justify-between items-end text-[10px] font-mono pointer-events-none"
           style={{ height: SVG_HEIGHT, paddingTop: PADDING.top, paddingBottom: PADDING.bottom }}
         >
-          <span className={`pl-1 ${libraryEnergyRange ? 'text-signal' : 'text-ink-5'}`}>
+          <span className={`pr-1 leading-none ${libraryEnergyRange ? 'text-ink-4' : 'text-ink-5'}`} style={{ transform: 'translateY(-50%)' }}>
             {libraryEnergyRange ? Math.round(libraryEnergyRange.max * 100) : '100'}
           </span>
-          <span className="pl-1 text-ink-5">
+          <span className="pr-1 leading-none text-ink-5">
             {libraryEnergyRange ? Math.round(((libraryEnergyRange.min + libraryEnergyRange.max) / 2) * 100) : '50'}
           </span>
-          <span className={`pl-1 ${libraryEnergyRange ? 'text-signal' : 'text-ink-5'}`}>
+          <span className={`pr-1 leading-none ${libraryEnergyRange ? 'text-ink-4' : 'text-ink-5'}`} style={{ transform: 'translateY(50%)' }}>
             {libraryEnergyRange ? Math.round(libraryEnergyRange.min * 100) : '0'}
           </span>
         </div>

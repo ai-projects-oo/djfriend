@@ -434,7 +434,7 @@ describe('LibraryTab playlist view', () => {
     const onGen = vi.fn(), onRules = vi.fn()
     renderTable({ viewKey: 'pl:p1', viewTitle: 'Warmup', viewSongs: songs, ordered: true, onGenerateSet: onGen, onEditRules: onRules })
     click([...container.querySelectorAll('button')].find(b => b.textContent === 'Generate set')!)
-    click([...container.querySelectorAll('button')].find(b => b.textContent === '⚙ Edit Rules')!)
+    click([...container.querySelectorAll('button')].find(b => b.textContent === 'Edit rules')!)
     expect(onGen).toHaveBeenCalledOnce()
     expect(onRules).toHaveBeenCalledOnce()
   })

@@ -53,7 +53,6 @@ import SuggestionsStrip from "./components/SuggestionsStrip";
 import CratesTab from "./components/CratesTab";
 import OnboardingModal from "./components/OnboardingModal";
 import PlayerBar from "./components/PlayerBar";
-import GigFinderTab from "./components/GigFinderTab";
 import LoaderStatus from "./components/LoaderStatus";
 import LibrarySidebar from "./components/LibrarySidebar";
 import type { ContainingSource, LibraryView, SourceItem } from "./lib/libraryView";
@@ -223,7 +222,7 @@ export default function App() {
 
 function AppInner() {
   const [activeTab, setActiveTab] = useState<
-    "Set Generator" | "Library" | "Crates" | "History" | "Gig Finder"
+    "Set Generator" | "Library" | "Crates" | "History"
   >("Library");
   const [history, setHistory] = useState<HistoryEntry[]>(() => {
     try {
@@ -1397,7 +1396,7 @@ function AppInner() {
           />
           {/* Tab nav */}
           <nav className="flex items-stretch" aria-label="Sections">
-          {(["Library", "Set Generator", "History", "Crates", "Gig Finder"] as const).map((tab) => {
+          {(["Library", "Set Generator", "History", "Crates"] as const).map((tab) => {
             const isCratesLocked = tab === "Crates" && !hasDiscogsOAuth;
             const isLocked = isCratesLocked;
             const count =
@@ -4557,12 +4556,6 @@ function AppInner() {
             )}
           </div>
         </div>
-      )}
-
-      {activeTab === "Gig Finder" && (
-        <main className="flex-1 overflow-hidden">
-          <GigFinderTab />
-        </main>
       )}
 
       </div>{/* end tab content wrapper */}

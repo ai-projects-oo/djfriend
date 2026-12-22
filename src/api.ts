@@ -24,8 +24,6 @@ import { upstashStorage } from './relayUpstash.js'
 import type { SemanticTags } from './ai.js'
 import { normalizeBpm } from './normalize-bpm.js'
 import type { IncomingMessage, ServerResponse } from 'http'
-import { readProfile, writeProfile, readLeads, writeLeads, upsertLead, updateLead, deleteLead } from './gigfinder/store.js'
-import type { GigLead } from './gigfinder/types.js'
 import { loadResults, saveResults, forgetResults, resolveResultKeys } from './results-store.js'
 import { liteResults, liteSong } from './waveformLite.js'
 import { validateExportJob, runMusicExport } from './apple-music-export.js'
@@ -2395,98 +2393,6 @@ export function setupMiddlewares(middlewares: MiddlewareApp, songsFolder?: strin
     if (songsFolder) removeFromFile(path.join(songsFolder, 'results.json'))
     removeFromFile(APPLE_RESULTS_PATH)
     res.end(JSON.stringify({ ok: true }))
-  })
-
-  // ─── GigFinder routes ─────────────────────────────────────────────────────
-
-  middlewares.use('/api/gigfinder/profile', async (req, res, next) => {
-    res.setHeader('Content-Type', 'application/json')
-    if (req.method === 'GET') {
-      res.end(JSON.stringify(readProfile()))
-      return
-    }
-    if (req.method === 'PUT') {
-      try {
-        const body = await readJsonBody(req)
-        writeProfile(body as Parameters<typeof writeProfile>[0])
-        res.end(JSON.stringify(readProfile()))
-      } catch (err) { res.statusCode = 400; res.end(JSON.stringify({ error: err instanceof Error ? err.message : 'Bad request' })) }
-      return
-    }
-    next()
-  })
-
-  middlewares.use('/api/gigfinder/leads', async (req, res, next) => {
-    res.setHeader('Content-Type', 'application/json')
-    if (req.method === 'GET') {
-      res.end(JSON.stringify(readLeads()))
-      return
-    }
-    if (req.method === 'POST') {
-      try {
-        const body = await readJsonBody(req) as { venueName?: string; city?: string; country?: string; contact?: Partial<GigLead['contact']>; notes?: string }
-        if (!body.venueName || !body.city || !body.country) {
-          res.statusCode = 400; res.end(JSON.stringify({ error: 'venueName, city, and country are required' })); return
-        }
-        const newLead: GigLead = {
-          id: crypto.randomUUID(),
-          venueName: body.venueName,
-          city: body.city,
-          country: body.country,
-          locationClass: 'LOCAL',
-          opportunityDescription: '',
-          opportunityTier: 'POTENTIAL',
-          genre: { genres: [], confidence: 0, level: 'UNKNOWN', evidenceBullets: [], why: '' },
-          scores: { opportunity: 0, contactability: 0, potentialValue: 0, locationFit: 0, overall: 0 },
-          contact: {
-            confidence: 0,
-            whyThisContact: '',
-            bestChannel: '',
-            bestChannelReason: '',
-            ...(body.contact ?? {}),
-          },
-          whyItFits: [],
-          evidence: [],
-          status: 'NEW',
-          discoveredAt: new Date().toISOString(),
-          ...(body.notes !== undefined ? { notes: body.notes } : {}),
-        }
-        upsertLead(newLead)
-        res.statusCode = 201
-        res.end(JSON.stringify(newLead))
-      } catch (err) { res.statusCode = 400; res.end(JSON.stringify({ error: err instanceof Error ? err.message : 'Bad request' })) }
-      return
-    }
-    if (req.method === 'DELETE') {
-      writeLeads([])
-      res.end(JSON.stringify({ ok: true }))
-      return
-    }
-    next()
-  })
-
-  middlewares.use('/api/gigfinder/leads/', async (req, res, next) => {
-    const urlParts = (req.url ?? '').split('?')[0].split('/')
-    const id = urlParts[urlParts.length - 1]
-    if (!id) { next(); return }
-
-    res.setHeader('Content-Type', 'application/json')
-    if (req.method === 'PUT') {
-      try {
-        const body = await readJsonBody(req)
-        const updated = updateLead(id, body as Partial<Parameters<typeof updateLead>[1]>)
-        if (!updated) { res.statusCode = 404; res.end(JSON.stringify({ error: 'Lead not found' })); return }
-        res.end(JSON.stringify(updated))
-      } catch (err) { res.statusCode = 400; res.end(JSON.stringify({ error: err instanceof Error ? err.message : 'Bad request' })) }
-      return
-    }
-    if (req.method === 'DELETE') {
-      const ok = deleteLead(id)
-      if (!ok) { res.statusCode = 404; res.end(JSON.stringify({ error: 'Lead not found' })); return }
-      res.end(JSON.stringify({ ok: true }))
-      return
-    }
-    next()
   })
 
   middlewares.use('/api/ai/completions', async (req, res, next) => {

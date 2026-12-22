@@ -154,14 +154,6 @@ body {
   }
 }
 
-/* OpenStreetMap attribution (required by the OSM tile policy) */
-.leaflet-container .leaflet-control-attribution {
-  background: color-mix(in srgb, var(--color-well) 80%, transparent);
-  color: var(--color-ink-5);
-  font-size: 10px;
-}
-.leaflet-container .leaflet-control-attribution a { color: var(--color-signal-soft); }
-
 /* macOS: the toolbar row doubles as the window title bar */
 .app-drag { -webkit-app-region: drag; }
 .app-drag button, .app-drag input, .app-drag select, .app-drag a,

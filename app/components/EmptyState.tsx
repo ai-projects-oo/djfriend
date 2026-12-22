@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 
-type EmptyIcon = 'set' | 'search' | 'history' | 'leads';
+type EmptyIcon = 'set' | 'search' | 'history';
 
 interface EmptyStateProps {
   icon: EmptyIcon;
@@ -20,8 +20,6 @@ function Glyph({ icon }: { icon: EmptyIcon }) {
       return <svg {...common}><circle cx="11" cy="11" r="6" /><path d="m20 20-4.5-4.5" /></svg>;
     case 'history':
       return <svg {...common}><path d="M4 6h16M4 12h10M4 18h7" /><circle cx="18" cy="16" r="3" /><path d="M18 15v1.2l.8.6" /></svg>;
-    case 'leads':
-      return <svg {...common}><path d="M12 21s-6-5.3-6-10a6 6 0 0 1 12 0c0 4.7-6 10-6 10z" /><circle cx="12" cy="11" r="2" /></svg>;
   }
 }
 

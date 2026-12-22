@@ -4,25 +4,31 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>DJFriend | About</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&display=swap" rel="stylesheet" />
     <link rel="icon" type="image/png" href="icon.png" />
     <link rel="apple-touch-icon" href="icon.png" />
     <style>
       *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+      /* Archivo's ampersand reads like an "8" — borrow the system one */
+      @font-face { font-family: "DJ Ampersand"; src: local("Helvetica Neue"), local("HelveticaNeue"), local("Segoe UI"), local("Arial"); unicode-range: U+0026; }
       :root {
-        --bg: #0a0a0f;
-        --surface: #111118;
-        --border: #1e1e2e;
-        --purple: #7c3aed;
-        --purple-lt: #a78bfa;
-        --text: #e2e8f0;
-        --muted: #94a3b8;
-        --dim: #64748b;
+        --bg: #191816;
+        --surface: #201f1c;
+        --border: #312e2a;
+        --signal: #ffa21f;
+        --signal-soft: #ffc266;
+        --on-signal: #1d1404;
+        --text: #f2ece1;
+        --muted: #c3bbad;
+        --dim: #958d80;
       }
       html { scroll-behavior: smooth; }
       body {
         background: var(--bg);
         color: var(--text);
-        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        font-family: "DJ Ampersand", "Archivo", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
         line-height: 1.7;
         -webkit-font-smoothing: antialiased;
         overflow-x: hidden;
@@ -35,7 +41,7 @@
         transform: translateX(-50%);
         width: 900px;
         height: 500px;
-        background: radial-gradient(circle, rgba(124,58,237,0.12), transparent 70%);
+        background: radial-gradient(closest-side, rgba(255, 162, 31, 0.12), transparent);
         z-index: -1;
       }
       nav {
@@ -43,7 +49,7 @@
         top: 0;
         z-index: 100;
         backdrop-filter: blur(20px);
-        background: rgba(10,10,15,0.8);
+        background: rgba(25, 24, 22, 0.85);
         border-bottom: 1px solid var(--border);
         display: flex;
         justify-content: space-between;
@@ -67,7 +73,7 @@
         font-weight: 500;
         transition: color 0.2s;
       }
-      .nav-links a:hover, .nav-links a.active { color: var(--purple-lt); }
+      .nav-links a:hover, .nav-links a.active { color: var(--signal-soft); }
       .container { max-width: 860px; margin: 0 auto; padding: 0 1.5rem; }
       section, .step-card, hr {
         view-timeline-name: --item-reveal;
@@ -91,7 +97,7 @@
         line-height: 1.1;
         margin-bottom: 1rem;
       }
-      .page-hero h1 span { color: var(--purple-lt); }
+      .page-hero h1 span { color: inherit; }
       .page-hero p {
         color: var(--muted);
         font-size: 1.1rem;
@@ -104,7 +110,7 @@
       p { color: var(--muted); margin-bottom: 1rem; }
       .tag {
         font-size: 0.65rem;
-        color: var(--purple-lt);
+        color: var(--signal-soft);
         text-transform: uppercase;
         font-weight: 800;
         letter-spacing: 0.1em;
@@ -119,24 +125,24 @@
         gap: 1.5rem;
         background: var(--surface);
         border: 1px solid var(--border);
-        border-radius: 16px;
+        border-radius: 8px;
         padding: 1.75rem;
         transition: border-color 0.3s;
       }
-      .step-card:hover { border-color: var(--purple); }
+      .step-card:hover { border-color: var(--signal); }
       .step-num {
         flex-shrink: 0;
         width: 40px;
         height: 40px;
         border-radius: 50%;
-        background: rgba(124,58,237,0.15);
-        border: 1px solid rgba(124,58,237,0.3);
+        background: rgba(255, 162, 31,0.15);
+        border: 1px solid rgba(255, 162, 31,0.3);
         display: flex;
         align-items: center;
         justify-content: center;
         font-weight: 800;
         font-size: 0.9rem;
-        color: var(--purple-lt);
+        color: var(--signal-soft);
       }
       .step-body { flex: 1; }
 
@@ -153,7 +159,7 @@
         padding: 1.25rem 1.5rem;
         transition: border-color 0.3s;
       }
-      .source-item:hover { border-color: var(--purple); }
+      .source-item:hover { border-color: var(--signal); }
       .source-item h4 {
         display: flex;
         align-items: center;
@@ -172,12 +178,12 @@
         gap: 0.75rem;
       }
       .pill {
-        background: rgba(124,58,237,0.1);
-        border: 1px solid rgba(124,58,237,0.25);
+        background: rgba(255, 162, 31,0.1);
+        border: 1px solid rgba(255, 162, 31,0.25);
         border-radius: 999px;
         padding: 0.35rem 1rem;
         font-size: 0.82rem;
-        color: var(--purple-lt);
+        color: var(--signal-soft);
         font-weight: 500;
       }
 
@@ -194,14 +200,14 @@
         text-align: center;
         background: var(--surface);
         border: 1px dashed var(--border);
-        border-radius: 20px;
+        border-radius: 10px;
         padding: 3rem 2rem;
         margin: 4rem 0;
       }
       .btn {
         display: inline-block;
-        background: var(--purple);
-        color: #fff;
+        background: var(--signal);
+        color: var(--on-signal);
         padding: 0.75rem 2rem;
         border-radius: 10px;
         text-decoration: none;
@@ -210,7 +216,7 @@
         margin-top: 1.25rem;
         transition: background 0.2s;
       }
-      .btn:hover { background: var(--purple-lt); }
+      .btn:hover { background: var(--signal-soft); }
 
       footer {
         padding: 6rem 0 3rem;
@@ -244,14 +250,14 @@
     <div class="container">
       <header class="page-hero">
         <span class="tag">About DJFriend</span>
-        <h1>Your AI-powered <span>set planning</span> tool</h1>
+        <h1>Set planning, done by ear and by numbers</h1>
         <p>DJFriend takes your music library and turns it into a perfectly structured DJ set — harmonically mixed, energy-shaped, and export-ready.</p>
       </header>
 
       <section>
         <span class="tag">What it is</span>
         <h2>Built for DJs, by a DJ</h2>
-        <p>DJFriend is a desktop app (Mac &amp; Windows) and web tool that analyses your music library and automatically builds DJ sets that flow. It combines real audio analysis — BPM, musical key, energy — with AI-powered semantic tagging to select tracks that work together harmonically and emotionally.</p>
+        <p>DJFriend is a desktop app (Mac &amp; Windows) and web tool that analyses your music library and automatically builds DJ sets that flow. It measures every track — BPM, musical key, energy — and follows the energy curve you draw to pick tracks that mix harmonically and keep the floor moving.</p>
         <p>Think of it as the smart layer between your music collection and your DJ software. You describe the vibe, draw the energy curve, and DJFriend picks the tracks.</p>
       </section>
 
@@ -272,7 +278,7 @@
             <div class="step-num">2</div>
             <div class="step-body">
               <h3>Analysis runs automatically</h3>
-              <p>For each track, DJFriend extracts BPM, musical key (Camelot wheel), and energy level from the audio. It also fetches genres from Spotify and uses AI (Groq) to add semantic tags — vibe, mood, venue fit, and time-of-night.</p>
+              <p>For each track, DJFriend extracts BPM, musical key (Camelot wheel), and energy level from the audio. It also reads genres from your tags (and Spotify, if you connect it).</p>
             </div>
           </div>
           <div class="step-card">
@@ -307,28 +313,28 @@
         <div class="source-grid">
           <div class="source-item">
             <h4>
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--purple-lt)" stroke-width="2"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path></svg>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--signal-soft)" stroke-width="2"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path></svg>
               Local Folder
             </h4>
             <p>Point DJFriend at any folder of audio files. MP3, FLAC, AAC, WAV, M4A, OGG supported.</p>
           </div>
           <div class="source-item">
             <h4>
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="color:var(--purple-lt)"><path d="M17.057 12.781c.032 2.588 2.254 3.462 2.287 3.477-.023.074-.351 1.204-1.151 2.371-.691 1.012-1.411 2.018-2.54 2.038-1.111.02-1.469-.658-2.738-.658-1.27 0-1.666.638-2.718.678-1.091.039-1.911-1.077-2.606-2.079-1.42-2.05-2.505-5.787-1.045-8.311.725-1.254 2.015-2.049 3.411-2.069 1.054-.02 2.049.71 2.693.71.643 0 1.839-.889 3.102-.759.53.021 2.017.213 2.971 1.611-.077.047-1.771 1.033-1.666 3.071z"/></svg>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="color:var(--signal-soft)"><path d="M17.057 12.781c.032 2.588 2.254 3.462 2.287 3.477-.023.074-.351 1.204-1.151 2.371-.691 1.012-1.411 2.018-2.54 2.038-1.111.02-1.469-.658-2.738-.658-1.27 0-1.666.638-2.718.678-1.091.039-1.911-1.077-2.606-2.079-1.42-2.05-2.505-5.787-1.045-8.311.725-1.254 2.015-2.049 3.411-2.069 1.054-.02 2.049.71 2.693.71.643 0 1.839-.889 3.102-.759.53.021 2.017.213 2.971 1.611-.077.047-1.771 1.033-1.666 3.071z"/></svg>
               Apple Music
             </h4>
             <p>Select any playlist from your Apple Music library directly on Mac. No export needed.</p>
           </div>
           <div class="source-item">
             <h4>
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--purple-lt)" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 9h6M9 12h6M9 15h4"/></svg>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--signal-soft)" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 9h6M9 12h6M9 15h4"/></svg>
               Rekordbox XML
             </h4>
             <p>Export your Rekordbox collection as XML and import it — BPM and key data carry over.</p>
           </div>
           <div class="source-item">
             <h4>
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--purple-lt)" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--signal-soft)" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
               M3U / TXT Playlist
             </h4>
             <p>Drop in any M3U, M3U8, or plain text file with track names. Works on web and desktop.</p>
@@ -339,20 +345,16 @@
       <hr />
 
       <section>
-        <span class="tag">AI features</span>
-        <h2>What the AI adds</h2>
-        <p>DJFriend uses <a href="https://groq.com" style="color:var(--purple-lt);text-decoration:none;">Groq</a> (free, fast) to enrich every track with tags that go beyond raw audio data:</p>
+        <span class="tag">Vinyl &amp; AI</span>
+        <h2>Measured first, estimated last</h2>
+        <p>Every digital track is analysed on your computer: BPM, key and energy come from the audio itself. Vinyl has no file to analyse, so DJFriend fills it in this order:</p>
         <div class="pill-grid" style="margin-top:1.25rem;">
-          <span class="pill">Vibe — driving · hypnotic · dreamy · groovy</span>
-          <span class="pill">Mood — dark · uplifting · euphoric · melancholic</span>
-          <span class="pill">Venue — club · festival · lounge · warehouse</span>
-          <span class="pill">Time of night — warm-up · peak-time · after-hours</span>
-          <span class="pill">Vocal type — vocal · instrumental · mostly-vocal</span>
-          <span class="pill">Per-track fit indicator — harmonic, energy &amp; BPM signals</span>
-          <span class="pill">Smart swap — top 5 replacements scored by fit</span>
-          <span class="pill">Generate from playlist — restrict to any imported playlist</span>
+          <span class="pill">A matching file in your library</span>
+          <span class="pill">The <a href="https://getsongbpm.com" style="color:inherit;">GetSongBPM</a> database (free key)</span>
+          <span class="pill">An OpenAI estimate — optional, your own key, marked “AI est.”</span>
+          <span class="pill">Play the record: Detect measures it with your mic</span>
         </div>
-        <p style="margin-top:1.25rem;">These tags are used as a scoring bonus when selecting tracks, so the set not only sounds right harmonically — it also feels right emotionally. The fit indicator and smart swap surface problems and solutions inline, so you can refine the set without leaving the app.</p>
+        <p style="margin-top:1.25rem;">Measured values always win. AI-guessed keys count for less when the set generator picks harmonic matches, so a wrong guess can’t force a bad mix.</p>
       </section>
 
       <hr />
@@ -363,15 +365,15 @@
         <div class="faq">
           <div class="faq-item">
             <h4>Does DJFriend upload my music anywhere?</h4>
-            <p>No. Audio analysis happens locally on your computer. The only external calls are to Spotify (for genres) and Groq (for semantic tags) — track metadata only, never audio.</p>
+            <p>No. Audio analysis happens locally on your computer. The only online lookups are ones you turn on — Spotify, Discogs, MusicBrainz, GetSongBPM and, optionally, OpenAI — and they get track names and metadata, never audio.</p>
           </div>
           <div class="faq-item">
             <h4>Do I need a Spotify account?</h4>
             <p>Spotify is used to fetch genre data for tracks. You need a Spotify Developer app (free) with a Client ID and Secret. Contact us and we'll help you set it up.</p>
           </div>
           <div class="faq-item">
-            <h4>Do I need a Groq API key?</h4>
-            <p>Only for AI semantic tagging. Groq is free — sign up at console.groq.com, generate a key, and paste it into DJFriend Settings. Without it, the app still works using audio analysis alone.</p>
+            <h4>Do I need an API key?</h4>
+            <p>No — analysis and set generation work without one. For vinyl BPM and key, add a free GetSongBPM key; for AI genres and estimates, optionally your own OpenAI key. Both go in Settings → AI &amp; vinyl data and are stored in your system keychain.</p>
           </div>
           <div class="faq-item">
             <h4>Can I use it without the desktop app?</h4>

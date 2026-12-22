@@ -283,10 +283,24 @@ export default function LibraryTab({
   const lastClickedIdx = useRef<number>(-1);
 
   const colMenuRef      = useRef<HTMLDivElement>(null);
-  const missingRowRef   = useRef<HTMLTableRowElement>(null);
-  const tableScrollRef  = useRef<HTMLDivElement>(null);
+  const missingRowRef   = useRef<HTMLTableRowElement | null>(null);
+  const [rowH, setRowH] = useState(45);
+  const measureRow = useCallback((el: HTMLTableRowElement | null) => {
+    if (!el) return;
+    const h = el.getBoundingClientRect().height;
+    if (h > 20 && Math.abs(h - rowH) > 0.25) setRowH(h);
+  }, [rowH]);
+  const tableScrollRef  = useRef<HTMLDivElement | null>(null);
+  // The scroll container can mount after this component (e.g. while the library loads), so the
+  // size/scroll watchers attach whenever the element appears — not once on first render.
+  const [tableScrollEl, setTableScrollEl] = useState<HTMLDivElement | null>(null);
+  const tableScrollCallbackRef = useCallback((el: HTMLDivElement | null) => {
+    tableScrollRef.current = el;
+    setTableScrollEl(el);
+  }, []);
   const [tableScrollTop, setTableScrollTop] = useState(0);
   const [tableViewH, setTableViewH]         = useState(600);
+  const [tableViewW, setTableViewW]         = useState(1200);
 
   const uniqueKeys = useMemo(() => {
     const keys = new Set(library.map(s => s.camelot).filter(k => k && k !== "Unknown"));
@@ -303,14 +317,15 @@ export default function LibraryTab({
   }, []);
 
   useEffect(() => {
-    const el = tableScrollRef.current;
+    const el = tableScrollEl;
     if (!el) return;
-    const ro = new ResizeObserver(() => setTableViewH(el.clientHeight));
+    // ResizeObserver reports once on observe, so height and scroll position sync immediately
+    const ro = new ResizeObserver(() => { setTableViewH(el.clientHeight); setTableViewW(el.clientWidth); setTableScrollTop(el.scrollTop); });
     ro.observe(el);
     const onScroll = () => setTableScrollTop(el.scrollTop);
     el.addEventListener('scroll', onScroll, { passive: true });
     return () => { ro.disconnect(); el.removeEventListener('scroll', onScroll); };
-  }, []);
+  }, [tableScrollEl]);
 
   const toggleCol = (key: OptionalCol) => {
     setVisibleCols(prev => { const n = new Set(prev); if (n.has(key)) { n.delete(key); } else { n.add(key); } return n; });
@@ -369,7 +384,23 @@ export default function LibraryTab({
   const handleSort = (key: SortKey) => { if (sortKey === key) setSortAsc(a => !a); else { setSortKey(key); setSortAsc(true); } };
 
   // ── Virtual scrolling ─────────────────────────────────────────────────────
-  const ROW_H  = 44; // px — album art (32) + cell py-1.5 (12)
+  // Real row height (art 32 + padding 12 + the 1px divider ≈ 45). Measured from a rendered row:
+  // a fixed guess drifts by the error × row count, so deep in a big library the window
+  // showed the wrong rows or blank space.
+  const ROW_H = rowH;
+  // Optional columns that only fit on wider tables (decided from the measured width, not CSS
+  // breakpoints, so the spacer rows below can span exactly the columns that exist)
+  const showCol = (c: OptionalCol): boolean => {
+    if (!visibleCols.has(c)) return false;
+    // Title keeps the room: the least useful columns step aside first as the table narrows
+    if (c === "comment") return tableViewW >= 1600;
+    if (c === "year" || c === "dateAdded") return tableViewW >= 1240;
+    if (c === "waveform") return tableViewW >= 1060;
+    if (c === "duration") return tableViewW >= 900;
+    return true;
+  };
+  const colCount = (ordered ? 1 : 0) + 2 /* art, title */ + 5 /* artist, bpm, key, energy, genres */ + 1 /* actions */
+    + (["waveform", "duration", "year", "comment", "dateAdded", "vibeTags", "moodTags", "vocalType", "playlists"] as OptionalCol[]).filter(showCol).length;
   const OVERSCAN = 8;
   const vStart  = Math.max(0, Math.floor(tableScrollTop / ROW_H) - OVERSCAN);
   const vEnd    = Math.min(rows.length, Math.ceil((tableScrollTop + tableViewH) / ROW_H) + OVERSCAN);
@@ -450,7 +481,7 @@ export default function LibraryTab({
     if (idx < 0) return;
     scrolledReveal.current = reveal.nonce;
     tableScrollRef.current?.scrollTo({ top: Math.max(0, idx * ROW_H - tableViewH / 2), behavior: "smooth" });
-  }, [reveal, rows, tableViewH]);
+  }, [reveal, rows, tableViewH, ROW_H]);
 
   const handleSave = useCallback(async (file: string, patch: TrackMetaPatch) => {
     await patchTrackMeta(file, patch);
@@ -907,34 +938,36 @@ export default function LibraryTab({
       )}
 
       {/* ── Scrollable table ───────────────────────────────────────────────── */}
-      <div ref={tableScrollRef} tabIndex={0} onKeyDown={handleTableKeyDown} aria-label={viewTitle ? `${viewTitle} tracks` : "Tracks"}
+      <div ref={tableScrollCallbackRef} tabIndex={0} onKeyDown={handleTableKeyDown} aria-label={viewTitle ? `${viewTitle} tracks` : "Tracks"}
         className="flex-1 min-h-0 overflow-y-auto mt-2 focus:outline-none"
         onDragLeave={e => { if (!e.currentTarget.contains(e.relatedTarget as Node)) setDropIndex(null); }}>
-        <table className="w-full border-collapse">
+        {/* Fixed layout: widths come from the header, not from whichever rows are rendered —
+            with virtual scrolling the rendered rows change, which made columns jump while scrolling */}
+        <table className="w-full min-w-[760px] table-fixed border-collapse">
           <thead className="bg-panel sticky top-0 z-10">
             <tr className="border-b border-line">
-              {ordered && <SortHeader col="order" label="#" {...sh} />}
-              <th className="px-2 py-2 w-10" />
+              {ordered && <SortHeader col="order" label="#" {...sh} className="w-12" />}
+              <th className="px-2 py-2 w-12" />
               <SortHeader col="title"     label="Title"    {...sh} />
-              {visibleCols.has("waveform")  && <th className="hidden xl:table-cell px-2 py-2 text-left text-[11px] font-semibold text-ink-4 w-[140px]">Waveform</th>}
-              <SortHeader col="artist"    label="Artist"   {...sh} />
-              <SortHeader col="bpm"       label="BPM"      {...sh} />
-              <SortHeader col="key"       label="Key"      {...sh} />
-              <SortHeader col="energy"    label="Energy"   {...sh} />
-              <SortHeader col="genres"    label="Genres"   {...sh} />
-              {visibleCols.has("duration")  && <SortHeader col="duration"  label="Duration"   {...sh} />}
-              {visibleCols.has("year")      && <SortHeader col="year"      label="Year"       {...sh} className="hidden xl:table-cell" />}
-              {visibleCols.has("comment")   && <SortHeader col="comment"   label="Comment"    {...sh} className="hidden 2xl:table-cell" />}
-              {visibleCols.has("dateAdded") && <SortHeader col="dateAdded" label="Date added" {...sh} className="hidden xl:table-cell" />}
-              {visibleCols.has("vibeTags")  && <th className="px-3 py-2 text-left text-[11px] font-semibold text-ink-4"><span className="flex items-center gap-1">Vibe <AiBadge /></span></th>}
-              {visibleCols.has("moodTags")  && <th className="px-3 py-2 text-left text-[11px] font-semibold text-ink-4"><span className="flex items-center gap-1">Mood <AiBadge /></span></th>}
-              {visibleCols.has("vocalType") && <th className="px-3 py-2 text-left text-[11px] font-semibold text-ink-4"><span className="flex items-center gap-1">Vocal <AiBadge /></span></th>}
-              {visibleCols.has("playlists") && <th className="px-3 py-2 text-left text-[11px] font-semibold text-ink-4">Playlists</th>}
-              <th className="px-3 py-2 w-8" />
+              {showCol("waveform")  && <th className="px-2 py-2 text-left text-[11px] font-semibold text-ink-4 w-[120px]">Waveform</th>}
+              <SortHeader col="artist"    label="Artist"   {...sh} className="w-[150px] xl:w-[170px]" />
+              <SortHeader col="bpm"       label="BPM"      {...sh} className="w-[64px]" />
+              <SortHeader col="key"       label="Key"      {...sh} className="w-[68px]" />
+              <SortHeader col="energy"    label="Energy"   {...sh} className="w-[116px]" />
+              <SortHeader col="genres"    label="Genres"   {...sh} className="w-[140px]" />
+              {showCol("duration")  && <SortHeader col="duration"  label="Duration"   {...sh} className="w-[84px]" />}
+              {showCol("year")      && <SortHeader col="year"      label="Year"       {...sh} className="w-[64px]" />}
+              {showCol("comment")   && <SortHeader col="comment"   label="Comment"    {...sh} className="w-[200px]" />}
+              {showCol("dateAdded") && <SortHeader col="dateAdded" label="Date added" {...sh} className="w-[104px]" />}
+              {showCol("vibeTags")  && <th className="w-[150px] px-3 py-2 text-left text-[11px] font-semibold text-ink-4"><span className="flex items-center gap-1">Vibe <AiBadge /></span></th>}
+              {showCol("moodTags")  && <th className="w-[150px] px-3 py-2 text-left text-[11px] font-semibold text-ink-4"><span className="flex items-center gap-1">Mood <AiBadge /></span></th>}
+              {showCol("vocalType") && <th className="w-[96px] px-3 py-2 text-left text-[11px] font-semibold text-ink-4"><span className="flex items-center gap-1">Vocal <AiBadge /></span></th>}
+              {showCol("playlists") && <th className="w-[180px] px-3 py-2 text-left text-[11px] font-semibold text-ink-4">Playlists</th>}
+              <th className="px-3 py-2 w-10" />
             </tr>
           </thead>
           <tbody className="divide-y divide-line">
-            {vTopPad > 0 && <tr style={{ height: vTopPad }}><td colSpan={99} /></tr>}
+            {vTopPad > 0 && <tr style={{ height: vTopPad }}><td colSpan={colCount} /></tr>}
             {rows.slice(vStart, vEnd).map((song, relIdx) => {
               const idx = vStart + relIdx;
               const missingFields = [...(song.bpm === 0 ? ["BPM"] : []), ...(!song.key || song.key === "Unknown" ? ["Key"] : []), ...(song.genres.length === 0 ? ["Genres"] : [])];
@@ -947,7 +980,7 @@ export default function LibraryTab({
               return (
                 <tr
                   key={song.file}
-                  ref={isFirst ? missingRowRef : undefined}
+                  ref={el => { if (isFirst) missingRowRef.current = el; if (relIdx === 0) measureRow(el); }}
                   className={`group transition-colors cursor-default select-none ${isSelected ? "bg-signal/10" : isPlaying ? "bg-signal/5" : "hover:bg-raised"}`}
                   style={dropIndex === idx ? { boxShadow: "inset 0 2px 0 var(--color-signal)" } : dropIndex === idx + 1 && idx === rows.length - 1 ? { boxShadow: "inset 0 -2px 0 var(--color-signal)" } : undefined}
                   draggable={!inlineEdit}
@@ -981,16 +1014,14 @@ export default function LibraryTab({
                     {inlineEdit?.file === song.file && inlineEdit.field === 'title' ? (
                       <input autoFocus defaultValue={song.title} onBlur={e => { void handleSave(song.file, { title: e.target.value.trim() || song.title }); setInlineEdit(null); }} onKeyDown={e => { if (e.key === 'Enter') e.currentTarget.blur(); if (e.key === 'Escape') setInlineEdit(null); }} className="w-full bg-transparent border-b border-signal text-sm text-ink outline-none pb-0.5" />
                     ) : (
-                      <span className="text-sm text-ink block truncate cursor-text hover:text-ink transition-colors" title={song.title} onClick={() => setInlineEdit({ file: song.file, field: 'title' })}>{displayTitle(song.title) || "—"}</span>
-                    )}
-                    {isMissing && (
-                      <div className="flex gap-1 mt-0.5 flex-wrap">
-                        {missingFields.map(f => <span key={f} className="text-[10px] px-1 py-0.5 rounded bg-bad/15 text-bad border border-bad/30 leading-none font-medium">No {f}</span>)}
-                      </div>
+                      <span className="flex items-center gap-1.5 min-w-0">
+                        <span className="text-sm text-ink truncate min-w-0 cursor-text hover:text-ink transition-colors" title={song.title} onClick={() => setInlineEdit({ file: song.file, field: 'title' })}>{displayTitle(song.title) || "—"}</span>
+                        {isMissing && missingFields.map(f => <span key={f} className="flex-shrink-0 text-[10px] px-1 py-0.5 rounded bg-bad/15 text-bad border border-bad/30 leading-none font-medium whitespace-nowrap">No {f}</span>)}
+                      </span>
                     )}
                   </td>
-                  {visibleCols.has("waveform") && (
-                    <td className="hidden xl:table-cell px-2 py-1.5 w-[140px]">
+                  {showCol("waveform") && (
+                    <td className="px-2 py-1.5">
                       {song.waveform && song.waveform.length > 0 && (
                         <WaveformBar waveform={song.waveform} frequencyWaveform={song.frequencyWaveform} vocalTimeline={song.vocalTimeline} height={20} className="opacity-70 group-hover:opacity-100 transition-opacity" />
                       )}
@@ -1020,9 +1051,9 @@ export default function LibraryTab({
                     </div>
                   </td>
                   <td className="px-3 py-1.5 max-w-[150px]"><span className="text-xs text-ink-3 block truncate">{song.genres.join(", ") || "—"}</span></td>
-                  {visibleCols.has("duration")  && <td className="px-3 py-1.5 whitespace-nowrap"><span className="text-xs text-ink-4 tabular-nums">{song.duration != null ? fmt(song.duration) : "—"}</span></td>}
-                  {visibleCols.has("year") && (
-                    <td className="hidden xl:table-cell px-3 py-1.5 whitespace-nowrap" onClick={e => e.stopPropagation()}>
+                  {showCol("duration")  && <td className="px-3 py-1.5 whitespace-nowrap"><span className="text-xs text-ink-4 tabular-nums">{song.duration != null ? fmt(song.duration) : "—"}</span></td>}
+                  {showCol("year") && (
+                    <td className="px-3 py-1.5 whitespace-nowrap" onClick={e => e.stopPropagation()}>
                       {inlineEdit?.file === song.file && inlineEdit.field === 'year' ? (
                         <input autoFocus type="number" defaultValue={song.year ?? ''} onBlur={e => { const y = parseInt(e.target.value); void handleSave(song.file, { year: y > 0 ? y : undefined }); setInlineEdit(null); }} onKeyDown={e => { if (e.key === 'Enter') e.currentTarget.blur(); if (e.key === 'Escape') setInlineEdit(null); }} className="w-16 bg-transparent border-b border-signal text-xs text-ink-4 outline-none tabular-nums pb-0.5" />
                       ) : (
@@ -1030,8 +1061,8 @@ export default function LibraryTab({
                       )}
                     </td>
                   )}
-                  {visibleCols.has("comment") && (
-                    <td className="hidden 2xl:table-cell px-3 py-1.5 max-w-[200px]" onClick={e => e.stopPropagation()}>
+                  {showCol("comment") && (
+                    <td className="px-3 py-1.5" onClick={e => e.stopPropagation()}>
                       {inlineEdit?.file === song.file && inlineEdit.field === 'comment' ? (
                         <input autoFocus defaultValue={song.comment ?? ''} onBlur={e => { void handleSave(song.file, { comment: e.target.value.trim() || undefined }); setInlineEdit(null); }} onKeyDown={e => { if (e.key === 'Enter') e.currentTarget.blur(); if (e.key === 'Escape') setInlineEdit(null); }} className="w-full bg-transparent border-b border-signal text-xs text-ink-4 outline-none pb-0.5" />
                       ) : (
@@ -1039,11 +1070,11 @@ export default function LibraryTab({
                       )}
                     </td>
                   )}
-                  {visibleCols.has("dateAdded") && <td className="hidden xl:table-cell px-3 py-1.5 whitespace-nowrap"><span className="text-xs text-ink-4 tabular-nums">{song.dateAdded != null ? fmtDate(song.dateAdded) : "—"}</span></td>}
-                  {visibleCols.has("vibeTags")  && <td className="px-3 py-1.5 max-w-[140px]"><span className="text-[10px] text-ink-3 block truncate">{song.semanticTags?.vibeTags.join(", ") || "—"}</span></td>}
-                  {visibleCols.has("moodTags")  && <td className="px-3 py-1.5 max-w-[140px]"><span className="text-[10px] text-ink-3 block truncate">{song.semanticTags?.moodTags.join(", ") || "—"}</span></td>}
-                  {visibleCols.has("vocalType") && <td className="px-3 py-1.5 whitespace-nowrap"><span className="text-[10px] text-ink-3">{song.semanticTags?.vocalType ?? "—"}</span></td>}
-                  {visibleCols.has("playlists") && (() => {
+                  {showCol("dateAdded") && <td className="px-3 py-1.5 whitespace-nowrap"><span className="text-xs text-ink-4 tabular-nums">{song.dateAdded != null ? fmtDate(song.dateAdded) : "—"}</span></td>}
+                  {showCol("vibeTags")  && <td className="px-3 py-1.5 max-w-[140px]"><span className="text-[10px] text-ink-3 block truncate">{song.semanticTags?.vibeTags.join(", ") || "—"}</span></td>}
+                  {showCol("moodTags")  && <td className="px-3 py-1.5 max-w-[140px]"><span className="text-[10px] text-ink-3 block truncate">{song.semanticTags?.moodTags.join(", ") || "—"}</span></td>}
+                  {showCol("vocalType") && <td className="px-3 py-1.5 whitespace-nowrap"><span className="text-[10px] text-ink-3">{song.semanticTags?.vocalType ?? "—"}</span></td>}
+                  {showCol("playlists") && (() => {
                     const names = playlistNamesFor?.(song.file) ?? [];
                     return (
                       <td className="px-3 py-1.5 whitespace-nowrap">
@@ -1071,9 +1102,9 @@ export default function LibraryTab({
                 </tr>
               );
             })}
-            {vBotPad > 0 && <tr style={{ height: vBotPad }}><td colSpan={99} /></tr>}
+            {vBotPad > 0 && <tr style={{ height: vBotPad }}><td colSpan={colCount} /></tr>}
             {rows.length === 0 && (
-              <tr><td colSpan={99} className="px-4 py-12 text-center text-sm text-ink-4">
+              <tr><td colSpan={colCount} className="px-4 py-12 text-center text-sm text-ink-4">
                 {songs.length === 0
                   ? (onReorder ? "This playlist is empty — drag tracks onto it in the sidebar, or right-click tracks → Add to playlist." : "No tracks here.")
                   : "No tracks match your search or filters."}

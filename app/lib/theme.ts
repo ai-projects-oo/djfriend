@@ -39,6 +39,8 @@ export const palette = {
   warn:          '#f0cf45',
   'warn-soft':   '#f7e08a',
   'warn-deep':   '#5e4b0c',
+  hot:           '#f5813d',
+  fresh:         '#a6d25a',
   bad:           '#f0555a',
   'bad-soft':    '#f79a9c',
   'bad-deep':    '#7a2326',

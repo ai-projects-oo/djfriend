@@ -18,41 +18,41 @@ import { getAccessToken } from '../services/openAiAuth'
 // ─── Utility helpers ──────────────────────────────────────────────────────────
 
 function scoreColor(score: number): string {
-  if (score >= 90) return 'text-green-400'
-  if (score >= 80) return 'text-yellow-400'
+  if (score >= 90) return 'text-good'
+  if (score >= 80) return 'text-warn'
   return 'text-ink-2'
 }
 
 function scoreBg(score: number): string {
-  if (score >= 90) return 'bg-green-900/40 border-green-700/50'
-  if (score >= 80) return 'bg-yellow-900/40 border-yellow-700/50'
+  if (score >= 90) return 'bg-good-deep/40 border-good/50'
+  if (score >= 80) return 'bg-warn-deep/40 border-warn/50'
   return 'bg-line border-line-2'
 }
 
 function tierBadge(tier: GigOpportunityTier): { label: string; cls: string } {
   switch (tier) {
-    case 'HIGH_CONFIDENCE': return { label: 'High confidence', cls: 'bg-green-900/50 text-green-300 border-green-700/50' }
-    case 'POTENTIAL': return { label: 'Potential', cls: 'bg-blue-900/50 text-blue-300 border-blue-700/50' }
+    case 'HIGH_CONFIDENCE': return { label: 'High confidence', cls: 'bg-good-deep/50 text-good-soft border-good/50' }
+    case 'POTENTIAL': return { label: 'Potential', cls: 'bg-info-deep/50 text-info-soft border-info/50' }
     case 'WEAK': return { label: 'Weak', cls: 'bg-line text-ink-2 border-line-2' }
-    case 'REJECT': return { label: 'Reject', cls: 'bg-red-900/50 text-red-300 border-red-700/50' }
+    case 'REJECT': return { label: 'Reject', cls: 'bg-bad-deep/50 text-bad-soft border-bad/50' }
   }
 }
 
 function locationBadge(loc: GigLocationClass): { label: string; cls: string; emoji: string } {
   switch (loc) {
-    case 'LOCAL': return { label: 'Local', cls: 'bg-green-900/40 text-green-300 border-green-700/40', emoji: '🟢' }
-    case 'TRAVEL': return { label: 'Travel', cls: 'bg-yellow-900/40 text-yellow-300 border-yellow-700/40', emoji: '🟡' }
-    case 'DESTINATION': return { label: 'Destination', cls: 'bg-blue-900/40 text-blue-300 border-blue-700/40', emoji: '🔵' }
+    case 'LOCAL': return { label: 'Local', cls: 'bg-good-deep/40 text-good-soft border-good/40', emoji: '🟢' }
+    case 'TRAVEL': return { label: 'Travel', cls: 'bg-warn-deep/40 text-warn-soft border-warn/40', emoji: '🟡' }
+    case 'DESTINATION': return { label: 'Destination', cls: 'bg-info-deep/40 text-info-soft border-info/40', emoji: '🔵' }
   }
 }
 
 function freshnessBadge(f: GigEvidenceFreshness): { label: string; cls: string } {
   switch (f) {
-    case 'VERY_FRESH': return { label: 'Very fresh', cls: 'bg-green-900/50 text-green-300' }
-    case 'FRESH': return { label: 'Fresh', cls: 'bg-teal-900/50 text-teal-300' }
-    case 'MODERATE': return { label: 'Moderate', cls: 'bg-blue-900/50 text-blue-300' }
-    case 'OLD': return { label: 'Old', cls: 'bg-yellow-900/50 text-yellow-300' }
-    case 'HISTORICAL': return { label: 'Historical', cls: 'bg-red-900/50 text-red-300' }
+    case 'VERY_FRESH': return { label: 'Very fresh', cls: 'bg-good-deep/50 text-good-soft' }
+    case 'FRESH': return { label: 'Fresh', cls: 'bg-good-deep/50 text-good-soft' }
+    case 'MODERATE': return { label: 'Moderate', cls: 'bg-info-deep/50 text-info-soft' }
+    case 'OLD': return { label: 'Old', cls: 'bg-warn-deep/50 text-warn-soft' }
+    case 'HISTORICAL': return { label: 'Historical', cls: 'bg-bad-deep/50 text-bad-soft' }
   }
 }
 
@@ -245,7 +245,7 @@ function LeadCard({ lead, onUpdate }: { lead: GigLead; onUpdate: (id: string, up
             <div className="flex flex-wrap gap-1.5">
               {lead.contact.instagram && (
                 <a href={`https://instagram.com/${lead.contact.instagram.replace('@', '')}`} target="_blank" rel="noreferrer"
-                  className="text-[10px] bg-pink-900/30 text-pink-300 border border-pink-700/40 px-2 py-0.5 rounded flex items-center gap-1">
+                  className="text-[10px] bg-signal-strong/30 text-signal-soft border border-signal/40 px-2 py-0.5 rounded flex items-center gap-1">
                   📸 {lead.contact.instagram}
                 </a>
               )}
@@ -344,7 +344,7 @@ function LeadCard({ lead, onUpdate }: { lead: GigLead; onUpdate: (id: string, up
         </div>
       )}
 
-      {aiError && <p className="mt-2 text-xs text-red-400">{aiError}</p>}
+      {aiError && <p className="mt-2 text-xs text-bad">{aiError}</p>}
 
       {/* Status row */}
       <div className="flex items-center justify-between mt-3 pt-3 border-t border-line">
@@ -411,7 +411,7 @@ function TagSelector({
     setAddingCustom(false)
   }
   const activeCls = variant === 'avoid'
-    ? 'bg-red-900/60 border-red-700/60 text-red-300'
+    ? 'bg-bad-deep/60 border-bad/60 text-bad-soft'
     : 'bg-signal/20 border-signal/60 text-signal-soft'
   const inactiveCls = 'bg-raised border-line text-ink-3 hover:border-line-2 hover:text-ink-2'
   const customTags = selected.filter(t => !options.includes(t))
@@ -520,7 +520,7 @@ function LocationMap({
     const initCoords = parseCoordsFromLocation(location)
 
     const icon = L.divIcon({
-      html: `<div style="width:16px;height:16px;background:#7c3aed;border:3px solid #fff;border-radius:50%;box-shadow:0 2px 8px rgba(0,0,0,.6)"></div>`,
+      html: `<div style="width:16px;height:16px;background:var(--color-signal);border:3px solid var(--color-well);border-radius:50%;box-shadow:0 2px 8px rgba(0,0,0,.6)"></div>`,
       className: '',
       iconSize: [16, 16],
       iconAnchor: [8, 8],
@@ -598,7 +598,7 @@ function LocationMap({
     <div>
       <div
         ref={containerRef}
-        style={{ height: 200, borderRadius: 10, overflow: 'hidden', border: '1px solid #2c2c42' }}
+        style={{ height: 200, borderRadius: 10, overflow: 'hidden', border: '1px solid var(--color-line)' }}
       />
       <div className="flex items-center justify-between mt-2 px-0.5">
         <span className="text-[10px] text-ink-3 truncate max-w-[60%]">{location}</span>

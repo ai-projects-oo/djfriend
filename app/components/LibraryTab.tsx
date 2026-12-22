@@ -936,7 +936,7 @@ export default function LibraryTab({
                   key={song.file}
                   ref={isFirst ? missingRowRef : undefined}
                   className={`group transition-colors cursor-default select-none ${isSelected ? "bg-signal/10" : isPlaying ? "bg-signal/5" : "hover:bg-raised"}`}
-                  style={dropIndex === idx ? { boxShadow: "inset 0 2px 0 #7c3aed" } : dropIndex === idx + 1 && idx === rows.length - 1 ? { boxShadow: "inset 0 -2px 0 #7c3aed" } : undefined}
+                  style={dropIndex === idx ? { boxShadow: "inset 0 2px 0 var(--color-signal)" } : dropIndex === idx + 1 && idx === rows.length - 1 ? { boxShadow: "inset 0 -2px 0 var(--color-signal)" } : undefined}
                   draggable={!inlineEdit}
                   onDragStart={e => handleRowDragStart(e, song)}
                   onDragOver={e => handleRowDragOver(e, idx)}

@@ -43,6 +43,8 @@
   --color-warn:        #f0cf45;
   --color-warn-soft:   #f7e08a;
   --color-warn-deep:   #5e4b0c;
+  --color-hot:         #f5813d;  /* between warn and bad (scales) */
+  --color-fresh:       #a6d25a;  /* between good and warn (scales) */
   --color-bad:         #f0555a;
   --color-bad-soft:    #f79a9c;
   --color-bad-deep:    #7a2326;

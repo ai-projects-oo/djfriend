@@ -205,7 +205,7 @@ export default function App() {
             autoFocus
           />
           {authError && (
-            <p className="text-red-400 text-xs text-center">{authError}</p>
+            <p className="text-bad text-xs text-center">{authError}</p>
           )}
           <button
             onClick={() => void handlePasswordSubmit()}
@@ -2492,20 +2492,20 @@ function AppInner() {
                                       className="h-7 px-2.5 rounded-md text-xs font-medium transition-colors cursor-pointer border"
                                       style={{
                                         backgroundColor: umbrellaActive
-                                          ? "#0c3a45"
+                                          ? "color-mix(in srgb, var(--color-signal) 14%, transparent)"
                                           : active
-                                            ? "#164e63"
+                                            ? "var(--color-signal)"
                                             : "transparent",
                                         color: umbrellaActive
-                                          ? "#67e8f9"
+                                          ? "var(--color-signal-soft)"
                                           : active
-                                            ? "var(--color-ink)"
-                                            : "#22d3ee",
+                                            ? "var(--color-on-signal)"
+                                            : "var(--color-ink-2)",
                                         borderColor: umbrellaActive
-                                          ? "#0e7490"
+                                          ? "color-mix(in srgb, var(--color-signal) 50%, transparent)"
                                           : active
-                                            ? "#06b6d4"
-                                            : "#164e63",
+                                            ? "var(--color-signal)"
+                                            : "var(--color-line-2)",
                                       }}
                                     >
                                       {genre}
@@ -3175,7 +3175,7 @@ function AppInner() {
                   </p>
                 )}
                 {importStatus?.phase === "error" && (
-                  <p className="mt-2 text-xs text-red-400">
+                  <p className="mt-2 text-xs text-bad">
                     {importStatus.message}{" "}
                     <span className="text-ink-2">
                       For Spotify integration support, contact us at{" "}
@@ -3258,7 +3258,7 @@ function AppInner() {
                                 </span>
                                 {fuzzyCount > 0 && (
                                   <span
-                                    className="ml-1.5 text-yellow-500/80"
+                                    className="ml-1.5 text-warn/80"
                                     title={`${fuzzyCount} track${fuzzyCount > 1 ? "s" : ""} matched by title/artist (not exact)`}
                                   >
                                     ~{fuzzyCount}
@@ -3345,23 +3345,23 @@ function AppInner() {
                                 setExpandedImportId(null);
                             }}
                             aria-label="Remove playlist"
-                            className="shrink-0 px-4 py-4 text-ink-3 hover:text-red-400 transition-colors cursor-pointer"
+                            className="shrink-0 px-4 py-4 text-ink-3 hover:text-bad transition-colors cursor-pointer"
                           >
                             ✕
                           </button>
                         </div>
 
                         {missingExportResult?.entryId === entry.id && (
-                          <div className="px-5 py-2 text-xs flex items-center gap-2 bg-good/15 text-green-400 border-t border-line">
+                          <div className="px-5 py-2 text-xs flex items-center gap-2 bg-good/15 text-good border-t border-line">
                             <span>✓ Playlist created with {missingExportResult.count} track{missingExportResult.count !== 1 ? 's' : ''}.</span>
-                            <a href={missingExportResult.url} target="_blank" rel="noopener noreferrer" className="underline hover:text-green-300">Open on Spotify</a>
+                            <a href={missingExportResult.url} target="_blank" rel="noopener noreferrer" className="underline hover:text-good-soft">Open on Spotify</a>
                             {missingExportResult.isPublic !== false && (
                               <span className="text-warn">Spotify lists it as public — open it → ••• → Make private.</span>
                             )}
                           </div>
                         )}
                         {missingExportError?.entryId === entry.id && (
-                          <div className="px-5 py-2 text-xs text-red-400 bg-red-950/20 border-t border-line">
+                          <div className="px-5 py-2 text-xs text-bad bg-bad-deep/20 border-t border-line">
                             {missingExportError.message}
                           </div>
                         )}
@@ -3388,15 +3388,15 @@ function AppInner() {
                                       track.unavailable
                                         ? "opacity-40"
                                         : !track.inLibrary
-                                          ? "bg-red-950/20 hover:bg-red-950/30"
+                                          ? "bg-bad-deep/20 hover:bg-bad-deep/30"
                                           : track.matchConfidence === "partial"
-                                            ? "bg-yellow-950/20 hover:bg-yellow-950/30"
+                                            ? "bg-warn-deep/20 hover:bg-warn-deep/30"
                                             : "hover:bg-raised"
                                     }`}
                                   >
                                     <td className="py-2.5 pl-5 pr-2 w-10">
                                       <span
-                                        className={`group-hover:hidden text-xs tabular-nums ${!track.inLibrary ? "text-red-500/60" : track.matchConfidence === "partial" ? "text-yellow-500/60" : "text-ink-3"}`}
+                                        className={`group-hover:hidden text-xs tabular-nums ${!track.inLibrary ? "text-bad/60" : track.matchConfidence === "partial" ? "text-warn/60" : "text-ink-3"}`}
                                       >
                                         {idx + 1}
                                       </span>
@@ -3436,13 +3436,13 @@ function AppInner() {
                                     </td>
                                     <td className="py-2.5 px-2">
                                       <div
-                                        className={`text-sm ${track.unavailable ? "text-ink-3 italic" : !track.inLibrary ? "text-red-400" : track.matchConfidence === "partial" ? "text-yellow-300/90" : "text-good/90"}`}
+                                        className={`text-sm ${track.unavailable ? "text-ink-3 italic" : !track.inLibrary ? "text-bad" : track.matchConfidence === "partial" ? "text-warn-soft/90" : "text-good/90"}`}
                                       >
                                         {track.title}
                                       </div>
                                       {track.artist && (
                                         <div
-                                          className={`text-[11px] ${!track.inLibrary ? "text-red-500/70" : track.matchConfidence === "partial" ? "text-yellow-500/70" : "text-good/50"}`}
+                                          className={`text-[11px] ${!track.inLibrary ? "text-bad/70" : track.matchConfidence === "partial" ? "text-warn/70" : "text-good/50"}`}
                                         >
                                           {track.artist}
                                         </div>
@@ -3455,14 +3455,14 @@ function AppInner() {
                                             <button
                                               type="button"
                                               onMouseEnter={() => setPartialHoverKey(pKey)}
-                                              className="inline-flex items-center justify-center w-4 h-4 rounded-full border border-yellow-500/60 text-yellow-500/80 text-[9px] font-bold hover:border-yellow-400 hover:text-yellow-300 transition-colors cursor-default"
+                                              className="inline-flex items-center justify-center w-4 h-4 rounded-full border border-warn/60 text-warn/80 text-[9px] font-bold hover:border-warn hover:text-warn-soft transition-colors cursor-default"
                                               title="Uncertain match — hover to see guessed track"
                                             >
                                               ?
                                             </button>
                                             {partialHoverKey === pKey && guessed && (
-                                              <div className="absolute left-5 top-0 z-50 w-56 bg-raised-2 border border-yellow-500/30 rounded-lg shadow-xl p-3 text-[11px]">
-                                                <div className="text-yellow-400/70 text-[10px] font-semibold mb-1.5">Guessed match</div>
+                                              <div className="absolute left-5 top-0 z-50 w-56 bg-raised-2 border border-warn/30 rounded-lg shadow-xl p-3 text-[11px]">
+                                                <div className="text-warn/70 text-[10px] font-semibold mb-1.5">Guessed match</div>
                                                 <div className="text-ink font-medium leading-snug truncate">{guessed.title}</div>
                                                 <div className="text-ink-2 truncate mb-2">{guessed.artist}</div>
                                                 <button
@@ -3479,7 +3479,7 @@ function AppInner() {
                                                     ));
                                                     setPartialHoverKey(null);
                                                   }}
-                                                  className="flex items-center gap-1.5 px-2 py-1 bg-yellow-500/10 hover:bg-yellow-500/20 border border-yellow-500/40 rounded text-yellow-300 transition-colors cursor-pointer w-full"
+                                                  className="flex items-center gap-1.5 px-2 py-1 bg-warn/10 hover:bg-warn/20 border border-warn/40 rounded text-warn-soft transition-colors cursor-pointer w-full"
                                                 >
                                                   <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
                                                   Approve this match
@@ -4129,7 +4129,7 @@ function AppInner() {
                               cursor: "pointer",
                               opacity: !selected && atLimit ? 0.4 : 1,
                               borderColor: selected ? "var(--color-signal)" : "var(--color-line-2)",
-                              backgroundColor: selected ? "#1a0d2e" : "var(--color-raised)",
+                              backgroundColor: selected ? "color-mix(in srgb, var(--color-signal) 12%, transparent)" : "var(--color-raised)",
                             }}
                           >
                             <div className="flex items-center gap-2">
@@ -4157,7 +4157,7 @@ function AppInner() {
                               <span className="text-sm flex-1 min-w-0 truncate" style={{ color: imported ? "var(--color-ink-5)" : "var(--color-ink)" }}>
                                 {playlist.name}
                               </span>
-                              <span className="text-[11px] flex-shrink-0" style={{ color: imported ? "#58656e" : "var(--color-ink-5)" }}>
+                              <span className="text-[11px] flex-shrink-0" style={{ color: imported ? "var(--color-ink-6)" : "var(--color-ink-5)" }}>
                                 {`${playlist.count} track${playlist.count === 1 ? "" : "s"}`}{imported ? (selected ? " · re-sync" : " · in library") : ""}
                               </span>
                             </div>

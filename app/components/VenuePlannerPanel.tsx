@@ -85,7 +85,7 @@ export default function VenuePlannerPanel({ onApply, venue, phase, onVenueChange
         onClick={handleApply}
         className="w-full rounded-lg py-2 text-xs font-semibold transition-all"
         style={{
-          background: applied ? '#16a34a' : 'var(--color-signal)',
+          background: applied ? 'var(--color-good-strong)' : 'var(--color-signal)',
           color: '#fff',
         }}
       >

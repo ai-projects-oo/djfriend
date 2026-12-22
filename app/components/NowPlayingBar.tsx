@@ -152,7 +152,7 @@ export default function NowPlayingBar({ player, songsByFile, onTrackContextMenu 
   }, [current, currentId]);
   const s = current && full?.id === currentId ? { ...current, waveform: full.song.waveform, frequencyWaveform: full.song.frequencyWaveform } : current;
   if (!s && player.queue.items.length === 0) return null;
-  const cc = s ? camelotColor(s.camelot) : "#64748b";
+  const cc = s ? camelotColor(s.camelot) : camelotColor("");
   const dur = player.duration || s?.duration || 0;
   const art = Math.round(40 * scale);
 

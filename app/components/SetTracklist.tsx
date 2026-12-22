@@ -383,7 +383,7 @@ export default function SetTracklist({ tracks, prefs, libraryLoaded, energyCheck
     {rekordboxStatus !== 'idle' && (
       <div className={`mx-1 mb-2 px-4 py-3 rounded-xl text-sm flex items-start gap-3 ${rekordboxStatus === 'first-time' ? 'bg-signal/15 border border-signal/40' : 'bg-raised-2 border border-line-2'}`}>
         {rekordboxStatus === 'sending' && <span className="w-4 h-4 rounded-full border-2 border-signal/30 border-t-signal animate-spin shrink-0 mt-0.5" />}
-        {rekordboxStatus === 'done'    && <span className="text-[#00e040] shrink-0">✓</span>}
+        {rekordboxStatus === 'done'    && <span className="text-good shrink-0">✓</span>}
         {rekordboxStatus === 'first-time' && <span className="text-signal-soft shrink-0">↗</span>}
         <div>
           {rekordboxStatus === 'sending' && <span className="text-ink-2">Sending to Rekordbox…</span>}

@@ -86,7 +86,7 @@ export default function CalendarPicker({ value, clearLabel = 'Clear', onConfirm 
               style={{
                 backgroundColor: isSelected ? 'var(--color-signal)' : 'transparent',
                 color: isSelected ? 'var(--color-on-signal)' : isToday ? 'var(--color-signal-soft)' : 'var(--color-ink-4)',
-                outline: isToday && !isSelected ? '1px solid #4c1d95' : 'none',
+                outline: isToday && !isSelected ? '1px solid var(--color-signal-strong)' : 'none',
               }}
             >
               {day}

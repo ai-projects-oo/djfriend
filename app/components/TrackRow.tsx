@@ -256,7 +256,7 @@ async function handleReanalyze() {
   return (
     <>
       <tr
-        className={`border-b border-line group ${isSelected ? 'bg-signal/10' : swapFlash ? 'bg-green-900/20' : track.locked ? 'bg-warn/3' : 'hover:bg-raised'} ${isDragOver ? 'border-t-2 border-t-signal' : ''}`}
+        className={`border-b border-line group ${isSelected ? 'bg-signal/10' : swapFlash ? 'bg-good-deep/20' : track.locked ? 'bg-warn/3' : 'hover:bg-raised'} ${isDragOver ? 'border-t-2 border-t-signal' : ''}`}
         style={rowStyle}
         data-fit={fitInfo && fitInfo.level !== 'good' ? fitInfo.level : undefined}
         draggable={!editing}
@@ -472,8 +472,8 @@ async function handleReanalyze() {
                 )}
                 {powerShiftKeys.length > 0 && (
                   <div className="flex items-center justify-between gap-4">
-                    <span className="text-[#f472b6]">Power shift −5</span>
-                    <span className="font-mono text-[#f9a8d4]">{powerShiftKeys.join('  ')}</span>
+                    <span className="text-info">Power shift −5</span>
+                    <span className="font-mono text-info-soft">{powerShiftKeys.join('  ')}</span>
                   </div>
                 )}
               </div>

@@ -186,7 +186,7 @@ export default function AppleMusicExportDialog({ title, prepare, playlistNames, 
           const notInMusic = entries.reduce((n, [, p]) => n + p.skipped.length, 0);
           return (
             <div className="flex flex-col gap-2" aria-live="polite">
-              <p className="text-xs text-[#34d399]">✓ Exported {entries.length} playlist{entries.length === 1 ? "" : "s"} with {added} tracks to Music.</p>
+              <p className="text-xs text-good">✓ Exported {entries.length} playlist{entries.length === 1 ? "" : "s"} with {added} tracks to Music.</p>
               <ul className="text-[11px] text-ink-3 flex flex-col gap-0.5">
                 {r.addedToLibrary > 0 && <li>{r.addedToLibrary} file{r.addedToLibrary === 1 ? "" : "s"} added to your Music library</li>}
                 {r.tagged > 0 && <li>BPM / key written to {r.tagged} track{r.tagged === 1 ? "" : "s"}</li>}

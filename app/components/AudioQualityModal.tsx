@@ -8,12 +8,12 @@ interface Props {
 }
 
 const SCORE_COLORS: Record<AudioQualityScore, string> = {
-  1: "var(--color-bad)", 2: "#f97316", 3: "var(--color-warn)", 4: "#84cc16", 5: "var(--color-good)",
+  1: "var(--color-bad)", 2: "var(--color-hot)", 3: "var(--color-warn)", 4: "var(--color-fresh)", 5: "var(--color-good)",
 };
 
 const SEVERITY_STYLE: Record<AudioQualityIssue["severity"], { icon: string; color: string }> = {
   critical: { icon: "✕", color: "var(--color-bad)" },
-  major:    { icon: "!", color: "#f97316" },
+  major:    { icon: "!", color: "var(--color-hot)" },
   minor:    { icon: "•", color: "var(--color-warn)" },
   info:     { icon: "i", color: "var(--color-ink-4)" },
 };

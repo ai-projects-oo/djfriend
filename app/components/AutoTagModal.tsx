@@ -25,7 +25,7 @@ const SOURCE_LABELS: Record<AutoTagSuggestion["source"], string> = {
 function confColor(c: number): string {
   if (c >= 0.85) return "var(--color-good)";
   if (c >= 0.7) return "var(--color-warn)";
-  return "#f97316";
+  return "var(--color-hot)";
 }
 
 /** Auto-tag: looks up each track online, shows current → suggested per field, saves only what's ticked. */

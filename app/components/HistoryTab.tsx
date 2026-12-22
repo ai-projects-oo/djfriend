@@ -134,7 +134,7 @@ export default function HistoryTab({
           : "";
         const curveTitle = getCurvePresetName(entry.curve);
         const score = computeSetScore(entry.tracks);
-        const scoreColor = score === null ? '' : score.total >= SCORE_THRESHOLDS.good ? 'text-green-400 border-green-400/30' : score.total >= SCORE_THRESHOLDS.fair ? 'text-amber-400 border-amber-400/30' : 'text-red-400 border-red-400/30';
+        const scoreColor = score === null ? '' : score.total >= SCORE_THRESHOLDS.good ? 'text-good border-good/30' : score.total >= SCORE_THRESHOLDS.fair ? 'text-warn border-warn/30' : 'text-bad border-bad/30';
         const scoreTooltip = score ? `Harmonic: ${Math.round((1 - score.harmonicRate) * 100)}% · Energy fit: ${Math.round((1 - score.avgEnergyError) * 100)}% · BPM flow: ${Math.round(score.bpmSmoothness * 100)}%` : '';
 
         const prefTags = [

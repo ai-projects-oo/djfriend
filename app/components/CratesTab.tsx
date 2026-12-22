@@ -306,7 +306,7 @@ function VinylTrackEditor({ releaseId, data, onChange, discogsGenre }: {
   const inputCls = "bg-raised border border-line rounded px-1.5 py-1 text-[11px] text-ink placeholder-ink-5 focus:outline-none focus:border-signal transition-colors";
 
   return (
-    <div className="border-t border-[#ffffff10] mt-1 pt-2 flex flex-col gap-2">
+    <div className="border-t border-line mt-1 pt-2 flex flex-col gap-2">
       {/* Track list */}
       {tracks.length > 0 && (
         <div className="flex flex-col gap-1">

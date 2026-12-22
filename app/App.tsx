@@ -75,7 +75,7 @@ import { buildAppleMusicJob, type AppleMusicExportOptions } from "./lib/appleMus
 import AppleMusicExportDialog from "./components/AppleMusicExportDialog";
 import {
   getStoredSession,
-  clearSession as clearOpenAiSession,
+  loadKeyStatus,
   type OpenAiSession,
 } from "./services/openAiAuth";
 import { chatComplete } from "./services/openAiApi";
@@ -255,6 +255,8 @@ function AppInner() {
   const [hasSpotifyCredentials, setHasSpotifyCredentials] = useState(false);
   const [hasRekordboxFolder, setHasRekordboxFolder] = useState(false);
   const [openAiSession, setOpenAiSession] = useState<OpenAiSession | null>(() => getStoredSession());
+  // Key status lives on the server (keychain); also moves a key left in localStorage by older versions
+  useEffect(() => { void loadKeyStatus().then(() => setOpenAiSession(getStoredSession())); }, []);
   const [openAiFeatures, setOpenAiFeatures] = useState<import('./components/SettingsModal').OpenAiFeatures>(() => {
     try { return JSON.parse(localStorage.getItem('djfriend-openai-features') ?? 'null') ?? { enhancedAnalysis: false, vinylAnalysis: false }; }
     catch { return { enhancedAnalysis: false, vinylAnalysis: false }; }
@@ -3933,6 +3935,7 @@ function AppInner() {
             syncMessage={discogsSyncStatus.phase === 'error' ? (discogsSyncStatus as { phase: 'error'; message: string }).message : undefined}
             hasOAuth={hasDiscogsOAuth}
             hasSpotify={hasSpotifyCredentials}
+            onSetupVinylData={() => { setSettingsScrollTo('settings-ai'); setSettingsOpen(true); }}
             library={library}
             manualData={cratesManualData}
             onManualDataChange={setCratesManualData}
@@ -4591,7 +4594,6 @@ function AppInner() {
         openAiFeatures={openAiFeatures}
         onOpenAiFeaturesChange={(features) => {
           if (features === null) {
-            clearOpenAiSession();
             setOpenAiSession(null);
             setOpenAiFeatures({ enhancedAnalysis: false, vinylAnalysis: false });
             localStorage.removeItem('djfriend-openai-features');

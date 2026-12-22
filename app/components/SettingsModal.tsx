@@ -2,8 +2,7 @@ import { useState, useEffect, useRef } from 'react'
 import PhonePairing, { type PhonePairingProps } from "./PhonePairing";
 import { apiFetch } from '../services/apiFetch'
 import { redirectToSpotifyLogin, getStoredToken, clearStoredToken } from '../services/spotifyExport'
-import { saveApiKey, clearSession as clearOpenAiKey } from '../services/openAiAuth'
-import { validateApiKey } from '../services/openAiApi'
+import { saveApiKey, clearApiKey, hasApiKey } from '../services/openAiAuth'
 import type { OpenAiSession } from '../services/openAiAuth'
 import { SpotifyIcon, RekordboxIcon } from './Icons'
 import { DISCOGS_NOTICE, DISCOGS_URL } from '../lib/discogsCollection'
@@ -221,8 +220,7 @@ export default function SettingsModal({ open, onClose, onSaved, onDatabaseCleare
     setSavingOpenAiKey(true)
     setOpenAiKeyError('')
     try {
-      await validateApiKey(trimmed)
-      saveApiKey(trimmed)
+      await saveApiKey('openAiKey', trimmed)
       setOpenAiKeySaved(true)
       setOpenAiKeyInput('')
       onOpenAiFeaturesChange?.({ ...(openAiFeatures ?? { enhancedAnalysis: false, vinylAnalysis: false }) })
@@ -230,6 +228,28 @@ export default function SettingsModal({ open, onClose, onSaved, onDatabaseCleare
       setOpenAiKeyError(e instanceof Error ? e.message : 'Could not verify key.')
     } finally {
       setSavingOpenAiKey(false)
+    }
+  }
+
+  const [gsbKeyInput, setGsbKeyInput] = useState('')
+  const [gsbSaving, setGsbSaving] = useState(false)
+  const [gsbError, setGsbError] = useState('')
+  // Read from the key-status cache on every render; bump after a save/remove to re-render
+  const [, bumpKeys] = useState(0)
+  const hasGsbKey = hasApiKey('getSongBpmKey')
+  async function handleSaveGsbKey() {
+    const trimmed = gsbKeyInput.trim()
+    if (!trimmed) return
+    setGsbSaving(true)
+    setGsbError('')
+    try {
+      await saveApiKey('getSongBpmKey', trimmed)
+      bumpKeys(n => n + 1)
+      setGsbKeyInput('')
+    } catch (e) {
+      setGsbError(e instanceof Error ? e.message : 'Could not save the key.')
+    } finally {
+      setGsbSaving(false)
     }
   }
 
@@ -273,7 +293,7 @@ export default function SettingsModal({ open, onClose, onSaved, onDatabaseCleare
     { id: 'settings-display', label: 'Display' },
     { id: 'settings-privacy', label: 'AI & privacy' },
     { id: 'settings-discogs', label: 'Discogs' },
-    { id: 'settings-gig-finder', label: 'OpenAI' },
+    { id: 'settings-ai', label: 'AI & vinyl data' },
     ...(phoneSync ? [{ id: 'settings-phone', label: 'Phone' }] : []),
     { id: 'settings-danger', label: 'Reset' },
   ]
@@ -574,9 +594,44 @@ export default function SettingsModal({ open, onClose, onSaved, onDatabaseCleare
           </div>
         </div>
 
-{/* ── OpenAI / AI Features ─────────────────────────────────── */}
-        <div id="settings-gig-finder" className="scroll-mt-14 mt-5 pt-5 border-t border-line">
-          <h3 className="text-[13px] font-semibold text-ink-3 mb-3">OpenAI</h3>
+{/* ── AI & vinyl data: GetSongBPM + OpenAI ─────────────────── */}
+        <div id="settings-ai" className="scroll-mt-14 mt-5 pt-5 border-t border-line">
+          <h3 className="text-[13px] font-semibold text-ink-3 mb-1">AI &amp; vinyl data</h3>
+          <p className="text-[11px] text-ink-4 leading-relaxed mb-4">
+            Vinyl has no audio file to analyse. DJFriend fills its BPM and key in this order: a matching file in your library,
+            then the GetSongBPM database, then an OpenAI estimate (marked "AI est."). Playing the record with Detect replaces any of them with a measurement.
+            Keys are stored {isElectron ? "encrypted in your system keychain" : "on this server"} and are only sent to their own service.
+          </p>
+
+          {/* GetSongBPM */}
+          <div className="mb-5">
+            <p className="text-[12px] font-semibold text-ink-2 mb-1.5">GetSongBPM <span className="font-normal text-ink-4">— free BPM &amp; key database</span></p>
+            {hasGsbKey ? (
+              <div className="flex items-center justify-between">
+                <span className="flex items-center gap-2 text-sm text-ink"><span className="w-2 h-2 rounded-full bg-good" />Key connected</span>
+                <button type="button" onClick={() => { void clearApiKey('getSongBpmKey').then(() => bumpKeys(n => n + 1)) }} className="text-xs text-ink-3 hover:text-bad transition-colors cursor-pointer">Remove key</button>
+              </div>
+            ) : (
+              <>
+                <p className="text-[11px] text-ink-4 mb-2">
+                  Get a free key at <a href="https://getsongbpm.com/api" target="_blank" rel="noreferrer" className="text-signal-soft hover:underline">getsongbpm.com/api</a>.
+                  For "Backlink URL" use <span className="font-mono text-ink-3">https://ai-projects-oo.github.io/djfriend/</span>.
+                </p>
+                <div className="flex gap-2">
+                  <input type="password" value={gsbKeyInput} onChange={e => { setGsbKeyInput(e.target.value); setGsbError('') }}
+                    placeholder="Paste your GetSongBPM key" autoComplete="off" aria-label="GetSongBPM API key"
+                    className={`flex-1 px-3 py-1.5 text-xs rounded-md border bg-raised text-ink placeholder:text-ink-4 focus:outline-none font-mono transition-colors ${gsbError ? 'border-bad' : 'border-line-2 focus:border-signal'}`} />
+                  <button type="button" onClick={() => void handleSaveGsbKey()} disabled={gsbSaving || !gsbKeyInput.trim()}
+                    className="px-4 py-1.5 text-xs rounded-md bg-signal text-on-signal hover:bg-signal-strong disabled:cursor-not-allowed transition-colors cursor-pointer font-medium whitespace-nowrap">
+                    {gsbSaving ? 'Checking…' : 'Connect'}
+                  </button>
+                </div>
+                {gsbError && <p className="mt-1.5 text-[11px] text-bad">{gsbError}</p>}
+              </>
+            )}
+          </div>
+
+          <p className="text-[12px] font-semibold text-ink-2 mb-1.5">OpenAI <span className="font-normal text-ink-4">— genres and estimates when nothing else knows the track</span></p>
 
           {!openAiSession ? (
             <div className="flex flex-col gap-4">
@@ -590,7 +645,7 @@ export default function SettingsModal({ open, onClose, onSaved, onDatabaseCleare
                   <li>Copy the key (starts with <span className="font-mono text-ink">sk-</span>) and paste it below</li>
                 </ol>
                 <p className="text-[10px] text-ink-4 leading-relaxed">
-                  Keys are stored locally on your device only — never sent to DJFriend servers. OpenAI charges per request; typical use costs a few cents per month.
+                  OpenAI charges per request; typical use costs a few cents per month. What is sent: artist, title, label and tracklist — never your audio.
                 </p>
               </div>
 
@@ -630,7 +685,7 @@ export default function SettingsModal({ open, onClose, onSaved, onDatabaseCleare
                 </div>
                 <button
                   type="button"
-                  onClick={() => { clearOpenAiKey(); onOpenAiFeaturesChange?.(null); }}
+                  onClick={() => { void clearApiKey('openAiKey').then(() => onOpenAiFeaturesChange?.(null)); }}
                   className="text-xs text-ink-3 hover:text-bad transition-colors cursor-pointer"
                 >
                   Remove key
@@ -639,8 +694,8 @@ export default function SettingsModal({ open, onClose, onSaved, onDatabaseCleare
               <div className="flex flex-col gap-2">
                 <p className="text-[11px] font-semibold text-ink-3 mb-1">Enable features</p>
                 {([
-                  { key: 'enhancedAnalysis' as const, label: 'Enhanced track analysis', desc: 'AI transition explanations, set narrative, and track finder' },
-                  { key: 'vinylAnalysis' as const, label: 'Vinyl auto-detection', desc: 'Automatically detect genre and BPM for Discogs vinyl records' },
+                  { key: 'enhancedAnalysis' as const, label: 'Set tools', desc: 'Track finder ("dark and driving for 2am"), set description, AI genres' },
+                  { key: 'vinylAnalysis' as const, label: 'Vinyl estimates', desc: 'Genre, and BPM/key when GetSongBPM has no match' },
                 ] as const).map(({ key, label, desc }) => {
                   const enabled = openAiFeatures?.[key] ?? false;
                   return (
@@ -653,7 +708,7 @@ export default function SettingsModal({ open, onClose, onSaved, onDatabaseCleare
                     >
                       <div className="mt-0.5 w-4 h-4 rounded border-2 flex items-center justify-center flex-shrink-0 transition-colors"
                         style={{ borderColor: enabled ? 'var(--color-signal)' : 'var(--color-line-2)', backgroundColor: enabled ? 'var(--color-signal)' : 'transparent' }}>
-                        {enabled && <svg width="10" height="8" viewBox="0 0 10 8" fill="none"><path d="M1 4l3 3 5-6" stroke="white" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/></svg>}
+                        {enabled && <svg width="10" height="8" viewBox="0 0 10 8" fill="none"><path d="M1 4l3 3 5-6" stroke="var(--color-on-signal)" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/></svg>}
                       </div>
                       <div>
                         <div className="text-sm font-medium text-ink">{label}</div>

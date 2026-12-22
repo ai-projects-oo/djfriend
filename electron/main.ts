@@ -1,4 +1,4 @@
-import { app, BrowserWindow, shell, ipcMain, dialog } from 'electron'
+import { app, BrowserWindow, shell, ipcMain, dialog, safeStorage } from 'electron'
 import { createServer } from 'http'
 import path from 'path'
 import fs from 'fs'
@@ -14,6 +14,9 @@ async function startServer() {
   const connect = (await import('connect')).default
   const serveStatic = (await import('serve-static')).default
   const { setupMiddlewares } = await import('../src/api.js')
+  // API keys (OpenAI, GetSongBPM) are encrypted at rest with the OS keychain
+  const { setSecretCipher } = await import('../src/secrets.js')
+  setSecretCipher(safeStorage)
 
   const app = connect()
 

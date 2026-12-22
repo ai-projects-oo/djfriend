@@ -67,6 +67,7 @@ export interface Song {
   discogsFromAPI?:   boolean;
   spotifyOnly?:      boolean; // true = no local file; sourced entirely from Spotify audio features
   vinylOnly?:        boolean; // true = vinyl record with no digital copy; BPM/key from AI or manual Discogs data, energy estimated
+  keyEstimated?: boolean;  // key is an AI guess (vinyl) — the generator gives it less harmonic weight
 }
 
 export interface SetTrack extends Song {
@@ -196,6 +197,7 @@ export interface VinylTrackEntry {
   comment?: string;
   aiFields?: Array<'bpm' | 'camelot' | 'genre'>;  // fields filled by the AI pass (cleared by "Clear AI estimations"; hand-entered values are kept)
   detectedFields?: Array<'bpm' | 'camelot'>;       // fields measured from the record itself (live audio input analysis)
+  lookedUpFields?: Array<'bpm' | 'camelot'>;       // fields from an online BPM/key database (GetSongBPM)
   keyConfidence?: number;                           // 0–1, for a detected key
 }
 

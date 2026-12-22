@@ -30,6 +30,8 @@ export interface Settings {
   discogsAccessTokenSecret?:  string
   discogsUsername?:           string
   openAiClientId?:            string
+  /** User API keys, written only via src/secrets.ts ("enc:" = safeStorage-encrypted, "plain:" = web build) */
+  secrets?:                   Partial<Record<'openAiKey' | 'getSongBpmKey', string>>
 }
 
 export function readSettings(): Partial<Settings> {

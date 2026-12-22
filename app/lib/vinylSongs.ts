@@ -1,5 +1,6 @@
 import type { DiscogsCollectionEntry, DiscogsRelease, ManualData, Song, VinylReleaseData } from '../types';
 import { CAMELOT_TO_KEY } from './camelot';
+import { vinylValueSource } from './vinylTracks';
 
 export const VINYL_FILE_PREFIX = 'vinyl:';
 
@@ -102,6 +103,7 @@ export function buildVinylSongs(
         ...(track.comment ? { comment: track.comment } : {}),
         discogsReleaseId: release.releaseId,
         vinylOnly: true,
+        ...(vinylValueSource(track, 'camelot') === 'ai' ? { keyEstimated: true } : {}),
       });
     }
   }

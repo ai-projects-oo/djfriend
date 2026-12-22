@@ -171,30 +171,10 @@ export default function SetTracklist({ tracks, prefs, libraryLoaded, energyCheck
   const [editYear, setEditYear] = useState('');
   const [editComment, setEditComment] = useState('');
   const [saving, setSaving] = useState(false);
-  const [aiTransitions, setAiTransitions] = useState<Map<number, string>>(new Map()); // slot index → explanation
   const [aiNarrative, setAiNarrative] = useState<string | null>(null);
-  const [aiLoading, setAiLoading] = useState<'transitions' | 'narrative' | null>(null);
+  const [aiLoading, setAiLoading] = useState<'narrative' | null>(null);
+  const [aiError, setAiError] = useState<string | null>(null);
   const [globalEditError, setGlobalEditError] = useState<string | null>(null);
-
-  async function generateAiTransitions() {
-    if (tracks.length < 2) return;
-    setAiLoading('transitions');
-    try {
-      const pairs = tracks.slice(0, -1).map((t, i) => {
-        const n = tracks[i + 1];
-        return `${i + 1}. "${t.title}" (${Math.round(t.bpm ?? 0)}BPM, ${t.camelot ?? '?'}, energy ${((t.energy ?? 0) * 100).toFixed(0)}%) → "${n.title}" (${Math.round(n.bpm ?? 0)}BPM, ${n.camelot ?? '?'}, energy ${((n.energy ?? 0) * 100).toFixed(0)}%)`;
-      }).join('\n');
-      const raw = await chatComplete([
-        { role: 'system', content: 'You are a DJ transition analyst. For each track pair write exactly one sentence (10–18 words) explaining why the mix works or what to watch for. Return only a JSON array of strings.' },
-        { role: 'user', content: `Explain these DJ transitions:\n${pairs}\n\nReturn JSON array with exactly ${tracks.length - 1} strings.` },
-      ], { maxTokens: 60 * (tracks.length - 1) });
-      const parsed = JSON.parse(raw.replace(/```json|```/g, '').trim()) as string[];
-      const map = new Map<number, string>();
-      parsed.forEach((text, i) => map.set(i, text));
-      setAiTransitions(map);
-    } catch { /* silent */ }
-    finally { setAiLoading(null); }
-  }
 
   async function generateAiNarrative() {
     if (tracks.length < 2) return;
@@ -208,7 +188,10 @@ export default function SetTracklist({ tracks, prefs, libraryLoaded, energyCheck
         { role: 'user', content: `Write a DJ set description for this tracklist:\n${tracklist}` },
       ], { maxTokens: 150 });
       setAiNarrative(narrative);
-    } catch { /* silent */ }
+      setAiError(null);
+    } catch (err) {
+      setAiError(err instanceof Error ? err.message : 'Could not write the set description.');
+    }
     finally { setAiLoading(null); }
   }
 
@@ -444,33 +427,13 @@ export default function SetTracklist({ tracks, prefs, libraryLoaded, energyCheck
               {warnFitCount} {warnFitCount === 1 ? 'fit issue' : 'fit issues'}
             </button>
           )}
-          {hasAi && tracks.length >= 2 && (
-            <>
-              <button
-                onClick={() => void generateAiTransitions()}
-                disabled={aiLoading === 'transitions'}
-                className="flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium border transition-colors cursor-pointer disabled:opacity-50"
-                style={{ color: 'var(--color-signal-soft)', borderColor: 'color-mix(in srgb, var(--color-signal) 27%, transparent)', backgroundColor: aiTransitions.size > 0 ? 'color-mix(in srgb, var(--color-signal) 13%, transparent)' : 'transparent' }}
-                title="Generate AI transition explanations"
-              >
-                {aiLoading === 'transitions'
-                  ? <span className="w-2 h-2 rounded-full border border-signal-soft/40 border-t-signal-soft animate-spin" />
-                  : <span>✦</span>}
-                {aiTransitions.size > 0 ? 'Refresh transitions' : 'AI transitions'}
-              </button>
-              <button
-                onClick={() => void generateAiNarrative()}
-                disabled={aiLoading === 'narrative'}
-                className="flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium border transition-colors cursor-pointer disabled:opacity-50"
-                style={{ color: 'var(--color-signal-soft)', borderColor: 'color-mix(in srgb, var(--color-signal) 27%, transparent)', backgroundColor: aiNarrative ? 'color-mix(in srgb, var(--color-signal) 13%, transparent)' : 'transparent' }}
-                title="Generate set narrative for booking emails"
-              >
-                {aiLoading === 'narrative'
-                  ? <span className="w-2 h-2 rounded-full border border-signal-soft/40 border-t-signal-soft animate-spin" />
-                  : <span>✦</span>}
-                {aiNarrative ? 'Refresh narrative' : 'Set narrative'}
-              </button>
-            </>
+          {aiLoading === 'narrative' && (
+            <span className="flex items-center gap-1.5 text-[11px] text-ink-4" role="status">
+              <span className="w-2.5 h-2.5 rounded-full border border-signal/40 border-t-signal animate-spin" />Writing set description…
+            </span>
+          )}
+          {aiError && (
+            <span className="text-[11px] text-bad-soft" role="alert">{aiError}</span>
           )}
         </div>
 
@@ -677,6 +640,17 @@ export default function SetTracklist({ tracks, prefs, libraryLoaded, energyCheck
                   <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
                   Edit
                 </button>
+                {hasAi && tracks.length >= 2 && (
+                  <button
+                    onClick={() => { setActionsOpen(false); void generateAiNarrative(); }}
+                    disabled={aiLoading === 'narrative'}
+                    title="Uses OpenAI: sends artists and titles of this set"
+                    className="w-full text-left flex items-center gap-2.5 px-3 py-2 text-sm text-ink-2 hover:bg-raised-2 hover:text-ink transition-colors cursor-pointer disabled:opacity-50"
+                  >
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg>
+                    {aiNarrative ? 'Rewrite set description' : 'Write set description (AI)'}
+                  </button>
+                )}
               </div>
             )}
           </div>
@@ -829,7 +803,6 @@ export default function SetTracklist({ tracks, prefs, libraryLoaded, energyCheck
                   ? { bpmDelta, bpmDir, bpmDeltaColor, hints: transitionHints }
                   : undefined;
 
-                const aiExplanation = aiTransitions.get(idx);
                 return (
                   <>
                   <TrackRow
@@ -865,16 +838,6 @@ export default function SetTracklist({ tracks, prefs, libraryLoaded, energyCheck
                     isElectron={isElectron}
                     isMacOS={isMacOS}
                   />
-                  {aiExplanation && nextTrack && (
-                    <tr key={`ai-transition-${idx}`} className="border-b border-line">
-                      <td colSpan={totalCols} className="px-4 py-1.5">
-                        <div className="flex items-center gap-2 text-[11px] text-signal-soft">
-                          <span className="opacity-60">✦</span>
-                          <span>{aiExplanation}</span>
-                        </div>
-                      </td>
-                    </tr>
-                  )}
                   </>
                 );
               })}
@@ -888,7 +851,7 @@ export default function SetTracklist({ tracks, prefs, libraryLoaded, energyCheck
         <div className="rounded-xl border border-signal/30 bg-raised px-4 py-3 flex flex-col gap-2">
           <div className="flex items-center justify-between">
             <span className="text-[11px] font-semibold text-signal-soft flex items-center gap-1.5">
-              <span>✦</span> Set narrative
+              Set description <span className="font-normal text-ink-5">· AI</span>
             </span>
             <div className="flex items-center gap-2">
               <button

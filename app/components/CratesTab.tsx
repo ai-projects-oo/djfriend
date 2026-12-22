@@ -2,14 +2,30 @@ import { useState, useMemo, useCallback, useRef, useEffect } from 'react';
 import type { DiscogsCollectionEntry, DiscogsRelease, Song, VinylTrackEntry, VinylReleaseData, ManualData, VinylStore } from '../types';
 import { SpotifyIcon, DiscogsIcon, BeatportIcon, TraxsourceIcon } from './Icons';
 import { saveManualData, saveRejected } from '../services/discogsManualData';
-import { nextPosition, mergeAiTracks, clearAiFields, applyVinylDetection } from '../lib/vinylTracks';
+import { nextPosition, mergeAiTracks, clearAiFields, applyVinylDetection, mergeLookedUpTracks, vinylValueSource, editVinylTrack, type LookedUpTrack } from '../lib/vinylTracks';
+import { pickGetSongBpmHit, stripMixName, isVariousArtist } from '../lib/getSongBpm';
+import { apiFetch } from '../services/apiFetch';
 import { CAMELOT_TO_KEY } from '../lib/camelot';
 import { DISCOGS_NOTICE, DISCOGS_URL } from '../lib/discogsCollection';
 import VinylKeyDetect from './VinylKeyDetect';
 import { theme } from '../lib/theme';
 import { chatComplete } from '../services/openAiApi';
-import { getAccessToken } from '../services/openAiAuth';
+import { getAccessToken, hasApiKey } from '../services/openAiAuth';
 import { palette } from '../lib/theme';
+
+// Where a vinyl BPM/key came from: measured (mic) > looked up (GetSongBPM / MusicBrainz) > AI estimate > typed
+const SOURCE_BORDER: Record<'detected' | 'lookedUp' | 'ai' | 'manual', string> = {
+  detected: '!border-good/60',
+  lookedUp: '!border-info/50',
+  ai:       '!border-warn/50 !border-dashed',
+  manual:   '',
+};
+const SOURCE_TITLE: Record<'detected' | 'lookedUp' | 'ai' | 'manual', string | undefined> = {
+  detected: 'Measured from the record',
+  lookedUp: 'From GetSongBPM / MusicBrainz',
+  ai:       'AI estimate — play the record and use Detect to measure it',
+  manual:   undefined,
+};
 
 
 interface PrintSettings { stickerW: number; stickerH: number }
@@ -138,6 +154,8 @@ interface Props {
   setVinylStore:       React.Dispatch<React.SetStateAction<VinylStore>>;
   rejectedMatches:     Set<number>;
   onRejectedChange:    (s: Set<number>) => void;
+  /** Opens Settings at the GetSongBPM / OpenAI keys */
+  onSetupVinylData?:   () => void;
 }
 
 function VinylPlaceholder() {
@@ -345,20 +363,25 @@ function VinylTrackEditor({ releaseId, data, onChange, discogsGenre }: {
                       </svg>
                     </button>
                   </div>
-                  {/* Row 2: BPM + Key + Genre */}
+                  {/* Row 2: BPM + Key + Genre — border + tooltip say where each value came from */}
                   <div className="grid grid-cols-3 gap-1">
                     <input
                       type="number"
                       value={track.bpm ?? ''}
-                      onChange={e => updateTrack(track.id, { bpm: e.target.value ? Number(e.target.value) : undefined, detectedFields: track.detectedFields?.filter(f => f !== 'bpm') })}
+                      onChange={e => onChange({ ...data, tracks: tracks.map(t => t.id === track.id ? editVinylTrack(t, { bpm: e.target.value ? Number(e.target.value) : undefined }) : t) })}
                       placeholder="BPM"
-                      className={`tabular-nums ${inputCls}`}
+                      aria-label="BPM"
+                      title={SOURCE_TITLE[vinylValueSource(track, 'bpm') ?? 'manual']}
+                      className={`tabular-nums ${inputCls} ${SOURCE_BORDER[vinylValueSource(track, 'bpm') ?? 'manual']}`}
                     />
                     <select
                       value={track.camelot ?? ''}
-                      onChange={e => updateTrack(track.id, { camelot: e.target.value || undefined, keyConfidence: undefined, detectedFields: track.detectedFields?.filter(f => f !== 'camelot') })}
-                      title={track.detectedFields?.includes('camelot') ? `Detected from the record${track.keyConfidence != null ? ` · confidence ${Math.round(track.keyConfidence * 100)}%` : ''}` : undefined}
-                      className={`${inputCls} cursor-pointer ${track.detectedFields?.includes('camelot') ? '!border-good/50' : ''}`}
+                      onChange={e => onChange({ ...data, tracks: tracks.map(t => t.id === track.id ? editVinylTrack(t, { camelot: e.target.value || undefined }) : t) })}
+                      aria-label="Key"
+                      title={vinylValueSource(track, 'camelot') === 'detected' && track.keyConfidence != null
+                        ? `${SOURCE_TITLE.detected} · confidence ${Math.round(track.keyConfidence * 100)}%`
+                        : SOURCE_TITLE[vinylValueSource(track, 'camelot') ?? 'manual']}
+                      className={`${inputCls} cursor-pointer ${SOURCE_BORDER[vinylValueSource(track, 'camelot') ?? 'manual']}`}
                     >
                       <option value="">Key</option>
                       {CAMELOT_OPTIONS.map(k => <option key={k} value={k}>{k}</option>)}
@@ -386,6 +409,14 @@ function VinylTrackEditor({ releaseId, data, onChange, discogsGenre }: {
         </div>
       )}
 
+      {tracks.some(t => t.bpm != null || t.camelot) && (
+        <p className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[10px] text-ink-5 mb-1.5" aria-label="Value sources">
+          <span className="flex items-center gap-1"><span className="w-2.5 h-2 rounded-sm border border-good/60" />measured</span>
+          <span className="flex items-center gap-1"><span className="w-2.5 h-2 rounded-sm border border-info/50" />looked up</span>
+          <span className="flex items-center gap-1"><span className="w-2.5 h-2 rounded-sm border border-dashed border-warn/50" />AI estimate</span>
+        </p>
+      )}
+
       {/* Add track */}
       <button
         type="button"
@@ -403,7 +434,7 @@ function VinylTrackEditor({ releaseId, data, onChange, discogsGenre }: {
 
 export default function CratesTab({
   collection, onSync, syncPhase, syncMessage, hasOAuth, hasSpotify,
-  library, manualData, onManualDataChange, vinylStore, setVinylStore, rejectedMatches, onRejectedChange,
+  library, manualData, onManualDataChange, vinylStore, setVinylStore, rejectedMatches, onRejectedChange, onSetupVinylData,
 }: Props) {
   const [query,  setQuery]  = useState('');
   const [filter, setFilter] = useState<Filter>('all');
@@ -440,7 +471,9 @@ export default function CratesTab({
   const [aiLoading, setAiLoading] = useState<number | null>(null);
   const [aiEstimateAllProgress, setAiEstimateAllProgress] = useState<{ done: number; total: number; errors?: number } | null>(null);
   const [aiEstimateError, setAiEstimateError] = useState<string | null>(null);
-  const hasAi = !!getAccessToken();
+  const hasAi = getAccessToken();
+  // Fill BPM & key works with either source: GetSongBPM lookups and/or OpenAI estimates
+  const canFill = hasAi || hasApiKey('getSongBpmKey');
 
   const commentRef = useRef<HTMLTextAreaElement>(null);
   const prevSyncPhase = useRef<string | undefined>(undefined);
@@ -617,7 +650,7 @@ export default function CratesTab({
       const styles = release.styles.join(', ');
       const genres = release.genres.join(', ');
 
-      // 1. Look up real BPM per track from Spotify / MusicBrainz
+      // 1. Real BPM per track from MusicBrainz (rarely has it, but free and keyless)
       let overallBpm: number | null = null;
       let trackBpms: Array<{ position: string; title: string; bpm: number | null }> = [];
       // If no tracklist available, search by album title as a single entry
@@ -638,7 +671,54 @@ export default function CratesTab({
           trackBpms = d.trackBpms ?? [];
           overallBpm = d.overallBpm;
         }
-      } catch { /* network issue — fall through to AI */ }
+      } catch { /* network issue — fall through */ }
+
+      // 2. BPM + key from the GetSongBPM database (user's free key)
+      const fromTracklist = discogsTracklist.length > 0;
+      const found: LookedUpTrack[] = trackBpms
+        .filter(t => t.bpm && t.title)
+        .map(t => ({ position: t.position, title: t.title, bpm: t.bpm as number }));
+      const problems: string[] = [];
+      if (hasApiKey('getSongBpmKey') && fromTracklist) {
+        const search = async (tracks: Array<{ position: string; title: string }>) => {
+          const r = await apiFetch('/api/vinyl/getsongbpm', { method: 'POST', body: JSON.stringify({ artist: isVariousArtist(release.artist) ? '' : release.artist, tracks }) });
+          const d = await r.json().catch(() => ({})) as { results?: Array<{ position: string; title: string; response: unknown }>; error?: string };
+          if (d.error) problems.push(d.error);
+          return d.results ?? [];
+        };
+        const artist = isVariousArtist(release.artist) ? undefined : release.artist;
+        const first = await search(lookupTracks);
+        const misses: Array<{ position: string; title: string }> = [];
+        for (const res of first) {
+          const hit = pickGetSongBpmHit(res.response, { title: res.title, artist });
+          if (hit) found.push({ position: res.position, title: res.title, bpm: hit.bpm, camelot: hit.camelot });
+          else {
+            const bare = stripMixName(res.title);
+            if (bare && bare !== res.title) misses.push({ position: res.position, title: bare });
+          }
+        }
+        // Discogs titles often carry the mix name; GetSongBPM usually lists the bare title
+        if (misses.length > 0 && problems.length === 0) {
+          for (const res of await search(misses)) {
+            const hit = pickGetSongBpmHit(res.response, { title: res.title, artist });
+            const original = lookupTracks.find(t => t.position === res.position && stripMixName(t.title) === res.title);
+            if (hit && original) found.push({ position: original.position, title: original.title, bpm: hit.bpm, camelot: hit.camelot });
+          }
+        }
+      }
+      if (found.length > 0) {
+        patchVinylRelease(release.releaseId, existing => ({
+          ...existing,
+          tracks: mergeLookedUpTracks(existing.tracks, found, { releaseId: release.releaseId, addMissing: fromTracklist }),
+        }));
+      }
+
+      // Without an OpenAI key (or with vinyl estimates switched off) we stop at real data
+      if (!hasAi) {
+        if (problems.length) setAiEstimateError(problems[0]);
+        else if (found.length === 0) setAiEstimateError(`No BPM or key found for "${release.title}". Play it and use Detect, or add an OpenAI key for estimates.`);
+        return currentManualData ?? manualData;
+      }
 
       // 2. Ask the AI per track (BPM, Camelot key, genre) plus a release-level genre.
       // Track list priority: Discogs tracklist → tracks already in the vinyl store → whole release.
@@ -686,15 +766,14 @@ export default function CratesTab({
           genre: typeof t.genre === 'string' && t.genre.trim() ? t.genre.trim() : undefined,
         });
       }
-      // Final per-track results: confirmed lookup BPM wins over AI guess
+      // AI results only fill what is still empty — looked-up values were merged above and win
       const finalTracks = aiTracks.map((t, i) => {
-        const lookup = trackBpms.find(tb => tb.bpm && (tb.position === t.position || tb.title === t.title));
         const ai = aiByIndex.get(i);
-        return { position: t.position, title: t.title, bpm: lookup?.bpm ?? ai?.bpm, camelot: ai?.camelot, genre: ai?.genre };
+        return { position: t.position, title: t.title, bpm: ai?.bpm, camelot: ai?.camelot, genre: ai?.genre };
       });
 
-      const fromTracklist = aiInputTracks.length > 0;
-      const perTrackDone = fromTracklist && finalTracks.some(t => t.bpm || t.camelot || t.genre);
+      const aiFromTracks = aiInputTracks.length > 0;
+      const perTrackDone = aiFromTracks && (found.length > 0 || finalTracks.some(t => t.bpm || t.camelot || t.genre));
       const trackBpmList = finalTracks.map(t => t.bpm).filter((b): b is number => !!b).sort((a, b) => a - b);
       const effectiveBpm = overallBpm ?? (trackBpmList.length ? trackBpmList[Math.floor(trackBpmList.length / 2)] : undefined);
       const base = currentManualData ?? manualData;
@@ -718,8 +797,9 @@ export default function CratesTab({
       patchVinylRelease(release.releaseId, existing => ({
         ...existing,
         ...(parsed.genre ? { genre: parsed.genre } : {}),
-        tracks: mergeAiTracks(existing.tracks, finalTracks, { releaseId: release.releaseId, addMissing: fromTracklist }),
+        tracks: mergeAiTracks(existing.tracks, finalTracks, { releaseId: release.releaseId, addMissing: aiFromTracks }),
       }));
+      if (problems.length) setAiEstimateError(problems[0]);
       return next;
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err);
@@ -727,25 +807,7 @@ export default function CratesTab({
       setAiEstimateError(msg);
       return null;
     } finally { setAiLoading(null); }
-  }, [manualData, onManualDataChange, releaseInfoCache, setReleaseInfoCache, patchVinylRelease]);
-
-  const aiSummarizeNotes = useCallback(async (releaseId: number, notes: string) => {
-    if (!notes.trim()) return;
-    setAiLoading(releaseId);
-    try {
-      const raw = await chatComplete([
-        { role: 'system', content: 'You are a DJ tagging assistant. Return only valid JSON, no markdown.' },
-        { role: 'user', content: `Convert these vinyl listening notes into structured tags.\nNotes: "${notes}"\n\nReturn: {"tags":["tag1","tag2","tag3"],"summary":"one line"}` },
-      ], { maxTokens: 100 });
-      const parsed = JSON.parse(raw.replace(/```json|```/g, '').trim()) as { tags?: string[]; summary?: string };
-      const next = new Map(manualData);
-      const curr = next.get(releaseId) ?? {};
-      next.set(releaseId, { ...curr, aiTags: parsed.tags ?? [], comment: parsed.summary ?? curr.comment });
-      saveManualData(next);
-      onManualDataChange(next);
-    } catch { /* silent */ }
-    finally { setAiLoading(null); }
-  }, [manualData, onManualDataChange]);
+  }, [manualData, onManualDataChange, releaseInfoCache, setReleaseInfoCache, patchVinylRelease, hasAi]);
 
   const toggleReleaseInfo = useCallback(async (releaseId: number) => {
     if (infoOpen === releaseId) { setInfoOpen(null); return; }
@@ -921,7 +983,17 @@ export default function CratesTab({
             {syncPhase === 'syncing' ? 'Syncing…' : 'Sync'}
           </button>
 
-          {hasAi && (() => {
+          {!canFill && onSetupVinylData && (
+            <button
+              type="button"
+              onClick={onSetupVinylData}
+              title="Vinyl has no audio file to analyse — connect GetSongBPM (free) and/or OpenAI to fill BPM and key"
+              className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-md border border-line-2 text-[11px] text-ink-3 hover:border-signal hover:text-ink transition-colors cursor-pointer flex-shrink-0"
+            >
+              Set up BPM &amp; key for vinyl
+            </button>
+          )}
+          {canFill && (() => {
             const unmatchedWithoutEstimate = releases.filter(r => {
               const m = manualData.get(r.releaseId);
               const matched = !!(library.find(s => s.file === m?.matchedFile)) || r.inLibrary;
@@ -938,7 +1010,7 @@ export default function CratesTab({
                     type="button"
                     onClick={() => void aiEstimateAll()}
                     disabled={!!aiEstimateAllProgress}
-                    title={`Estimate BPM + genre for ${unmatchedWithoutEstimate.length} unmatched release${unmatchedWithoutEstimate.length !== 1 ? 's' : ''}`}
+                    title={`Fill BPM, key${hasAi ? ' and genre' : ''} for ${unmatchedWithoutEstimate.length} release${unmatchedWithoutEstimate.length !== 1 ? 's' : ''} not in your library`}
                     className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-md border border-signal/40 bg-signal/10 text-[11px] text-signal-soft hover:border-signal hover:bg-signal/20 transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed flex-shrink-0"
                   >
                     {aiEstimateAllProgress ? (
@@ -951,8 +1023,7 @@ export default function CratesTab({
                       </>
                     ) : (
                       <>
-                        <span>✦</span>
-                        Estimate all ({unmatchedWithoutEstimate.length})
+                        Fill BPM &amp; key ({unmatchedWithoutEstimate.length})
                       </>
                     )}
                   </button>
@@ -1090,7 +1161,7 @@ export default function CratesTab({
                   })()}
 
                   {/* AI estimate — unmatched releases only */}
-                  {canEdit && hasAi && (() => {
+                  {canEdit && canFill && (() => {
                     const aiData = manual;
                     const isRunning = aiLoading === release.releaseId;
 
@@ -1125,7 +1196,7 @@ export default function CratesTab({
                               disabled={isRunning || !!aiEstimateAllProgress}
                               className="text-[9px] text-ink-5 hover:text-signal-soft disabled:opacity-40 transition-colors cursor-pointer"
                             >
-                              {hasAnyBpm ? '✦ AI per track' : '✦ AI estimate'}
+                              {hasAnyBpm ? 'Fill per track' : 'Fill BPM & key'}
                             </button>
                           )}
                           {isRunning && (
@@ -1193,14 +1264,6 @@ export default function CratesTab({
                       <div className="flex gap-1.5 flex-wrap">
                         <button type="button" onClick={() => saveComment(release.releaseId)}
                           className="text-[10px] px-2.5 py-1 rounded bg-signal text-on-signal cursor-pointer hover:bg-signal-strong transition-colors">Save</button>
-                        {hasAi && (
-                          <button type="button"
-                            onClick={() => void aiSummarizeNotes(release.releaseId, commentRef.current?.value ?? '')}
-                            disabled={aiLoading === release.releaseId}
-                            className="text-[10px] px-2.5 py-1 rounded border border-line-2 text-signal-soft cursor-pointer hover:text-on-signal hover:bg-signal hover:border-signal disabled:opacity-40 transition-colors">
-                            {aiLoading === release.releaseId ? '…' : '✦ To tags'}
-                          </button>
-                        )}
                         <button type="button" onClick={() => setEditingComment(null)}
                           className="text-[10px] px-2.5 py-1 rounded border border-line-2 text-ink-3 cursor-pointer hover:text-ink-2 transition-colors">Cancel</button>
                       </div>
@@ -1328,6 +1391,11 @@ export default function CratesTab({
         <p className="mt-1 text-[9px] leading-snug text-ink-4">
           Data from <a href={DISCOGS_URL} target="_blank" rel="noreferrer" className="underline hover:text-ink-2">Discogs</a>. {DISCOGS_NOTICE}
         </p>
+        {hasApiKey('getSongBpmKey') && (
+          <p className="mt-0.5 text-[9px] leading-snug text-ink-4">
+            BPM &amp; key data for vinyl from <a href="https://getsongbpm.com" target="_blank" rel="noreferrer" className="underline hover:text-ink-2">GetSongBPM</a>.
+          </p>
+        )}
       </div>
 
       {/* Floating print stickers bar */}

@@ -7,6 +7,9 @@ import type { ModelWeights } from './mlModel';
 import { mlpForward } from './mlModel';
 import { transitionFeatures } from './mlFeatures';
 
+/** Harmonic score an AI-estimated key is pulled toward (between a clash and a perfect match). */
+export const ESTIMATED_KEY_NEUTRAL = 0.6;
+
 const GAP_SECONDS = 10;
 
 // ─── Genre affinity map ────────────────────────────────────────────────────────
@@ -284,8 +287,11 @@ function generateSetOnce(
     const recentArtists = result.slice(-3).map(t => t.artist.toLowerCase());
 
     for (const song of energyNeighbours) {
-      const harmonicScore =
-        prevCamelot !== null ? camelotHarmonyScore(prevCamelot, song.camelot) : 1.0;
+      // An AI-guessed key (vinyl) may be wrong: pull its harmonic score halfway to neutral so it
+      // neither wins nor loses a slot on harmony alone
+      const rawHarmonic = prevCamelot !== null ? camelotHarmonyScore(prevCamelot, song.camelot) : 1.0;
+      const keyUnsure = prevCamelot !== null && (song.keyEstimated || prevTrack?.keyEstimated);
+      const harmonicScore = keyUnsure ? (rawHarmonic + ESTIMATED_KEY_NEUTRAL) / 2 : rawHarmonic;
       const bpmScore =
         prevBpm !== null ? 1 - clamp(Math.abs(song.bpm - prevBpm) / 20, 0, 1) : 1.0;
       const transitionScore = prevTrack !== null

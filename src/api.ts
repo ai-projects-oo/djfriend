@@ -8,6 +8,8 @@ import Busboy from 'busboy'
 import * as mm from 'music-metadata'
 import { checkAudioQuality } from './audioQuality.js'
 import { autoTagLookup } from './autoTag.js'
+import { readSecret, writeSecret, hasSecret } from './secrets.js'
+import { getSongBpmSearch, lookupVinylTracks } from './getSongBpm.js'
 import { writeFlacTags } from './flacTags.js'
 import NodeID3 from 'node-id3'
 import { scanFolder } from './scanner.js'
@@ -2395,42 +2397,73 @@ export function setupMiddlewares(middlewares: MiddlewareApp, songsFolder?: strin
     res.end(JSON.stringify({ ok: true }))
   })
 
-  middlewares.use('/api/ai/completions', async (req, res, next) => {
-    if (req.method === 'OPTIONS') {
-      res.setHeader('Access-Control-Allow-Origin', '*')
-      res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS')
-      res.setHeader('Access-Control-Allow-Headers', 'Content-Type')
-      res.writeHead(204); res.end(); return
+  // ─── User API keys (OpenAI, GetSongBPM) ─────────────────────────────────────
+  // The renderer only learns whether a key is set; the key itself never leaves the server.
+  middlewares.use('/api/secrets', async (req, res, next) => {
+    res.setHeader('Content-Type', 'application/json')
+    if (req.method === 'GET') {
+      res.end(JSON.stringify({ openAiKey: hasSecret('openAiKey'), getSongBpmKey: hasSecret('getSongBpmKey') }))
+      return
     }
     if (req.method !== 'POST') { next(); return }
-    let body = ''
-    req.on('data', (chunk: Buffer) => { body += chunk.toString() })
-    req.on('end', async () => {
-      try {
-        const { messages, model, maxTokens, apiKey } = JSON.parse(body) as {
-          messages: unknown[]; model?: string; maxTokens?: number; apiKey: string
-        }
-        if (!apiKey) {
-          res.writeHead(400, { 'Content-Type': 'application/json' })
-          res.end(JSON.stringify({ error: { message: 'No API key provided' } })); return
-        }
-        const r = await fetch('https://api.openai.com/v1/chat/completions', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${apiKey}` },
-          body: JSON.stringify({ model: model ?? 'gpt-4o-mini', messages, max_tokens: maxTokens ?? 400 }),
-        })
-        const data = await r.json()
-        if (!r.ok) {
-          console.error('[AI proxy] OpenAI error', r.status, JSON.stringify(data))
-        }
-        res.writeHead(r.status, { 'Content-Type': 'application/json' })
-        res.end(JSON.stringify(data))
-      } catch (err) {
-        console.error('[AI proxy] error', err)
-        res.writeHead(500, { 'Content-Type': 'application/json' })
-        res.end(JSON.stringify({ error: { message: String(err) } }))
+    try {
+      const body = await readJsonBody(req) as { name?: string; value?: string | null }
+      if (body.name !== 'openAiKey' && body.name !== 'getSongBpmKey') { res.statusCode = 400; res.end(JSON.stringify({ error: 'Unknown key' })); return }
+      const value = typeof body.value === 'string' ? body.value.trim() : ''
+      if (value && body.name === 'openAiKey') {
+        const r = await fetch('https://api.openai.com/v1/models', { headers: { Authorization: `Bearer ${value}` } })
+        if (r.status === 401) { res.statusCode = 400; res.end(JSON.stringify({ error: 'Invalid API key — check you copied it correctly.' })); return }
+        if (!r.ok) { res.statusCode = 502; res.end(JSON.stringify({ error: `OpenAI returned ${r.status}. Check your key and try again.` })); return }
       }
-    })
+      if (value && body.name === 'getSongBpmKey') {
+        const check = await getSongBpmSearch(value, 'Windowlicker', 'Aphex Twin')
+        if (check.status === 401 || check.status === 403) { res.statusCode = 400; res.end(JSON.stringify({ error: 'GetSongBPM rejected this key.' })); return }
+      }
+      writeSecret(body.name, value || null)
+      res.end(JSON.stringify({ ok: true }))
+    } catch (err) { res.statusCode = 500; res.end(JSON.stringify({ error: err instanceof Error ? err.message : 'Could not save key' })) }
+  })
+
+  // Vinyl BPM/key from GetSongBPM (read-only). Body: { artist, tracks: [{ position, title }] }
+  middlewares.use('/api/vinyl/getsongbpm', async (req, res, next) => {
+    if (req.method !== 'POST') { next(); return }
+    res.setHeader('Content-Type', 'application/json')
+    const key = readSecret('getSongBpmKey')
+    if (!key) { res.statusCode = 400; res.end(JSON.stringify({ error: 'No GetSongBPM key set. Add one in Settings → Vinyl data.' })); return }
+    try {
+      const body = await readJsonBody(req) as { artist?: unknown; tracks?: unknown }
+      const artist = typeof body.artist === 'string' ? body.artist : ''
+      const tracks = Array.isArray(body.tracks)
+        ? body.tracks.filter((t): t is { position: string; title: string } =>
+            !!t && typeof (t as { title?: unknown }).title === 'string' && typeof (t as { position?: unknown }).position === 'string')
+        : []
+      res.end(JSON.stringify(await lookupVinylTracks(key, artist, tracks)))
+    } catch (err) { res.statusCode = 500; res.end(JSON.stringify({ error: err instanceof Error ? err.message : 'Lookup failed' })) }
+  })
+
+  // OpenAI proxy. Same-origin only (no CORS): the stored key must not be usable by other web pages.
+  middlewares.use('/api/ai/completions', async (req, res, next) => {
+    if (req.method !== 'POST') { next(); return }
+    res.setHeader('Content-Type', 'application/json')
+    try {
+      const { messages, model, maxTokens } = await readJsonBody(req) as { messages?: unknown[]; model?: string; maxTokens?: number }
+      const apiKey = readSecret('openAiKey')
+      if (!apiKey) { res.statusCode = 400; res.end(JSON.stringify({ error: { message: 'No OpenAI key set. Add one in Settings → OpenAI.' } })); return }
+      if (!Array.isArray(messages)) { res.statusCode = 400; res.end(JSON.stringify({ error: { message: 'Missing messages' } })); return }
+      const r = await fetch('https://api.openai.com/v1/chat/completions', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${apiKey}` },
+        body: JSON.stringify({ model: model ?? 'gpt-4o-mini', messages, max_tokens: Math.min(maxTokens ?? 400, 4000) }),
+      })
+      const data = await r.json()
+      if (!r.ok) console.error('[AI proxy] OpenAI error', r.status, JSON.stringify(data))
+      res.statusCode = r.status
+      res.end(JSON.stringify(data))
+    } catch (err) {
+      console.error('[AI proxy] error', err)
+      res.statusCode = 500
+      res.end(JSON.stringify({ error: { message: String(err) } }))
+    }
   })
 
   // BPM lookup: searches MusicBrainz for each track individually.
